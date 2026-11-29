@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -18,9 +19,14 @@ class Draft {
     this.phone = '',
     this.instagram = '',
     this.description = '',
+    this.photo,
+    this.replaces,
   });
 
   String name, address, phone, instagram, description;
+
+  /// Путь загруженного фото и карточка, которую исправляет заявка.
+  String? photo, replaces;
   Category? category;
   double? lat, lng;
 
@@ -33,6 +39,8 @@ class Draft {
     'phone': phone.trim(),
     'instagram': instagram.trim(),
     'description': description.trim(),
+    'photo': photo,
+    'replaces': replaces,
   };
 
   factory Draft.fromJson(Map<String, dynamic> json) => Draft(
@@ -44,6 +52,8 @@ class Draft {
     phone: json['phone'] as String? ?? '',
     instagram: json['instagram'] as String? ?? '',
     description: json['description'] as String? ?? '',
+    photo: json['photo'] as String?,
+    replaces: json['replaces'] as String?,
   );
 }
 
@@ -57,12 +67,15 @@ class CityEvent {
     this.lat,
     this.lng,
     this.publishedAt,
+    this.photo,
+    this.authorId,
   });
 
   final String id, title, placeName;
   final DateTime startsAt;
   final String? description, publishedAt;
   final double? lat, lng;
+  final String? photo, authorId;
 
   factory CityEvent.fromJson(Map<String, dynamic> json) => CityEvent(
     id: json['id'] as String,
@@ -73,6 +86,8 @@ class CityEvent {
     lat: (json['lat'] as num?)?.toDouble(),
     lng: (json['lng'] as num?)?.toDouble(),
     publishedAt: json['published_at'] as String?,
+    photo: json['photo'] as String?,
+    authorId: json['author'] as String?,
   );
 
   /// Дата и время по Худжанду.
@@ -133,6 +148,8 @@ class BackendError implements Exception {
     'closed' => S.voteClosed,
     'too_many' => S.tooMany,
     'bad_time' => S.badTime,
+    'not_yours' => S.notYours,
+    'photo' => S.photoFailed,
     _ => S.sendFailed,
   };
 
@@ -230,6 +247,7 @@ class SubmissionService {
         'access_token': data['access_token'],
         'refresh_token': data['refresh_token'],
         'expires_at': data['expires_at'] ?? now + (data['expires_in'] as num),
+        'user_id': (data['user'] as Map?)?['id'],
       }),
     );
     return data['access_token'] as String;
@@ -238,13 +256,85 @@ class SubmissionService {
   Future<String> _token() =>
       _signingIn ??= _signIn().whenComplete(() => _signingIn = null);
 
+  /// Номер анонимного пользователя этого устройства, без нового входа.
+  Future<String?> myId() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(_sessionKey);
+    if (saved == null) return null;
+    final session = jsonDecode(saved) as Map<String, dynamic>;
+    if (session['user_id'] case final String id) return id;
+    try {
+      final part = (session['access_token'] as String).split('.')[1];
+      final claims = jsonDecode(
+        utf8.decode(base64Url.decode(base64Url.normalize(part))),
+      ) as Map<String, dynamic>;
+      return claims['sub'] as String?;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String? photoUrl(String? path) =>
+      path == null ? null : '$url/storage/v1/object/public/photos/$path';
+
+  /// Загружает уже уменьшенную картинку в свою папку.
+  Future<String> uploadPhoto(Uint8List bytes) async {
+    if (!connected) throw const BackendError('offline');
+    final token = await _token();
+    final path = '${await myId()}/${DateTime.now().microsecondsSinceEpoch}.jpg';
+    final response = await _client
+        .post(
+          Uri.parse('$url/storage/v1/object/photos/$path'),
+          headers: {
+            'apikey': key,
+            'Authorization': 'Bearer $token',
+            'Content-Type': 'image/jpeg',
+          },
+          body: bytes,
+        )
+        .timeout(const Duration(seconds: 40));
+    if (response.statusCode >= 300) throw const BackendError('photo');
+    return path;
+  }
+
+  /// Своя заявка: автор видит её и до публикации.
+  Future<Map<String, dynamic>> row(String table, String id) async {
+    final token = await _token();
+    final rows = await _call(
+      'GET',
+      '/rest/v1/$table?select=*&id=eq.${Uri.encodeQueryComponent(id)}',
+      token: token,
+    ) as List;
+    if (rows.isEmpty || rows.first['author'] != await myId()) {
+      throw const BackendError('not_yours');
+    }
+    return rows.first as Map<String, dynamic>;
+  }
+
+  Future<void> _update(String function, String id, Map<String, dynamic> v) =>
+      _token().then(
+        (token) => _call(
+          'POST',
+          '/rest/v1/rpc/$function',
+          body: {
+            'p_id': id,
+            'p': v..removeWhere((_, value) => value == null || value == ''),
+          },
+          token: token,
+        ),
+      );
+
+  Future<void> updatePlace(String id, Draft draft) =>
+      _update('update_place', id, draft.toJson()..remove('replaces'));
+
   Future<List<Map<String, dynamic>>> _rows(String path) async =>
       (await _call('GET', path) as List).cast<Map<String, dynamic>>();
 
   Future<List<Place>> published() async {
     if (!connected) return const [];
     final rows = await _rows(
-      '/rest/v1/places?select=*&status=eq.published&limit=500',
+      '/rest/v1/places?select=*&status=eq.published'
+      '&order=published_at&limit=500',
     );
     return [
       for (final row in rows)
@@ -266,6 +356,10 @@ class SubmissionService {
             phone: row['phone'] as String?,
             instagram: row['instagram'] as String?,
             status: SourceStatus.user,
+            photo: photoUrl(row['photo'] as String?),
+            rowId: row['id'] as String,
+            authorId: row['author'] as String?,
+            replaces: row['replaces'] as String?,
             isSmall: true,
             addedAt: DateTime.tryParse(row['published_at'] as String? ?? ''),
           ),
@@ -306,26 +400,32 @@ class SubmissionService {
     await saveDraft(null);
   }
 
-  Future<void> submitEvent({
+  /// Без [id] создаёт ивент, с [id] меняет свой.
+  Future<void> saveEvent({
+    String? id,
     required String title,
     required DateTime startsAt,
     required String placeName,
     String description = '',
     double? lat,
     double? lng,
+    String? photo,
   }) async {
     if (!connected) throw const BackendError('offline');
+    final values = <String, dynamic>{
+      'title': title,
+      'starts_at': startsAt.toUtc().toIso8601String(),
+      'place_name': placeName,
+      if (description.isNotEmpty) 'description': description,
+      'lat': ?lat,
+      'lng': ?lng,
+      'photo': ?photo,
+    };
+    if (id != null) return _update('update_event', id, values);
     await _call(
       'POST',
       '/rest/v1/events',
-      body: {
-        'title': title,
-        'starts_at': startsAt.toUtc().toIso8601String(),
-        'place_name': placeName,
-        if (description.isNotEmpty) 'description': description,
-        'lat': ?lat,
-        'lng': ?lng,
-      },
+      body: values,
       token: await _token(),
       minimal: true,
     );

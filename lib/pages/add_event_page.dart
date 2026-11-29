@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../config.dart';
@@ -8,10 +10,12 @@ import '../services/submissions.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/khujand_map.dart';
+import '../widgets/photo_field.dart';
 import '../widgets/shell.dart';
 
 class AddEventPage extends StatefulWidget {
-  const AddEventPage({super.key});
+  const AddEventPage({super.key, this.editId});
+  final String? editId;
 
   @override
   State<AddEventPage> createState() => _AddEventPageState();
@@ -27,6 +31,36 @@ class _AddEventPageState extends State<AddEventPage> {
   String? _error;
   bool _sending = false;
   bool _sent = false;
+  Uint8List? _photo;
+  String? _photoPath;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.editId != null) _load(widget.editId!);
+  }
+
+  Future<void> _load(String id) async {
+    setState(() => _sending = true);
+    try {
+      final row = await SubmissionService.instance.row('events', id);
+      final event = CityEvent.fromJson(row);
+      final t = event.startsAt.toUtc().add(AppConfig.utcOffset);
+      if (!mounted) return;
+      setState(() {
+        _title.text = event.title;
+        _place.text = event.placeName;
+        _about.text = event.description ?? '';
+        _date = DateTime(t.year, t.month, t.day);
+        _time = TimeOfDay(hour: t.hour, minute: t.minute);
+        _photoPath = event.photo;
+        if (event.lat != null) _point = GeoPoint(event.lat!, event.lng!);
+        _sending = false;
+      });
+    } catch (e) {
+      if (mounted) setState(() => _error = errorMessage(e));
+    }
+  }
 
   @override
   void dispose() {
@@ -53,7 +87,8 @@ class _AddEventPageState extends State<AddEventPage> {
     final starts = _startsAt;
     final error = _title.text.trim().length < 3
         ? S.needEventTitle
-        : starts == null || starts.isBefore(DateTime.now().toUtc())
+        : starts == null ||
+              (widget.editId == null && starts.isBefore(DateTime.now().toUtc()))
         ? S.needEventTime
         : _place.text.trim().length < 2
         ? S.needEventPlace
@@ -62,7 +97,13 @@ class _AddEventPageState extends State<AddEventPage> {
     if (error != null) return;
     setState(() => _sending = true);
     try {
-      await SubmissionService.instance.submitEvent(
+      if (_photo != null) {
+        _photoPath = await SubmissionService.instance.uploadPhoto(_photo!);
+        _photo = null;
+      }
+      await SubmissionService.instance.saveEvent(
+        id: widget.editId,
+        photo: _photoPath,
         title: _title.text.trim(),
         startsAt: starts!,
         placeName: _place.text.trim(),
@@ -112,12 +153,12 @@ class _AddEventPageState extends State<AddEventPage> {
                 child: _sent
                     ? StateMessage(
                         icon: Icons.check_circle_outline,
-                        title: S.sentTitle,
-                        text: S.sentText,
+                        title: S.eventSaved,
+                        text: S.eventSavedText,
                         actions: [
                           FilledButton(
-                            onPressed: () => openTab(context, NavTab.review),
-                            child: const Text(S.reviewTitle),
+                            onPressed: () => openTab(context, NavTab.events),
+                            child: const Text(S.events),
                           ),
                         ],
                       )
@@ -126,7 +167,10 @@ class _AddEventPageState extends State<AddEventPage> {
                         children: [
                           Semantics(
                             header: true,
-                            child: Text(S.addEvent, style: context.h2),
+                            child: Text(
+                              widget.editId == null ? S.addEvent : S.editEvent,
+                              style: context.h2,
+                            ),
                           ),
                           const SizedBox(height: 16),
                           _field(_title, S.fieldName, 100),
@@ -189,6 +233,14 @@ class _AddEventPageState extends State<AddEventPage> {
                               ),
                             ),
                           ),
+                          const SizedBox(height: 16),
+                          PhotoField(
+                            bytes: _photo,
+                            current: SubmissionService.instance.photoUrl(
+                              _photoPath,
+                            ),
+                            onPicked: (b) => setState(() => _photo = b),
+                          ),
                           if (_error != null) ...[
                             const SizedBox(height: 12),
                             Text(
@@ -201,7 +253,9 @@ class _AddEventPageState extends State<AddEventPage> {
                           const SizedBox(height: 16),
                           FilledButton(
                             onPressed: _sending ? null : _send,
-                            child: const Text(S.sendRequest),
+                            child: Text(
+                              widget.editId == null ? S.publish : S.save,
+                            ),
                           ),
                         ],
                       ),

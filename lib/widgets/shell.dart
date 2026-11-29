@@ -174,12 +174,23 @@ class AppHeader extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 10),
         child: FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text(
-            S.appName,
-            style: context.texts.titleMedium!.copyWith(
-              fontWeight: FontWeight.w800,
-              fontSize: phone ? 18 : 22,
-            ),
+          child: Row(
+            children: [
+              Image.asset(
+                'assets/brand/logo.png',
+                width: 32,
+                height: 32,
+                excludeFromSemantics: true,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                S.appName,
+                style: context.texts.titleMedium!.copyWith(
+                  fontWeight: FontWeight.w800,
+                  fontSize: phone ? 17 : 22,
+                ),
+              ),
+            ],
           ),
         ),
       ),

@@ -28,7 +28,9 @@ const bottom = tabs.filter((t) => t.id !== "settings");
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Места и ивенты Худжанда: напишите, чего хотите." />
-    <link rel="icon" href={`${base}favicon.svg`} />
+    <link rel="icon" type="image/png" href={`${base}favicon.png`} />
+    <link rel="apple-touch-icon" href={`${base}logo.png`} />
+    <meta name="theme-color" content="#5B3DF5" />
     <title>{title === "Khujand Digital" ? title : `${title} · Khujand Digital`}</title>
     <script is:inline>
       try { const t = localStorage.getItem("kd-theme"); if (t) document.documentElement.dataset.theme = t;
@@ -39,7 +41,7 @@ const bottom = tabs.filter((t) => t.id !== "settings");
     <a class="skip" href="#main">К содержимому</a>
     <header class="header">
       <div class="container header__in">
-        <a class="logo" href={base}>Khujand Digital</a>
+        <a class="logo" href={base}><img src={`${base}logo.png`} alt="" width="36" height="36" />Khujand Digital</a>
         <nav class="tabs" aria-label="Разделы">
           {tabs.map((t) => <a href={base + t.href} aria-current={tab === t.id ? "page" : undefined}>{t.label}</a>)}
         </nav>

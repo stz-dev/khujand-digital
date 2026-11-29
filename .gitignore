@@ -3,6 +3,7 @@
 .env.*
 !.env.example
 *.jks
+*.p12
 *.keystore
 key.properties
 google-services.json
@@ -40,3 +41,4 @@ site/node_modules/
 site/dist/
 site/.astro/
 site/public/data/
+site/public/art/

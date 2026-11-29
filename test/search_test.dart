@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:khujand_digital/data/demo_places.dart';
 import 'package:khujand_digital/data/models.dart';
+import 'package:khujand_digital/data/repository.dart';
 import 'package:khujand_digital/search.dart';
 import 'package:khujand_digital/services/gemini.dart';
 import 'package:khujand_digital/widgets/clustering.dart';
@@ -120,5 +121,54 @@ void main() {
     expect(far.length, lessThan(demoPlaces.length));
     expect(near.length, demoPlaces.length);
     expect(far.fold(0, (sum, c) => sum + c.places.length), demoPlaces.length);
+  });
+
+  test('шесть карточек: поиск и никаких выдуманных полей', () {
+    final data = jsonDecode(
+      File('assets/data/places_curated.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    final curated = [
+      for (final p in data['places'] as List)
+        Place.fromCurated(p as Map<String, dynamic>),
+    ];
+    expect(curated.length, 6);
+    List<String> find(String q) => search(
+      curated,
+      parseQuery(q).conditions,
+      now: now,
+    ).map((p) => p.id).toList();
+    expect(
+      find('кофе'),
+      unorderedEquals(['org-coffee-moose', 'org-tcell-cafe']),
+    );
+    expect(
+      find('коворкинг'),
+      unorderedEquals(['org-samo-coworking', 'org-tut-coworking']),
+    );
+    expect(find('Coffee Moose'), ['org-coffee-moose']);
+    for (final p in curated) {
+      expect(p.instagram, isNotEmpty);
+      expect([p.avgPrice, p.lat, p.hours, p.photo], everyElement(isNull));
+      expect(p.menu, isEmpty);
+      expect(p.reviews, isEmpty);
+      expect(File('assets/art/${p.art}.svg').existsSync(), isTrue);
+    }
+
+    const edit = Place(
+      id: 'user-1',
+      name: 'SAMO',
+      category: Category.space,
+      kind: PlaceKind.service,
+      typeLabel: 'Учёба и коворкинги',
+      address: 'новый адрес',
+      status: SourceStatus.user,
+      rowId: '1',
+      replaces: 'org-samo-coworking',
+    );
+    final merged = mergePlaces(curated, [edit]);
+    expect(merged.length, 6);
+    final changed = merged.firstWhere((p) => p.id == 'org-samo-coworking');
+    expect(changed.address, 'новый адрес');
+    expect(changed.instagram, 'samo.coworking');
   });
 }

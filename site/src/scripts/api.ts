@@ -5,7 +5,7 @@ const url: string = import.meta.env.PUBLIC_SUPABASE_URL ?? "";
 const key: string = import.meta.env.PUBLIC_SUPABASE_ANON_KEY ?? "";
 export const connected = !!url && !!key;
 
-interface Session { access_token: string; refresh_token: string; expires_at: number }
+interface Session { access_token: string; refresh_token: string; expires_at: number; user_id?: string }
 const sessionKey = "kd-session";
 
 export class ApiError extends Error {
@@ -23,6 +23,8 @@ const messages: Record<string, string> = {
   too_many: "Слишком много заявок. Попробуйте позже.",
   bad_time: "Проверьте дату: событие должно быть в будущем и не позже чем через год.",
   sign_in: "Не удалось войти. Обновите страницу.",
+  not_yours: "Изменить может только автор с того же устройства.",
+  big_photo: "Не получилось загрузить фото. Выберите картинку JPG, PNG или WebP.",
 };
 export const errorText = (e: unknown) =>
   (e instanceof ApiError && messages[e.code]) || "Не получилось. Проверьте интернет и попробуйте ещё раз.";
@@ -59,27 +61,77 @@ async function signIn(): Promise<string> {
     access_token: data.access_token,
     refresh_token: data.refresh_token,
     expires_at: data.expires_at ?? Date.now() / 1000 + data.expires_in,
+    user_id: data.user?.id,
   };
   localStorage.setItem(sessionKey, JSON.stringify(session));
   return session.access_token;
 }
 const token = () => (pending ??= signIn().finally(() => (pending = null)));
 
-export async function publishedPlaces(): Promise<Place[]> {
+/** Номер анонимного пользователя этого устройства, без нового входа. */
+export const myId = (): string | undefined => {
+  const session = readSession();
+  if (!session) return undefined;
+  if (session.user_id) return session.user_id;
+  try {
+    return JSON.parse(atob(session.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub;
+  } catch { return undefined; }
+};
+
+export const photoUrl = (path?: string | null) => (path ? `${url}/storage/v1/object/public/photos/${path}` : undefined);
+
+/** Уменьшает картинку на устройстве и загружает в свою папку. */
+export async function uploadPhoto(file: File): Promise<string> {
+  const access = await token();
+  const image = await createImageBitmap(file).catch(() => { throw new ApiError("big_photo"); });
+  const scale = Math.min(1, 1280 / Math.max(image.width, image.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(image.width * scale);
+  canvas.height = Math.round(image.height * scale);
+  canvas.getContext("2d")!.drawImage(image, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.82));
+  if (!blob) throw new ApiError("big_photo");
+  const path = `${myId()}/${crypto.randomUUID()}.jpg`;
+  const response = await fetch(`${url}/storage/v1/object/photos/${path}`, {
+    method: "POST", body: blob, signal: AbortSignal.timeout(30000),
+    headers: { apikey: key, Authorization: `Bearer ${access}`, "Content-Type": "image/jpeg" },
+  });
+  if (!response.ok) throw new ApiError("big_photo");
+  return path;
+}
+
+export const toPlace = (r: any): Place & { replaces?: string } => ({
+  id: `user-${r.id}`, rowId: r.id, mine: !!r.author && r.author === myId(), replaces: r.replaces ?? undefined,
+  name: r.name, category: r.category, typeLabel: "Добавлено жителем",
+  address: r.address ?? undefined, description: r.description ?? undefined,
+  lat: r.lat ?? undefined, lng: r.lng ?? undefined, phone: r.phone ?? undefined,
+  instagram: r.instagram ?? undefined, photo: photoUrl(r.photo), source: "user",
+});
+
+export async function publishedPlaces() {
   if (!connected) return [];
-  const rows = await call("/rest/v1/places?select=*&status=eq.published&limit=500");
-  return rows.map((r: any): Place => ({
-    id: `user-${r.id}`, name: r.name, category: r.category, typeLabel: "Добавлено жителем",
-    address: r.address ?? undefined, description: r.description ?? undefined,
-    lat: r.lat ?? undefined, lng: r.lng ?? undefined, phone: r.phone ?? undefined,
-    instagram: r.instagram ?? undefined, source: "user",
-  }));
+  const rows = await call("/rest/v1/places?select=*&status=eq.published&order=published_at&limit=500");
+  return rows.map(toPlace);
+}
+
+/** Своя заявка: автор видит её и до публикации. */
+export async function row(table: "places" | "events", id: string): Promise<any> {
+  const access = await token();
+  const rows = await call(`/rest/v1/${table}?select=*&id=eq.${encodeURIComponent(id)}`, {}, access);
+  if (!rows.length || rows[0].author !== myId()) throw new ApiError("not_yours");
+  return rows[0];
+}
+
+export async function update(table: "places" | "events", id: string, values: object) {
+  await call(`/rest/v1/rpc/update_${table === "places" ? "place" : "event"}`, {
+    method: "POST", body: JSON.stringify({ p_id: id, p: values }),
+  }, await token());
 }
 
 export interface EventItem {
   id: string; title: string; starts_at: string; place_name: string;
   description?: string | null; lat?: number | null; lng?: number | null;
-  published_at?: string | null; status: string;
+  published_at?: string | null; status: string; photo?: string | null; author?: string;
 }
 
 export async function publishedEvents(): Promise<EventItem[]> {
@@ -95,10 +147,10 @@ export async function newEventsSince(iso: string): Promise<EventItem[]> {
 
 export interface NewPlace {
   name: string; category: Category; address?: string; lat?: number; lng?: number;
-  phone?: string; instagram?: string; description?: string;
+  phone?: string; instagram?: string; description?: string; photo?: string; replaces?: string;
 }
 export interface NewEvent {
-  title: string; starts_at: string; place_name: string; description?: string; lat?: number; lng?: number;
+  title: string; starts_at: string; place_name: string; description?: string; lat?: number; lng?: number; photo?: string;
 }
 
 export async function submit(table: "places", row: NewPlace): Promise<void>;

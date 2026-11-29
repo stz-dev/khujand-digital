@@ -45,6 +45,7 @@ dependencies:
   shared_preferences: ^2.5.6
   flutter_local_notifications: ^23.0.4
   workmanager: ^0.10.10
+  image_picker: ^1.2.4
 
 dev_dependencies:
   flutter_test:
@@ -70,6 +71,9 @@ flutter:
 
   assets:
     - assets/data/places_osm.json
+    - assets/data/places_curated.json
+    - assets/art/
+    - assets/brand/logo.png
 
   # To add assets to your application, add an assets section, like this:
   # assets:

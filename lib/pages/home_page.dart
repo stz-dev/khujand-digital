@@ -107,6 +107,15 @@ class _HomeContent extends StatelessWidget {
         CategoryBlocks(
           onSelect: (c) => _openSearch(context, {'category': c.name}),
         ),
+        if (places.any((p) => p.id.startsWith('org-'))) ...[
+          const SectionTitle(S.featured),
+          CardGrid(
+            children: [
+              for (final p in places.where((p) => p.id.startsWith('org-')))
+                PlaceCard(p),
+            ],
+          ),
+        ],
         const SectionTitle(S.mapTitle),
         Raised(
           radius: Radii.l,

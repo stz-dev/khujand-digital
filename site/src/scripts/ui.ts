@@ -1,6 +1,7 @@
 // Общие помощники страниц. Пользовательский текст вставляется только как текст.
 import { publishedPlaces } from "./api.ts";
 import { demoPlaces } from "./demo.ts";
+import { merge } from "./merge.ts";
 import { staleAfterDays, type Place, type Point } from "./search.ts";
 
 export const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
@@ -25,16 +26,29 @@ export function h<K extends keyof HTMLElementTagNameMap>(
 
 export const $ = <T extends Element = HTMLElement>(selector: string) => document.querySelector(selector) as T;
 
+const json = (path: string) =>
+  fetch(link(path)).then((r) => {
+    if (!r.ok) throw new Error("data");
+    return r.json();
+  });
+
 export async function loadPlaces(): Promise<Place[]> {
-  const [osm, users] = await Promise.all([
-    fetch(link("data/places.json")).then((r) => {
-      if (!r.ok) throw new Error("data");
-      return r.json();
-    }),
+  const [curated, osm, users] = await Promise.all([
+    json("data/curated.json"),
+    json("data/places.json"),
     // Недоступный сервер заявок не должен прятать остальные места.
     publishedPlaces().catch(() => []),
   ]);
-  return [...demoPlaces, ...users, ...osm.places.map((p: Place) => ({ ...p, source: "osm" }))];
+  return merge([...curated.places, ...osm.places.map((p: Place) => ({ ...p, source: "osm" })), ...demoPlaces], users);
+}
+
+const artFor = { food: "food", coffee: "coffee", friends: "cafe", shop: "shop", service: "service", space: "cowork" };
+
+/** Фото пользователя или тематическая иллюстрация с подписью. */
+export function cover(p: Pick<Place, "photo" | "art" | "category">, className = "cover"): HTMLElement {
+  return h("span", { class: className },
+    h("img", { src: p.photo ?? link(`art/${p.art ?? artFor[p.category]}.svg`), alt: "", loading: "lazy", width: 400, height: 300 }),
+    h("span", { class: "cover__label" }, p.photo ? "Фото от жителя" : "Иллюстрация"));
 }
 
 export const formatDate = (iso: string) => new Date(iso).toLocaleDateString("ru-RU", { timeZone: "Asia/Dushanbe" });
@@ -49,6 +63,8 @@ export function badge(p: Place): HTMLElement {
         owner: ["badge--owner", "✓ Подтверждено владельцем"],
         editor: ["badge--editor", "⛨ Проверено редакцией"],
         user: ["badge--user", "✓ Одобрено жителями"],
+        partial: ["badge--stale", "◐ Частично подтверждено"],
+        unverified: ["badge--osm", "? Требует дополнительной проверки"],
         osm: ["badge--osm", "Из OpenStreetMap, редакцией не проверено"],
       }[p.source];
   return h("span", { class: `badge ${cls}` }, text);
@@ -66,16 +82,17 @@ export function rating(p: Place): string {
 
 export function card(p: Place, extra: { distance?: number; reason?: string } = {}): HTMLElement {
   return h("a", { class: "card", href: link(`place/?id=${encodeURIComponent(p.id)}`) },
-    h("span", { class: `card__art art--${p.category}`, "aria-hidden": "true" }),
+    cover(p),
     h("span", { class: "card__body" },
       p.isDemo && h("span", { class: "demo" }, "Демо-пример"),
       h("strong", { class: "card__title" }, p.name),
       h("span", { class: "muted" }, [p.typeLabel, priceText(p), extra.distance !== undefined ? `${extra.distance.toFixed(1)} км` : ""].filter(Boolean).join(" · ")),
-      (p.description || p.address) && h("span", { class: "one-line" }, p.description || p.address || ""),
+      p.description && h("span", { class: "two-lines" }, p.description),
+      h("span", { class: "muted" }, p.address ? `${p.address}${p.addressNote ? " (уточняется)" : ""}` : "Адрес неизвестен"),
       extra.reason && h("span", { class: "reason" }, `Почему подходит: ${extra.reason}`),
-      h("span", { class: "muted" }, rating(p)),
+      p.reviews && h("span", { class: "muted" }, rating(p)),
       badge(p),
-      h("span", { class: "muted" }, p.checkedAt ? `Информация подтверждена: ${formatDate(p.checkedAt)}` : "Дата подтверждения неизвестна"),
+      p.checkedAt && h("span", { class: "muted" }, `Информация подтверждена: ${formatDate(p.checkedAt)}`),
     ),
   );
 }

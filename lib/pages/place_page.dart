@@ -5,6 +5,7 @@ import '../data/models.dart';
 import '../data/repository.dart';
 import '../l10n/strings.dart';
 import '../services/location.dart';
+import '../services/submissions.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/khujand_map.dart';
@@ -69,7 +70,10 @@ class _PlaceContent extends StatelessWidget {
           label: const Text(S.back),
         ),
         const SizedBox(height: 8),
-        _Gallery(place),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(Radii.m),
+          child: AspectRatio(aspectRatio: 16 / 9, child: Cover.of(place)),
+        ),
         const SizedBox(height: 20),
         if (place.isDemo) ...[const DemoTag(), const SizedBox(height: 8)],
         Semantics(header: true, child: Text(place.name, style: context.h2)),
@@ -89,6 +93,11 @@ class _PlaceContent extends StatelessWidget {
               : '${S.confirmedOn}: ${formatDate(checked)}',
           style: context.caption,
         ),
+        if (place.sources.isNotEmpty)
+          Text(
+            '${S.sources}: ${place.sources.join(', ')}',
+            style: context.caption,
+          ),
         const SizedBox(height: 20),
         Wrap(
           spacing: 12,
@@ -134,23 +143,25 @@ class _PlaceContent extends StatelessWidget {
               icon: const Icon(Icons.share_outlined),
               label: const Text(S.share),
             ),
+            _EditButton(place),
           ],
         ),
         if (place.description.isNotEmpty) ...[
           const SectionTitle(S.about, small: true),
           Text(place.description, style: context.body),
         ],
-        if (place.address.isNotEmpty || located) ...[
-          const SectionTitle(S.address, small: true),
-          if (place.address.isNotEmpty)
-            Text(
-              [
-                place.district,
-                place.address,
-              ].where((s) => s.isNotEmpty).join('. '),
-              style: context.body,
-            ),
-        ],
+        const SectionTitle(S.address, small: true),
+        Text(
+          place.address.isEmpty
+              ? S.unknown
+              : [
+                  place.district,
+                  place.address,
+                ].where((s) => s.isNotEmpty).join('. '),
+          style: context.body,
+        ),
+        if (place.addressNote != null)
+          Text(place.addressNote!, style: context.caption),
         if (located) ...[
           const SizedBox(height: 12),
           Raised(
@@ -168,6 +179,10 @@ class _PlaceContent extends StatelessWidget {
             Text(S.demoCoords, style: context.caption),
           ],
         ],
+        const SectionTitle(S.fieldPhone, small: true),
+        Text(place.phone ?? S.unknown, style: context.body),
+        if (place.phoneNote != null)
+          Text(place.phoneNote!, style: context.caption),
         const SectionTitle(S.hours, small: true),
         if (place.hours != null)
           Text('${S.daily} ${place.hours!.label}', style: context.body)
@@ -224,20 +239,35 @@ class _PlaceContent extends StatelessWidget {
   }
 }
 
-class _Gallery extends StatelessWidget {
-  const _Gallery(this.place);
+/// Свою карточку автор меняет, чужую можно предложить исправить.
+class _EditButton extends StatefulWidget {
+  const _EditButton(this.place);
   final Place place;
 
   @override
-  Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(Radii.m),
-      child: AspectRatio(
-        aspectRatio: context.isPhone ? 4 / 3 : 16 / 9,
-        child: PhotoStub(place),
-      ),
-    );
-  }
+  State<_EditButton> createState() => _EditButtonState();
+}
+
+class _EditButtonState extends State<_EditButton> {
+  late final _me = SubmissionService.instance.myId();
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+    future: _me,
+    builder: (context, snapshot) {
+      final p = widget.place;
+      final mine = p.rowId != null && snapshot.data == p.authorId;
+      return OutlinedButton.icon(
+        onPressed: () => Navigator.of(context).pushNamed(
+          mine
+              ? '/add?edit=${p.rowId}'
+              : '/add?replace=${Uri.encodeQueryComponent(p.id)}',
+        ),
+        icon: const Icon(Icons.edit_outlined),
+        label: Text(mine ? S.edit : S.suggestEdit),
+      );
+    },
+  );
 }
 
 class _Point extends StatelessWidget {

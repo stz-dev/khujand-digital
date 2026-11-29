@@ -5,6 +5,7 @@ export const categories = {
   friends: "Пойти с друзьями",
   shop: "Магазины",
   service: "Услуги",
+  space: "Учёба и коворкинги",
 } as const;
 export type Category = keyof typeof categories;
 
@@ -41,7 +42,17 @@ export interface Place {
   hours?: [number, number];
   avgPrice?: number;
   checkedAt?: string;
-  source: "owner" | "editor" | "user" | "osm";
+  source: "owner" | "editor" | "partial" | "unverified" | "user" | "osm";
+  /** Имя тематической иллюстрации из assets/art. */
+  art?: string;
+  /** Адрес загруженного пользователем фото. */
+  photo?: string;
+  sources?: string[];
+  addressNote?: string;
+  phoneNote?: string;
+  /** Номер заявки, если карточку добавил или исправил житель. */
+  rowId?: string;
+  mine?: boolean;
   isDemo?: boolean;
   tags?: string[];
   features?: Feature[];
@@ -73,10 +84,10 @@ export function conditionLabel(c: Condition): string {
 export const priceStems: Record<string, Price> = { недорог: "low", дешев: "low", бюджет: "low", арзон: "low" };
 export const featureStems: Record<string, Feature> = {
   друз: "friends", компани: "friends", красив: "interior", интерьер: "interior", уютн: "interior",
-  дет: "family", семь: "family", улиц: "outdoor", навынос: "takeaway", wifi: "wifi", вайфай: "wifi",
+  дет: "family", семь: "family", интернет: "wifi", улиц: "outdoor", навынос: "takeaway", wifi: "wifi", вайфай: "wifi",
 };
 export const categoryStems: Record<string, Category> = {
-  поесть: "food", покушать: "food", кофе: "coffee", кахва: "coffee", магазин: "shop", купить: "shop", услуг: "service",
+  поесть: "food", покушать: "food", кофе: "coffee", кахва: "coffee", магазин: "shop", купить: "shop", услуг: "service", учеб: "space", поучить: "space", учить: "space",
 };
 export const tagStems: Record<string, string> = {
   самс: "самса", самбус: "самса", самбӯс: "самса", обед: "обед", пообедат: "обед", ужин: "ужин",
@@ -84,7 +95,8 @@ export const tagStems: Record<string, string> = {
   ремонт: "ремонт", телефон: "телефон", аптек: "аптека", лекарств: "лекарства", стриж: "стрижка",
   парикмах: "парикмахер", одежд: "одежда", обув: "обувь", пицц: "пицца", бургер: "бургер", суши: "суши",
   банк: "банк", заправ: "заправка", автомой: "автомойка", стоматолог: "стоматолог", продукт: "продукты",
-  мебел: "мебель", книг: "книги",
+  мебел: "мебель", книг: "книги", коворк: "коворкинг", cowork: "коворкинг", мероприят: "мероприятия",
+  образован: "образование", обучен: "обучение", технолог: "технологии", технопарк: "технопарк",
 };
 const nearbyStems = ["рядом", "поблизости", "близко"];
 const stopWords = new Set(
@@ -151,12 +163,16 @@ export function matches(p: Place, c: Condition, now = new Date()): boolean {
   }
 }
 
+/** Сначала проверенные и курируемые карточки, демо-примеры в конце. */
+export const rank = (p: Place) =>
+  p.isDemo ? 5 : { owner: 0, editor: 1, partial: 2, user: 3, unverified: 3, osm: 4 }[p.source];
+
 export function search(places: Place[], conditions: Condition[], from?: Point, now = new Date()): Place[] {
   const result = places.filter((p) => conditions.every((c) => matches(p, c, now)));
   return result.sort(
     from
       ? (a, b) => (distanceTo(a, from) ?? Infinity) - (distanceTo(b, from) ?? Infinity)
-      : (a, b) => (b.checkedAt ?? "").localeCompare(a.checkedAt ?? ""),
+      : (a, b) => rank(a) - rank(b) || (b.checkedAt ?? "").localeCompare(a.checkedAt ?? ""),
   );
 }
 

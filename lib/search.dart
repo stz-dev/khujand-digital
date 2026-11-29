@@ -208,6 +208,17 @@ bool matches(Place p, Condition c, {GeoPoint? from, required DateTime now}) =>
       SmallOnly() => p.isSmall,
     };
 
+/// Сначала проверенные и курируемые карточки, демо-примеры в конце.
+int rank(Place p) => p.isDemo
+    ? 5
+    : switch (p.status) {
+        SourceStatus.owner => 0,
+        SourceStatus.editor => 1,
+        SourceStatus.partial => 2,
+        SourceStatus.user || SourceStatus.unverified => 3,
+        SourceStatus.osm => 4,
+      };
+
 /// Подходящие места. Если известно, где человек, сначала ближайшие.
 List<Place> search(
   List<Place> places,
@@ -222,9 +233,14 @@ List<Place> search(
       .toList();
   int byFreshness(Place a, Place b) =>
       (b.checkedAt ?? DateTime(0)).compareTo(a.checkedAt ?? DateTime(0));
+  int byRank(Place a, Place b) {
+    final order = rank(a).compareTo(rank(b));
+    return order != 0 ? order : byFreshness(a, b);
+  }
+
   result.sort(
     from == null
-        ? byFreshness
+        ? byRank
         : (a, b) => (distanceTo(a, from) ?? double.infinity).compareTo(
             distanceTo(b, from) ?? double.infinity,
           ),

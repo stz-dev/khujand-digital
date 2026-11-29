@@ -21,6 +21,7 @@ const featureStems = {
   'навынос': Feature.takeaway,
   'wifi': Feature.wifi,
   'вайфай': Feature.wifi,
+  'интернет': Feature.wifi,
 };
 
 const categoryStems = {
@@ -31,6 +32,9 @@ const categoryStems = {
   'магазин': Category.shop,
   'купить': Category.shop,
   'услуг': Category.service,
+  'учеб': Category.space,
+  'поучить': Category.space,
+  'учить': Category.space,
 };
 
 /// Начало слова → тег, по которому ищутся блюда и товары.
@@ -65,6 +69,13 @@ const tagStems = {
   'продукт': 'продукты',
   'мебел': 'мебель',
   'книг': 'книги',
+  'коворк': 'коворкинг',
+  'cowork': 'коворкинг',
+  'мероприят': 'мероприятия',
+  'образован': 'образование',
+  'обучен': 'обучение',
+  'технолог': 'технологии',
+  'технопарк': 'технопарк',
 };
 
 const nearbyStems = ['рядом', 'поблизости', 'близко'];

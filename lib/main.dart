@@ -99,11 +99,15 @@ class KhujandAppState extends State<KhujandApp> {
     } else if (segments.length == 2 && segments.first == 'place') {
       page = PlacePage(repository: widget.repository, id: segments[1]);
     } else if (uri.path == '/add') {
-      page = AddPlacePage(repository: widget.repository);
+      page = AddPlacePage(
+        repository: widget.repository,
+        editId: uri.queryParameters['edit'],
+        replaceId: uri.queryParameters['replace'],
+      );
     } else if (uri.path == '/events') {
       page = const EventsPage();
     } else if (uri.path == '/events/add') {
-      page = const AddEventPage();
+      page = AddEventPage(editId: uri.queryParameters['edit']);
     } else if (uri.path == '/review') {
       page = const ReviewPage();
     } else if (uri.path == '/settings') {

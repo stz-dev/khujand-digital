@@ -12,6 +12,13 @@ class CategoryArt {
 }
 
 const categoryArt = {
+  // Шестая фигура по правилам раздела 6.
+  Category.space: CategoryArt(Color(0xFFCFEDEF), Color(0xFF9FD8DD), '''
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <rect fill="#3FA9B5" x="56" y="66" width="110" height="82" rx="24"/>
+  <rect fill="#0F6E7C" x="26" y="156" width="170" height="28" rx="14"/>
+  <circle fill="#9FD8DD" cx="40" cy="62" r="26"/>
+</svg>'''),
   Category.food: CategoryArt(Color(0xFFFFDDCC), Color(0xFFFFC2A1), '''
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
   <g fill="none" stroke-width="24" stroke-linecap="round">

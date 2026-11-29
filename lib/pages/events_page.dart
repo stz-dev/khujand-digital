@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/models.dart';
 import '../l10n/strings.dart';
 import '../services/location.dart';
 import '../services/submissions.dart';
@@ -17,6 +18,7 @@ class EventsPage extends StatefulWidget {
 class _EventsPageState extends State<EventsPage> {
   final _service = SubmissionService.instance;
   late Future<List<CityEvent>> _future = _service.events();
+  late final _me = _service.myId();
 
   @override
   Widget build(BuildContext context) {
@@ -67,8 +69,17 @@ class _EventsPageState extends State<EventsPage> {
                     if (list.isEmpty) {
                       return Text(S.noEvents, style: context.body);
                     }
-                    return CardGrid(
-                      children: [for (final e in list) _EventCard(e)],
+                    return FutureBuilder(
+                      future: _me,
+                      builder: (context, me) => CardGrid(
+                        children: [
+                          for (final e in list)
+                            _EventCard(
+                              e,
+                              mine: me.data != null && me.data == e.authorId,
+                            ),
+                        ],
+                      ),
                     );
                   },
                 ),
@@ -82,8 +93,9 @@ class _EventsPageState extends State<EventsPage> {
 }
 
 class _EventCard extends StatelessWidget {
-  const _EventCard(this.event);
+  const _EventCard(this.event, {required this.mine});
   final CityEvent event;
+  final bool mine;
 
   @override
   Widget build(BuildContext context) {
@@ -93,6 +105,18 @@ class _EventCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(Radii.s),
+              child: AspectRatio(
+                aspectRatio: 16 / 9,
+                child: Cover(
+                  category: Category.space,
+                  art: 'learn',
+                  photo: SubmissionService.instance.photoUrl(event.photo),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
             Text(event.when, style: context.caption),
             const SizedBox(height: 8),
             Text(event.title, style: context.h3),
@@ -109,6 +133,16 @@ class _EventCard extends StatelessWidget {
                     openLink(context, routeUri(event.lat!, event.lng!)),
                 icon: const Icon(Icons.directions_outlined),
                 label: const Text(S.route),
+              ),
+            ],
+            if (mine) ...[
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () =>
+                    Navigator.of(context)
+                        .pushNamed('/events/add?edit=${event.id}'),
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text(S.edit),
               ),
             ],
           ],

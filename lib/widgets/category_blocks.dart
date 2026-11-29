@@ -24,7 +24,7 @@ class CategoryBlocks extends StatelessWidget {
             for (final (i, category) in Category.values.indexed)
               SizedBox(
                 // ПК: два широких блока и три обычных. Узко: по одному.
-                width: stacked
+                width: stacked || category == Category.space
                     ? box.maxWidth
                     : (i < 2
                               ? (box.maxWidth - gap) / 2

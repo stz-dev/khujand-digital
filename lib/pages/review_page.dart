@@ -45,14 +45,11 @@ class _ReviewPageState extends State<ReviewPage> {
 
   Widget _card(BuildContext context, ReviewItem item, int needed) {
     final d = item.data;
-    final details = <String>[
-      if (item.isPlace) ...[
-        Category.values.asNameMap()[d['category']]?.label ?? '',
-        d['address'] as String? ?? '',
-      ] else ...[
-        CityEvent.fromJson(d).when,
-        d['place_name'] as String,
-      ],
+    final category =
+        Category.values.asNameMap()[d['category']] ?? Category.food;
+    final details = [
+      category.label,
+      d['address'] as String? ?? '',
     ].where((s) => s.isNotEmpty).join(' · ');
     final lat = (d['lat'] as num?)?.toDouble();
     final lng = (d['lng'] as num?)?.toDouble();
@@ -63,8 +60,19 @@ class _ReviewPageState extends State<ReviewPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(Radii.s),
+              child: AspectRatio(
+                aspectRatio: 16 / 9,
+                child: Cover(
+                  category: category,
+                  photo: _service.photoUrl(d['photo'] as String?),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
             Text(
-              item.isPlace ? S.kindPlace : S.kindEvent,
+              d['replaces'] == null ? S.kindNew : S.kindEdit,
               style: context.caption,
             ),
             const SizedBox(height: 4),
@@ -93,9 +101,15 @@ class _ReviewPageState extends State<ReviewPage> {
               style: context.caption,
             ),
             const SizedBox(height: 12),
-            if (item.mine)
-              Text(S.yourItem, style: context.texts.titleMedium)
-            else if (item.myVote != null)
+            if (item.mine) ...[
+              Text(S.yourItem, style: context.texts.titleMedium),
+              TextButton.icon(
+                onPressed: () =>
+                    Navigator.of(context).pushNamed('/add?edit=${item.id}'),
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text(S.edit),
+              ),
+            ] else if (item.myVote != null)
               Text(
                 item.myVote! ? S.youApproved : S.youRejected,
                 style: context.texts.titleMedium,

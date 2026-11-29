@@ -52,6 +52,7 @@ void main() {
     '/add',
     '/events',
     '/events/add',
+    '/add?replace=demo-1',
     '/review',
     '/settings',
   ];

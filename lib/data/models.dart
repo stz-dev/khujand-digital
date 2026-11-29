@@ -6,7 +6,8 @@ enum Category {
   coffee('Выпить кофе'),
   friends('Пойти с друзьями'),
   shop('Магазины'),
-  service('Услуги');
+  service('Услуги'),
+  space('Учёба и коворкинги');
 
   const Category(this.label);
   final String label;
@@ -49,10 +50,10 @@ enum Feature {
   final String label;
 }
 
-enum SourceStatus { owner, editor, user, osm }
+enum SourceStatus { owner, editor, partial, unverified, user, osm }
 
 /// Что показывать на метке: устаревшая информация важнее источника.
-enum TrustBadge { owner, editor, user, osm, stale }
+enum TrustBadge { owner, editor, partial, unverified, user, osm, stale }
 
 class MenuItem {
   const MenuItem(this.name, this.price);
@@ -134,7 +135,42 @@ class Place {
     this.editorial,
     this.openingHours,
     this.isDemo = false,
+    this.art,
+    this.photo,
+    this.sources = const [],
+    this.addressNote,
+    this.phoneNote,
+    this.rowId,
+    this.authorId,
+    this.replaces,
   });
+
+  /// Курируемая карточка: только переданные сведения, остальное неизвестно.
+  factory Place.fromCurated(Map<String, dynamic> json) {
+    final category = Category.values.byName(json['category'] as String);
+    List<String> strings(String key) => [
+      for (final v in (json[key] as List? ?? const [])) v as String,
+    ];
+    return Place(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      category: category,
+      alsoIn: {for (final c in strings('alsoIn')) Category.values.byName(c)},
+      kind: category == Category.space ? PlaceKind.service : PlaceKind.food,
+      typeLabel: json['typeLabel'] as String,
+      description: json['description'] as String,
+      status: SourceStatus.values.byName(json['source'] as String),
+      art: json['art'] as String?,
+      instagram: json['instagram'] as String?,
+      phone: json['phone'] as String?,
+      phoneNote: json['phoneNote'] as String?,
+      address: json['address'] as String? ?? '',
+      addressNote: json['addressNote'] as String?,
+      sources: strings('sources'),
+      tags: strings('tags'),
+      features: {for (final f in strings('features')) Feature.values.byName(f)},
+    );
+  }
 
   /// Запись из выгрузки OpenStreetMap: только то, что там есть.
   factory Place.fromOsm(Map<String, dynamic> json) => Place(
@@ -188,6 +224,47 @@ class Place {
   /// Вымышленный пример для показа возможностей.
   final bool isDemo;
 
+  /// Имя тематической иллюстрации и адрес загруженного фото.
+  final String? art, photo;
+  final List<String> sources;
+  final String? addressNote, phoneNote;
+
+  /// Заявка жителя: номер, автор и карточка, которую она исправляет.
+  final String? rowId, authorId, replaces;
+
+  /// Одобренная правка заменяет прежнюю карточку и сохраняет её ссылку,
+  /// иллюстрацию и слова поиска.
+  Place revisedBy(Place u) => Place(
+    id: id,
+    name: u.name,
+    category: u.category,
+    alsoIn: alsoIn,
+    kind: category == u.category ? kind : u.kind,
+    typeLabel: category == u.category ? typeLabel : u.typeLabel,
+    district: district,
+    address: u.address.isEmpty ? address : u.address,
+    description: u.description.isEmpty ? description : u.description,
+    status: u.status,
+    lat: u.lat ?? lat,
+    lng: u.lng ?? lng,
+    phone: u.phone ?? phone,
+    instagram: u.instagram ?? instagram,
+    hours: hours,
+    openingHours: openingHours,
+    avgPrice: avgPrice,
+    menu: menu,
+    tags: tags,
+    features: features,
+    art: art,
+    photo: u.photo ?? photo,
+    sources: sources,
+    addressNote: u.address.isEmpty || u.address == address ? addressNote : null,
+    phoneNote: u.phone == null || u.phone == phone ? phoneNote : null,
+    rowId: u.rowId,
+    authorId: u.authorId,
+    isSmall: isSmall,
+  );
+
   bool inCategory(Category c) => category == c || alsoIn.contains(c);
 
   PriceLevel? get priceLevel => PriceLevel.of(avgPrice);
@@ -205,6 +282,8 @@ class Place {
     return switch (status) {
       SourceStatus.owner => TrustBadge.owner,
       SourceStatus.editor => TrustBadge.editor,
+      SourceStatus.partial => TrustBadge.partial,
+      SourceStatus.unverified => TrustBadge.unverified,
       SourceStatus.user => TrustBadge.user,
       SourceStatus.osm => TrustBadge.osm,
     };

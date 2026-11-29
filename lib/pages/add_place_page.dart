@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
@@ -8,11 +10,20 @@ import '../services/submissions.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/khujand_map.dart';
+import '../widgets/photo_field.dart';
 import '../widgets/shell.dart';
 
 /// Три коротких шага. Обязательны название, категория и расположение.
 class AddPlacePage extends StatefulWidget {
-  const AddPlacePage({super.key, required this.repository});
+  const AddPlacePage({
+    super.key,
+    required this.repository,
+    this.editId,
+    this.replaceId,
+  });
+
+  /// Своя заявка, которую меняют, или карточка, для которой предлагают правку.
+  final String? editId, replaceId;
   final PlaceRepository repository;
 
   @override
@@ -26,6 +37,9 @@ class _AddPlacePageState extends State<AddPlacePage> {
   bool _tried = false;
   bool _sending = false;
   bool _sent = false;
+  Uint8List? _photo;
+  String? _loadError;
+  bool get _isNew => widget.editId == null && widget.replaceId == null;
 
   /// Место, про которое человек уже ответил «это другое».
   String? _notDuplicate;
@@ -33,15 +47,45 @@ class _AddPlacePageState extends State<AddPlacePage> {
   @override
   void initState() {
     super.initState();
-    _service
-        .loadDraft()
-        .catchError((Object _) => null)
-        .then((d) => mounted ? setState(() => _draft = d ?? Draft()) : null);
+    _load();
+  }
+
+  Future<void> _load() async {
+    Draft? draft;
+    try {
+      if (widget.editId case final id?) {
+        draft = Draft.fromJson(await _service.row('places', id));
+      } else if (widget.replaceId case final id?) {
+        final p = (await widget.repository.load())
+            .where((p) => p.id == id)
+            .firstOrNull;
+        if (p != null) {
+          draft = Draft(
+            name: p.name,
+            category: p.category,
+            address: p.address,
+            lat: p.lat,
+            lng: p.lng,
+            phone: p.phone ?? '',
+            instagram: p.instagram ?? '',
+            description: p.description,
+            replaces: p.id,
+          );
+        }
+      } else {
+        draft = await _service.loadDraft();
+      }
+    } catch (e) {
+      if (mounted) setState(() => _loadError = errorMessage(e));
+      return;
+    }
+    if (mounted) setState(() => _draft = draft ?? Draft());
   }
 
   void _change(VoidCallback change) {
     setState(change);
-    _service.saveDraft(_draft);
+    // Черновик хранится только для новой заявки.
+    if (_isNew) _service.saveDraft(_draft);
   }
 
   bool get _valid {
@@ -83,7 +127,7 @@ class _AddPlacePageState extends State<AddPlacePage> {
       setState(() => _tried = true);
       return;
     }
-    if (_step == 1) {
+    if (_step == 1 && _isNew) {
       final places = await widget.repository.load();
       if (!mounted) return;
       final same = _duplicate(places);
@@ -131,7 +175,15 @@ class _AddPlacePageState extends State<AddPlacePage> {
     }
     setState(() => _sending = true);
     try {
-      await _service.submit(_draft!);
+      if (_photo != null) {
+        _draft!.photo = await _service.uploadPhoto(_photo!);
+        _photo = null;
+      }
+      if (widget.editId case final id?) {
+        await _service.updatePlace(id, _draft!);
+      } else {
+        await _service.submit(_draft!);
+      }
       if (mounted) setState(() => _sent = true);
     } catch (e) {
       if (mounted) showMessage(context, errorMessage(e));
@@ -245,6 +297,11 @@ class _AddPlacePageState extends State<AddPlacePage> {
             lines: 3,
             max: 500,
           ),
+          PhotoField(
+            bytes: _photo,
+            current: _service.photoUrl(d.photo),
+            onPicked: (b) => setState(() => _photo = b),
+          ),
         ],
       ),
     };
@@ -282,7 +339,9 @@ class _AddPlacePageState extends State<AddPlacePage> {
               constraints: const BoxConstraints(maxWidth: 640),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 20),
-                child: _draft == null
+                child: _loadError != null
+                    ? Text(_loadError!, style: context.body)
+                    : _draft == null
                     ? const Center(child: CircularProgressIndicator())
                     : _sent
                     ? _done(context)
@@ -291,8 +350,19 @@ class _AddPlacePageState extends State<AddPlacePage> {
                         children: [
                           Semantics(
                             header: true,
-                            child: Text(S.addPlace, style: context.h2),
+                            child: Text(
+                              widget.editId != null
+                                  ? S.editTitle
+                                  : widget.replaceId != null
+                                  ? S.suggestEdit
+                                  : S.addPlace,
+                              style: context.h2,
+                            ),
                           ),
+                          if (!_isNew) ...[
+                            const SizedBox(height: 8),
+                            Text(S.editNote, style: context.body),
+                          ],
                           const SizedBox(height: 12),
                           Text(
                             'Шаг ${_step + 1} из 3: ${titles[_step]}',
@@ -323,7 +393,8 @@ class _AddPlacePageState extends State<AddPlacePage> {
                             ],
                           ),
                           const SizedBox(height: 12),
-                          Text(S.draftSaved, style: context.caption),
+                          if (_isNew)
+                            Text(S.draftSaved, style: context.caption),
                         ],
                       ),
               ),

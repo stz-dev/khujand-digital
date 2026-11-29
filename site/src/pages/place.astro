@@ -6,7 +6,7 @@ import Base from "../layouts/Base.astro";
 </Base>
 
 <script>
-  import { $, badge, formatDate, h, link, loadPlaces, priceText, rating, routeUrl } from "../scripts/ui.ts";
+  import { $, badge, cover, formatDate, h, link, loadPlaces, priceText, rating, routeUrl } from "../scripts/ui.ts";
 
   const id = new URLSearchParams(location.search).get("id");
   const box = $("#place");
@@ -19,28 +19,39 @@ import Base from "../layouts/Base.astro";
     const minutes = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
     const instagram = p.instagram?.replace(/^@/, "");
     const mapBox = h("div", { class: "map map--pick" });
+    const unknown = (text: string) => h("span", { class: "muted" }, text);
     const rows = [
       h("a", { href: link("search/") }, "← К поиску"),
+      cover(p, "cover cover--big"),
       p.isDemo && h("span", { class: "demo" }, "Демо-пример"),
       h("h2", {}, p.name),
-      h("span", { class: "muted" }, `${p.typeLabel} · ${priceText(p)}`),
-      h("span", { class: "muted" }, rating(p)),
+      h("span", { class: "muted" }, p.typeLabel),
+      h("span", { class: "muted" }, `${priceText(p)} · ${rating(p)}`),
       h("div", {}, badge(p)),
       h("span", { class: "muted" }, p.checkedAt ? `Информация подтверждена: ${formatDate(p.checkedAt)}` : "Дата подтверждения неизвестна"),
+      p.sources && h("span", { class: "muted" }, `Источники: ${p.sources.join(", ")}`),
       h("div", { class: "row" },
+        instagram && /^[A-Za-z0-9._]{1,30}$/.test(instagram) && h("a", { class: "button", target: "_blank", rel: "noopener", href: `https://www.instagram.com/${instagram}/` }, "Instagram"),
         p.phone && h("a", { class: "button", href: `tel:${p.phone.replace(/[^+\d]/g, "")}` }, "Позвонить"),
         located && h("a", { class: "button", target: "_blank", rel: "noopener", href: routeUrl({ lat: p.lat!, lng: p.lng! }) }, "Маршрут"),
-        instagram && /^[A-Za-z0-9._]{1,30}$/.test(instagram) && h("a", { class: "button button--ghost", target: "_blank", rel: "noopener", href: `https://www.instagram.com/${instagram}/` }, "Instagram"),
         h("button", { class: "button button--ghost", type: "button", onclick: async (e: Event) => {
           await navigator.clipboard.writeText(location.href);
           (e.target as HTMLElement).textContent = "Ссылка скопирована";
         } }, "Поделиться"),
+        p.mine && p.rowId
+          ? h("a", { class: "button button--ghost", href: link(`add/?edit=${p.rowId}`) }, "Изменить")
+          : h("a", { class: "button button--ghost", href: link(`add/?replace=${encodeURIComponent(p.id)}`) }, "Предложить изменение"),
       ),
       p.description && h("p", {}, p.description),
-      p.address && h("p", {}, p.address),
+      h("h3", {}, "Адрес"),
+      p.address ? h("span", {}, p.address) : unknown("Неизвестен"),
+      p.addressNote && unknown(p.addressNote),
       located && mapBox,
+      h("h3", {}, "Телефон"),
+      p.phone ? h("span", {}, p.phone) : unknown("Неизвестен"),
+      p.phoneNote && unknown(p.phoneNote),
       h("h3", {}, "Часы работы"),
-      h("span", {}, p.hours ? `Ежедневно ${minutes(p.hours[0])}–${minutes(p.hours[1])}` : p.openingHours ? `${p.openingHours} (по данным OpenStreetMap, не подтверждены)` : "Часы не подтверждены"),
+      h("span", {}, p.hours ? `Ежедневно ${minutes(p.hours[0])}–${minutes(p.hours[1])}` : p.openingHours ? `${p.openingHours} (по данным OpenStreetMap, не подтверждены)` : "Неизвестны"),
       p.menu && h("h3", {}, "Цены"),
       ...(p.menu ?? []).map(([name, price]) => h("div", { class: "list-row" }, h("span", {}, name), h("span", {}, `${price} сомони`))),
       p.reviews && h("h3", {}, "Отзывы"),

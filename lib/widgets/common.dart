@@ -1,3 +1,4 @@
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
@@ -119,6 +120,8 @@ class StatusBadge extends StatelessWidget {
         S.statusOwner,
       ),
       TrustBadge.editor => (Brand.sky, Icons.shield_outlined, S.statusEditor),
+      TrustBadge.partial => (Brand.sand, Icons.contrast, S.statusPartial),
+      TrustBadge.unverified => (null, Icons.help_outline, S.statusUnverified),
       TrustBadge.user => (null, Icons.help_outline, S.statusUser),
       TrustBadge.stale => (Brand.sand, Icons.schedule, S.statusStale),
       TrustBadge.osm => (null, Icons.public, S.statusOsm),
@@ -145,52 +148,73 @@ class StatusBadge extends StatelessWidget {
   }
 }
 
-const _artColors = [
-  Brand.peach,
-  Brand.lavender,
-  Brand.mint,
-  Brand.sky,
-  Brand.sand,
-];
-
 IconData categoryIcon(Category c) => switch (c) {
   Category.food => Icons.restaurant,
   Category.coffee => Icons.local_cafe_outlined,
   Category.friends => Icons.groups_outlined,
   Category.shop => Icons.storefront_outlined,
   Category.service => Icons.handyman_outlined,
+  Category.space => Icons.school_outlined,
 };
 
-/// Заглушка вместо фото: настоящих снимков пока нет.
-class PhotoStub extends StatelessWidget {
-  const PhotoStub(this.place, {super.key, this.variant = 0});
-  final Place place;
-  final int variant;
+String _artFor(Category c) => switch (c) {
+  Category.food => 'food',
+  Category.coffee => 'coffee',
+  Category.friends => 'cafe',
+  Category.shop => 'shop',
+  Category.service => 'service',
+  Category.space => 'cowork',
+};
+
+/// Фото от жителя или тематическая иллюстрация с подписью.
+class Cover extends StatelessWidget {
+  const Cover({super.key, required this.category, this.art, this.photo});
+  Cover.of(Place p, {super.key})
+    : category = p.category,
+      art = p.art,
+      photo = p.photo;
+
+  final Category category;
+  final String? art, photo;
 
   @override
   Widget build(BuildContext context) {
-    final seed = place.id.codeUnits.fold(0, (a, b) => a + b) + variant;
-    return Semantics(
-      image: true,
-      label: '${S.photoStub}: ${place.name}',
-      child: ColoredBox(
-        color: _artColors[seed % _artColors.length],
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(categoryIcon(place.category), size: 48, color: Brand.ink),
-              const SizedBox(height: 8),
-              ExcludeSemantics(
-                child: Text(
-                  S.photoStub,
-                  style: context.caption.copyWith(color: Brand.ink2),
-                ),
+    final picture = SvgPicture.asset(
+      'assets/art/${art ?? _artFor(category)}.svg',
+      fit: BoxFit.cover,
+      excludeFromSemantics: true,
+    );
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (photo == null)
+          picture
+        else
+          Image.network(
+            photo!,
+            fit: BoxFit.cover,
+            semanticLabel: S.userPhoto,
+            errorBuilder: (_, _, _) => picture,
+          ),
+        Positioned(
+          right: 8,
+          bottom: 8,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: const ShapeDecoration(
+              color: Color(0xB814161F),
+              shape: StadiumBorder(),
+            ),
+            child: Text(
+              photo == null ? S.illustration : S.userPhoto,
+              style: context.caption.copyWith(
+                color: Colors.white,
+                fontSize: 12,
               ),
-            ],
+            ),
           ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -250,7 +274,7 @@ class PlaceCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              AspectRatio(aspectRatio: 4 / 3, child: PhotoStub(place)),
+              AspectRatio(aspectRatio: 16 / 9, child: Cover.of(place)),
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
@@ -270,18 +294,24 @@ class PlaceCard extends StatelessWidget {
                       ].join(' · '),
                       style: context.caption,
                     ),
-                    if (place.description.isNotEmpty ||
-                        place.address.isNotEmpty) ...[
+                    if (place.description.isNotEmpty) ...[
                       const SizedBox(height: 8),
                       Text(
-                        place.description.isNotEmpty
-                            ? place.description
-                            : place.address,
-                        maxLines: 1,
+                        place.description,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: context.texts.bodyMedium,
                       ),
                     ],
+                    const SizedBox(height: 4),
+                    Text(
+                      place.address.isEmpty
+                          ? S.addressUnknown
+                          : '${place.address}${place.addressNote == null ? '' : ' (${S.beingChecked})'}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.caption,
+                    ),
                     if (reason != null) ...[
                       const SizedBox(height: 8),
                       Text(
@@ -289,16 +319,16 @@ class PlaceCard extends StatelessWidget {
                         style: context.caption.copyWith(color: c.accent),
                       ),
                     ],
-                    const SizedBox(height: 8),
-                    RatingLine(place),
+                    if (place.reviews.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      RatingLine(place),
+                    ],
                     const SizedBox(height: 12),
                     StatusBadge(place.badge(DateTime.now())),
-                    if (showDate || checked == null) ...[
+                    if (showDate && checked != null) ...[
                       const SizedBox(height: 8),
                       Text(
-                        checked == null
-                            ? S.notConfirmed
-                            : '${S.confirmedOn}: ${formatDate(checked)}',
+                        '${S.confirmedOn}: ${formatDate(checked)}',
                         style: context.caption,
                       ),
                     ],

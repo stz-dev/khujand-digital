@@ -1,5 +1,11 @@
 // Фигуры из khujand-blocks-prompt.md без изменения форм.
 export const art = {
+  // Шестая фигура по правилам раздела 6: экран, стол и точка идеи.
+  space: `<svg class="cat__art" data-art="space" viewBox="0 0 200 200" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">
+  <rect fill="var(--t2)" x="56" y="66" width="110" height="82" rx="24"/>
+  <rect fill="var(--t3)" x="26" y="156" width="170" height="28" rx="14"/>
+  <circle fill="var(--t1)" cx="40" cy="62" r="26"/>
+</svg>`,
   eat: `<svg class="cat__art" data-art="eat" viewBox="0 0 200 200" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" focusable="false">
   <g fill="none" stroke-width="24" stroke-linecap="round">
     <path stroke="var(--t1)" d="M44 178 C14 146 74 122 44 90 C28 73 32 58 44 46"/>

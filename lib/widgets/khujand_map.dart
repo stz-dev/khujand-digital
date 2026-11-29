@@ -35,6 +35,7 @@ const _darkTiles = ColorFilter.matrix(<double>[
   Category.friends => (Brand.violet, Brand.lavender),
   Category.shop => (const Color(0xFF1F7A55), Brand.mint),
   Category.service => (const Color(0xFF2459B0), Brand.sky),
+  Category.space => (const Color(0xFF0F6E7C), const Color(0xFFCFEDEF)),
 };
 
 class KhujandMap extends StatefulWidget {

@@ -4,7 +4,8 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 ---
 <Base title="Добавить место">
   <form id="form" class="form" novalidate>
-    <h2>Добавить место</h2>
+    <h2 id="heading">Добавить место</h2>
+    <p id="mode" class="panel" hidden></p>
     <p class="muted">Место появится, когда его одобрят другие жители. Для ивентов есть <a href={`${base}events/add/`}>отдельная форма</a>.</p>
     <label for="name">Название</label>
     <input class="field" id="name" maxlength="80" required />
@@ -16,6 +17,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
       <option value="friends">Пойти с друзьями</option>
       <option value="shop">Магазины</option>
       <option value="service">Услуги</option>
+      <option value="space">Учёба и коворкинги</option>
     </select>
     <label>Точка на карте: нажмите, чтобы поставить</label>
     <div id="map" class="map map--pick"></div>
@@ -27,6 +29,10 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
     <input class="field" id="instagram" maxlength="31" />
     <label for="about">Описание (по желанию)</label>
     <textarea class="field" id="about" rows="3" maxlength="500"></textarea>
+    <label for="photo">Фото (по желанию)</label>
+    <input class="field" id="photo" type="file" accept="image/jpeg,image/png,image/webp" />
+    <img id="preview" class="preview" alt="Выбранное фото" hidden />
+    <p class="muted">Загружайте только свои снимки. Фото видно всем.</p>
     <div id="duplicate" class="panel" hidden></div>
     <p id="error" class="error" role="alert"></p>
     <button class="button" id="send">Отправить на проверку</button>
@@ -39,7 +45,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 </Base>
 
 <script>
-  import { connected, errorText, submit } from "../scripts/api.ts";
+  import { connected, errorText, photoUrl, row, submit, update, uploadPhoto } from "../scripts/api.ts";
   import { pickPoint } from "../scripts/map.ts";
   import { distanceTo, normalize, type Category, type Point } from "../scripts/search.ts";
   import { $, h, link, loadPlaces } from "../scripts/ui.ts";
@@ -51,15 +57,55 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
   const fields = ["name", "category", "address", "phone", "instagram", "about"];
   let point: Point | undefined;
   let allowedDuplicate = "";
-  pickPoint($("#map"), (p) => (point = p));
 
-  // Черновик сохраняется на устройстве.
-  try {
-    const draft = JSON.parse(localStorage.getItem(draftKey) ?? "{}");
-    for (const id of fields) if (draft[id]) $<HTMLInputElement>(`#${id}`).value = draft[id];
-  } catch {}
-  $("#form").addEventListener("input", () =>
-    localStorage.setItem(draftKey, JSON.stringify(Object.fromEntries(fields.map((id) => [id, value(id)])))));
+  const params = new URLSearchParams(location.search);
+  const editId = params.get("edit");
+  const replaceId = params.get("replace") ?? undefined;
+  const set = (id: string, v?: string | null) => ($<HTMLInputElement>(`#${id}`).value = v ?? "");
+  let photo: string | undefined; // уже загруженное фото при редактировании
+  let replaces = replaceId;
+
+  const map = pickPoint($("#map"), (p) => (point = p));
+  const showPoint = (lat: number, lng: number) => { map.fire("click", { latlng: { lat, lng } }); map.setView([lat, lng], 15); };
+  const preview = $<HTMLImageElement>("#preview");
+  const showPreview = (src?: string) => { preview.hidden = !src; if (src) preview.src = src; };
+  $("#photo").addEventListener("change", () => {
+    const file = $<HTMLInputElement>("#photo").files?.[0];
+    showPreview(file ? URL.createObjectURL(file) : photoUrl(photo));
+  });
+  const setMode = (title: string, note: string) => {
+    $("#heading").textContent = title;
+    $("#mode").textContent = note;
+    $("#mode").hidden = false;
+    send.textContent = "Сохранить и отправить на проверку";
+  };
+  const fill = (d: any) => {
+    set("name", d.name); set("category", d.category); set("address", d.address);
+    set("phone", d.phone); set("instagram", d.instagram); set("about", d.description);
+    if (d.lat != null) showPoint(d.lat, d.lng);
+  };
+
+  if (editId) {
+    setMode("Изменить заявку", "После сохранения заявка снова пойдёт на проверку, а прежние голоса сбросятся.");
+    send.disabled = true;
+    row("places", editId).then((d) => {
+      fill(d); photo = d.photo ?? undefined; showPreview(photoUrl(photo)); send.disabled = false;
+    }).catch((e) => (error.textContent = errorText(e)));
+  } else if (replaceId) {
+    setMode("Предложить изменение", "Исправьте сведения. Когда правку одобрят жители, она заменит прежнюю карточку.");
+    loadPlaces().then((places) => {
+      const p = places.find((x) => x.id === replaceId);
+      if (p) fill(p);
+    });
+  } else {
+    // Черновик новой заявки сохраняется на устройстве.
+    try {
+      const draft = JSON.parse(localStorage.getItem(draftKey) ?? "{}");
+      for (const id of fields) if (draft[id]) set(id, draft[id]);
+    } catch {}
+    $("#form").addEventListener("input", () =>
+      localStorage.setItem(draftKey, JSON.stringify(Object.fromEntries(fields.map((id) => [id, value(id)])))));
+  }
   if (!connected) { error.textContent = "Сервер ещё не подключён: отправить заявку пока нельзя."; send.disabled = true; }
 
   const key = (s: string) => normalize(s).replace(/[^a-zа-яғӣқӯҳҷ0-9]/g, "");
@@ -76,7 +122,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
     send.disabled = true;
     try {
       const places = await loadPlaces();
-      const same = key(name).length >= 3 && places.find((p) => {
+      const same = !editId && !replaceId && key(name).length >= 3 && places.find((p) => {
         const other = key(p.name);
         const similar = other.length >= 3 && (other.includes(key(name)) || key(name).includes(other));
         return similar && p.id !== allowedDuplicate && (!point || (distanceTo(p, point) ?? Infinity) < 0.3);
@@ -93,11 +139,16 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
         send.disabled = false;
         return;
       }
-      await submit("places", {
+      const file = $<HTMLInputElement>("#photo").files?.[0];
+      if (file) photo = await uploadPhoto(file);
+      const values = {
         name, category: value("category") as Category, address: address || undefined, ...point,
         phone: value("phone") || undefined, instagram: instagram || undefined, description: value("about") || undefined,
-      });
-      localStorage.removeItem(draftKey);
+        photo,
+      };
+      if (editId) await update("places", editId, values);
+      else await submit("places", { ...values, replaces });
+      if (!editId && !replaceId) localStorage.removeItem(draftKey);
       $("#form").hidden = true;
       $("#done").hidden = false;
     } catch (err) {

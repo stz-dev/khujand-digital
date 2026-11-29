@@ -41,8 +41,6 @@ abstract final class S {
   static const reviewRule =
       'Заявка публикуется, когда её одобрят другие жители. Свою одобрить нельзя.';
   static const nothingToReview = 'Сейчас проверять нечего.';
-  static const kindPlace = 'Место';
-  static const kindEvent = 'Ивент';
   static const seePoint = 'Посмотреть точку на карте';
   static const approve = 'Всё верно';
   static const reject = 'Неверно';
@@ -64,6 +62,32 @@ abstract final class S {
   static const notifyDenied =
       'Не получилось включить. Разрешите уведомления в настройках телефона.';
   static const darkTheme = 'Тёмная тема';
+  static const statusPartial = 'Частично подтверждено';
+  static const statusUnverified = 'Требует дополнительной проверки';
+  static const illustration = 'Иллюстрация';
+  static const userPhoto = 'Фото от жителя';
+  static const unknown = 'Неизвестно';
+  static const addressUnknown = 'Адрес неизвестен';
+  static const beingChecked = 'уточняется';
+  static const featured = 'Кофе, учёба и работа';
+  static const edit = 'Изменить';
+  static const editTitle = 'Изменить заявку';
+  static const suggestEdit = 'Предложить изменение';
+  static const editNote =
+      'Правка появится у всех после одобрения жителями. Свои прежние голоса сбрасываются.';
+  static const editEvent = 'Изменить ивент';
+  static const publish = 'Опубликовать';
+  static const save = 'Сохранить';
+  static const eventSaved = 'Готово';
+  static const eventSavedText = 'Ивент виден всем.';
+  static const addPhoto = 'Добавить фото';
+  static const changePhoto = 'Заменить фото';
+  static const photoNote = 'Загружайте только свои снимки. Фото видно всем.';
+  static const photoFailed =
+      'Не получилось загрузить фото. Выберите JPG или PNG до 3 МБ.';
+  static const notYours = 'Изменить может только автор с того же устройства.';
+  static const kindNew = 'Новое место';
+  static const kindEdit = 'Правка карточки';
   static const showMore = 'Показать ещё';
   static const locationOff =
       'Геолокация выключена. Включите её или выберите место на карте.';
@@ -193,7 +217,6 @@ abstract final class S {
   static const daily = 'Ежедневно';
   static const pro = 'Плюс';
   static const con = 'Минус';
-  static const photoStub = 'Фото появится позже';
   static const call = 'Позвонить';
   static const route = 'Маршрут';
   static const instagram = 'Instagram';

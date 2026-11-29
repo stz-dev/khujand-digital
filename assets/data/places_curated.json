@@ -1,0 +1,156 @@
+{
+ "addedAt": "2026-11-29",
+ "places": [
+  {
+   "id": "org-coffee-moose",
+   "name": "Coffee Moose Khujand",
+   "category": "coffee",
+   "typeLabel": "Кафе / Кофейня",
+   "art": "coffee",
+   "instagram": "coffeemoosekhujand",
+   "description": "Кофейня с кофе и лёгкими блюдами, подходящая для встреч и отдыха.",
+   "source": "partial",
+   "sources": [
+    "Yandex Maps",
+    "Instagram"
+   ],
+   "tags": [
+    "кофе",
+    "кофейня",
+    "кафе",
+    "coffee",
+    "moose"
+   ],
+   "alsoIn": [
+    "food",
+    "friends"
+   ],
+   "address": "Tamburi Street, 15",
+   "addressNote": "В источниках есть расхождения, адрес не подтверждён окончательно.",
+   "phone": "+992 80 030 0800"
+  },
+  {
+   "id": "org-tcell-cafe",
+   "name": "Tcell Cafe Khujand",
+   "category": "coffee",
+   "typeLabel": "Кафе / Кофейня",
+   "art": "cafe",
+   "instagram": "tcell_cafe_khujand",
+   "description": "Кафе с кофе, комфортной атмосферой и бесплатным интернетом.",
+   "source": "partial",
+   "sources": [
+    "Публичные сообщения Tcell"
+   ],
+   "tags": [
+    "кофе",
+    "кафе",
+    "интернет",
+    "wi-fi",
+    "tcell"
+   ],
+   "alsoIn": [
+    "food",
+    "friends"
+   ],
+   "features": [
+    "wifi"
+   ],
+   "address": "Проспект Р. Хаджиева",
+   "addressNote": "По сообщению Tcell. Точный адрес следует уточнить."
+  },
+  {
+   "id": "org-american-space",
+   "name": "American Space Khujand",
+   "category": "space",
+   "typeLabel": "Образование и молодёжное пространство",
+   "art": "learn",
+   "instagram": "americanspacekhujand",
+   "description": "Молодёжное пространство, где проходят клубные встречи, образовательные мероприятия, мастер-классы и другие активности.",
+   "source": "partial",
+   "sources": [
+    "WeProject",
+    "Instagram"
+   ],
+   "tags": [
+    "образование",
+    "обучение",
+    "мероприятия",
+    "клуб",
+    "мастер-класс",
+    "молодежь",
+    "английский"
+   ],
+   "alsoIn": [
+    "friends"
+   ]
+  },
+  {
+   "id": "org-tut-coworking",
+   "name": "TUT Coworking Khujand",
+   "category": "space",
+   "typeLabel": "Коворкинг и молодёжное пространство",
+   "art": "cowork",
+   "instagram": "tut.coworkingkhujand",
+   "description": "Пространство для работы, творчества, встреч и мероприятий.",
+   "source": "partial",
+   "sources": [
+    "Yandex Maps",
+    "WeProject"
+   ],
+   "tags": [
+    "коворкинг",
+    "coworking",
+    "работа",
+    "мероприятия",
+    "молодежь"
+   ],
+   "address": "17-й микрорайон",
+   "addressNote": "По публичным справочным данным, уточняется.",
+   "phone": "+992 92 925 5052",
+   "phoneNote": "По справочным данным."
+  },
+  {
+   "id": "org-tekhno-park",
+   "name": "Технологический парк ТГУПБП (Tekhno Park)",
+   "category": "space",
+   "typeLabel": "Технологии, образование и инновации",
+   "art": "tech",
+   "instagram": "tekhno.park",
+   "description": "Технологическое пространство, связанное с обучением, развитием практических навыков и технологическими проектами.",
+   "source": "partial",
+   "sources": [
+    "Публичная карточка организации",
+    "Instagram"
+   ],
+   "tags": [
+    "технологии",
+    "технопарк",
+    "обучение",
+    "образование",
+    "инновации",
+    "проекты",
+    "techno",
+    "tekhno"
+   ]
+  },
+  {
+   "id": "org-samo-coworking",
+   "name": "SAMO Coworking",
+   "category": "space",
+   "typeLabel": "Коворкинг и пространство для работы",
+   "art": "focus",
+   "instagram": "samo.coworking",
+   "description": "Пространство для работы, продуктивности и встреч.",
+   "source": "unverified",
+   "sources": [
+    "Instagram"
+   ],
+   "tags": [
+    "коворкинг",
+    "coworking",
+    "работа",
+    "встречи"
+   ]
+  }
+ ]
+}
