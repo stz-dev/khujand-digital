@@ -9,14 +9,16 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
     <button id="notify" class="button button--ghost" type="button" aria-pressed="false">🔔 Включить уведомления</button>
   </div>
   <p id="notify-status" class="muted" role="status">Уведомления о новых ивентах приходят, пока сайт открыт. При закрытом — в Android-приложении.</p>
-  <div hidden>
+  <div class="chips segmented" role="tablist" aria-label="Какие ивенты показать">
+    <button class="chip" type="button" role="tab" id="tab-soon" aria-selected="true" aria-pressed="true" aria-controls="soon">Ближайшие</button>
+    <button class="chip" type="button" role="tab" id="tab-past" aria-selected="false" aria-pressed="false" aria-controls="past">Прошедшие</button>
   </div>
-  <p></p>
-  <div id="events" class="grid"><p>Загрузка…</p></div>
+  <section id="soon" role="tabpanel" aria-labelledby="tab-soon"><div class="grid"><p>Загрузка…</p></div></section>
+  <section id="past" role="tabpanel" aria-labelledby="tab-past" hidden><div class="grid"><p>Загрузка…</p></div></section>
 </Base>
 
 <script>
-  import { connected, errorText, isAdmin, publishedEvents } from "../../scripts/api.ts";
+  import { connected, errorText, isAdmin, pastEvents, publishedEvents, type EventItem } from "../../scripts/api.ts";
   import { eventCard } from "../../scripts/events.ts";
   import { notificationsOn, setNotifications } from "../../scripts/notify.ts";
   import { $, h } from "../../scripts/ui.ts";
@@ -36,10 +38,33 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
     paint();
   });
 
-  const box = $("#events");
-  const say = (text: string) => box.replaceChildren(h("p", {}, text));
-  if (!connected) say("Сервер ивентов ещё не подключён.");
-  else Promise.all([publishedEvents(), isAdmin()])
-    .then(([list, yes]) => list.length ? box.replaceChildren(...list.map((e) => eventCard(e, yes))) : say("Пока нет опубликованных ивентов. Добавьте первый."))
-    .catch((e) => say(errorText(e)));
+  // Вкладки: выбранная запоминается в адресе (#past), чтобы работала кнопка «назад».
+  const show = (which: "soon" | "past") => {
+    for (const id of ["soon", "past"] as const) {
+      $(`#${id}`).hidden = id !== which;
+      const tab = $(`#tab-${id}`);
+      tab.setAttribute("aria-selected", String(id === which));
+      tab.setAttribute("aria-pressed", String(id === which));
+    }
+  };
+  $("#tab-soon").addEventListener("click", () => { history.replaceState(null, "", location.pathname + location.search); show("soon"); });
+  $("#tab-past").addEventListener("click", () => { history.replaceState(null, "", "#past"); show("past"); });
+  if (location.hash === "#past") show("past");
+
+  const fill = (id: string, list: EventItem[], admin: boolean, empty: string, past = false) => {
+    const box = $(`#${id} .grid`);
+    box.replaceChildren(...(list.length ? list.map((e) => eventCard(e, admin, past)) : [h("p", { class: "muted" }, empty)]));
+    $(`#tab-${id}`).textContent = `${id === "soon" ? "Ближайшие" : "Прошедшие"} · ${list.length}`;
+  };
+  if (!connected) {
+    for (const id of ["soon", "past"]) $(`#${id} .grid`).replaceChildren(h("p", {}, "Сервер ивентов ещё не подключён."));
+  } else {
+    const admin = isAdmin().catch(() => false);
+    Promise.all([publishedEvents(), admin])
+      .then(([list, yes]) => fill("soon", list, yes, "Ближайших ивентов пока нет. Добавьте первый."))
+      .catch((e) => $("#soon .grid").replaceChildren(h("p", {}, errorText(e))));
+    Promise.all([pastEvents(), admin])
+      .then(([list, yes]) => fill("past", list, yes, "Прошедших ивентов пока нет.", true))
+      .catch((e) => $("#past .grid").replaceChildren(h("p", {}, errorText(e))));
+  }
 </script>

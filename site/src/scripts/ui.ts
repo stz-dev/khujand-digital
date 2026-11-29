@@ -31,7 +31,14 @@ const json = (path: string) =>
     return r.json();
   });
 
-export async function loadPlaces(): Promise<Place[]> {
+let placesOnce: Promise<Place[]> | undefined;
+/** Каталог загружается один раз на страницу, даже если его просят несколько частей. */
+export function loadPlaces(): Promise<Place[]> {
+  placesOnce ??= fetchPlaces().catch((e) => { placesOnce = undefined; throw e; });
+  return placesOnce;
+}
+
+async function fetchPlaces(): Promise<Place[]> {
   const [curated, osm, users, hidden] = await Promise.all([
     json("data/curated.json"),
     json("data/places.json"),
@@ -71,7 +78,9 @@ export function badge(p: Place): HTMLElement {
 }
 
 export const priceText = (p: Place) => (p.avgPrice ? `≈ ${p.avgPrice} сомони` : "Цена неизвестна");
-export const routeUrl = (p: Point) => `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}`;
+/** Маршрут строится на нашем сайте, без перехода в сторонние карты. */
+export const routeUrl = (p: Point, name?: string) =>
+  link(`route/?to=${p.lat.toFixed(6)},${p.lng.toFixed(6)}${name ? `&name=${encodeURIComponent(name.slice(0, 80))}` : ""}`);
 
 export function rating(p: Place): string {
   const list = p.reviews ?? [];

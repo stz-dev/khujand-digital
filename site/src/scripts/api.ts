@@ -237,8 +237,16 @@ export interface EventItem {
 
 export async function publishedEvents(): Promise<EventItem[]> {
   if (!connected) return [];
-  const since = new Date(Date.now() - 24 * 3600_000).toISOString();
+  // Ивент считается идущим ещё 6 часов после начала.
+  const since = new Date(Date.now() - 6 * 3600_000).toISOString();
   return call(`/rest/v1/events?select=*&status=eq.published&starts_at=gte.${since}&order=starts_at&limit=200`);
+}
+
+/** Прошедшие ивенты, самые свежие первыми. */
+export async function pastEvents(): Promise<EventItem[]> {
+  if (!connected) return [];
+  const now = new Date(Date.now() - 6 * 3600_000).toISOString();
+  return call(`/rest/v1/events?select=*&status=eq.published&starts_at=lt.${now}&order=starts_at.desc&limit=30`);
 }
 
 export async function newEventsSince(iso: string): Promise<EventItem[]> {

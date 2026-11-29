@@ -16,6 +16,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
     <label for="about">Описание</label>
     <textarea class="field" id="about" rows="4" maxlength="800"></textarea>
     <label>Точка на карте (по желанию)</label>
+    <p class="muted hint">Найдите адрес, нажмите «Я здесь» или на карту. Метку можно перетащить.</p>
     <div id="map" class="map map--pick"></div>
     <label for="photo">Фото (по желанию)</label>
     <input class="field" id="photo" type="file" accept="image/jpeg,image/png,image/webp" />
@@ -32,7 +33,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 
 <script>
   import { admin, connected, currentUser, errorText, eventRow, photoUrl, row, submit, update, uploadPhoto } from "../../scripts/api.ts";
-  import { pickPoint } from "../../scripts/map.ts";
+  import { pickPoint, showMe } from "../../scripts/map.ts";
   import type { Point } from "../../scripts/search.ts";
   import { $, link, loginNotice, photoField } from "../../scripts/ui.ts";
 
@@ -62,8 +63,9 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
       for (const id of fields) if (draft[id]) $<HTMLInputElement>(`#${id}`).value = draft[id];
       if (draft.point) { map.fire("click", { latlng: draft.point }); map.setView([draft.point.lat, draft.point.lng], 15); }
     } catch {}
+    if (!point) showMe(map, { quiet: true }).catch(() => {});
     $("#form").addEventListener("input", saveDraft);
-    map.on("click", saveDraft);
+    map.on("pick", saveDraft);
   }
   if (!currentUser()) { $("#need-login").replaceChildren(loginNotice()); send.disabled = true; }
 

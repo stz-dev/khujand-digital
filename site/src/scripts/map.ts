@@ -3,6 +3,7 @@ import L from "leaflet";
 import { MarkerClusterGroup, type MarkerCluster } from "leaflet.markercluster";
 import "leaflet/dist/leaflet.css";
 import { categories, type Place, type Point } from "./search.ts";
+import { findLocation, type Found } from "./geocode.ts";
 import { h, link, locate, routeUrl, toast } from "./ui.ts";
 
 const city: L.LatLngTuple = [40.2833, 69.6222];
@@ -59,7 +60,7 @@ export function placeMarker(p: Place) {
       h("span", { class: "muted" }, `${p.typeLabel} · ${categories[p.category]}${p.isDemo ? " · Демо-пример" : ""}`),
       h("span", { class: "popup__actions" },
         h("a", { class: "button button--small", href: link(`place/?id=${encodeURIComponent(p.id)}`) }, "Подробнее"),
-        h("a", { class: "button button--small button--ghost", href: routeUrl({ lat: p.lat!, lng: p.lng! }), target: "_blank", rel: "noopener" }, "Маршрут"),
+        h("a", { class: "button button--small button--ghost", href: routeUrl({ lat: p.lat!, lng: p.lng! }, p.name) }, "Маршрут"),
       ),
     ),
   );
@@ -70,32 +71,37 @@ const personIcon = L.divIcon({
   className: "", iconSize: [44, 44],
   html: '<span class="me"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0z"/></svg></span>',
 });
+export const pickedIcon = () => L.divIcon({ className: "", iconSize: [30, 30], html: '<span class="pin pin--picked"></span>' });
 
-export function addLocateButton(map: L.Map) {
+const meLayers = new WeakMap<L.Map, L.Layer[]>();
+
+/** Показывает на карте, где находится человек. */
+export async function showMe(map: L.Map, options: { move?: boolean; quiet?: boolean } = {}) {
+  const point = await locate();
+  meLayers.get(map)?.forEach((l) => l.remove());
+  const here: L.LatLngTuple = [point.lat, point.lng];
+  const layers: L.Layer[] = [L.marker(here, { icon: personIcon, title: "Вы здесь", alt: "Вы здесь", zIndexOffset: 2000, interactive: false }).addTo(map)];
+  if (point.accuracy && point.accuracy > 20) {
+    layers.push(L.circle(here, { radius: point.accuracy, color: "#5B3DF5", weight: 1, fillOpacity: 0.12, interactive: false }).addTo(map));
+  }
+  meLayers.set(map, layers);
+  if (options.move !== false) map.setView(here, 17, { animate: true });
+  if (!options.quiet && point.accuracy && point.accuracy > 500) toast("Место определено неточно. Включите GPS для точности.");
+  return point;
+}
+
+export function addLocateButton(map: L.Map, label = "◎ Где я", after?: (p: Point) => void) {
   const Control = L.Control.extend({
     onAdd() {
-      let layers: L.Layer[] = [];
       const button = h("button", {
         class: "locate", type: "button",
         onclick: async () => {
           button.disabled = true;
-          try {
-            const point = await locate();
-            layers.forEach((l) => l.remove());
-            const here: L.LatLngTuple = [point.lat, point.lng];
-            layers = [L.marker(here, { icon: personIcon, title: "Вы здесь", alt: "Вы здесь", zIndexOffset: 2000 }).addTo(map)];
-            if (point.accuracy && point.accuracy > 20) {
-              layers.push(L.circle(here, { radius: point.accuracy, color: "#5B3DF5", weight: 1, fillOpacity: 0.12, interactive: false }).addTo(map));
-            }
-            map.setView(here, 17, { animate: true });
-            if (point.accuracy && point.accuracy > 500) toast("Место определено неточно. Включите GPS для точности.");
-          } catch (e) {
-            toast((e as Error).message);
-          } finally {
-            button.disabled = false;
-          }
+          try { after?.(await showMe(map)); }
+          catch (e) { toast((e as Error).message); }
+          finally { button.disabled = false; }
         },
-      }, "◎ Где я");
+      }, label);
       L.DomEvent.disableClickPropagation(button);
       return button;
     },
@@ -103,14 +109,50 @@ export function addLocateButton(map: L.Map) {
   new Control({ position: "topright" }).addTo(map);
 }
 
-/** Выбор точки нажатием для форм добавления. */
+/** Поиск улицы или ориентира без своей формы: годится внутри других форм. */
+export function locationSearch(onFound: (f: Found) => void, placeholder = "Найти улицу или ориентир") {
+  const input = h("input", { type: "search", placeholder, "aria-label": placeholder, maxlength: 120, enterkeyhint: "search" });
+  const list = h("ul", { class: "found", "aria-live": "polite", hidden: true });
+  const choose = (f: Found) => { list.hidden = true; input.value = f.name; onFound(f); };
+  const run = async () => {
+    if (input.value.trim().length < 2) return;
+    list.hidden = false;
+    list.replaceChildren(h("li", { class: "muted" }, "Ищем…"));
+    try {
+      const found = await findLocation(input.value);
+      if (found.length === 1) return choose(found[0]);
+      list.replaceChildren(...(found.length
+        ? found.map((f) => h("li", {}, h("button", { type: "button", onclick: () => choose(f) }, h("strong", {}, f.name), h("span", { class: "muted" }, f.details))))
+        : [h("li", { class: "muted" }, "В Худжанде такое место не найдено.")]));
+    } catch {
+      list.replaceChildren(h("li", { class: "muted" }, "Поиск на карте сейчас недоступен. Попробуйте позже."));
+    }
+  };
+  // Enter внутри формы добавления не должен отправлять заявку.
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); run(); } });
+  input.addEventListener("input", () => { if (!input.value) list.hidden = true; });
+  return h("div", { class: "where where--inline" }, input, h("button", { class: "button button--small", type: "button", onclick: run }, "Найти"), list);
+}
+
+/**
+ * Выбор точки для форм добавления: нажатие на карту, перетаскивание метки,
+ * поиск адреса или «Я здесь». После выбора срабатывает событие карты "pick".
+ */
 export function pickPoint(element: HTMLElement, onPick: (p: Point) => void) {
   const map = createMap(element);
   let marker: L.Marker | undefined;
-  map.on("click", (e: L.LeafletMouseEvent) => {
-    marker?.remove();
-    marker = L.marker(e.latlng, { icon: L.divIcon({ className: "", iconSize: [30, 30], html: '<span class="pin pin--picked"></span>' }) }).addTo(map);
-    onPick({ lat: e.latlng.lat, lng: e.latlng.lng });
-  });
+  const set = (p: Point, move = false) => {
+    const at: L.LatLngTuple = [p.lat, p.lng];
+    if (!marker) {
+      marker = L.marker(at, { icon: pickedIcon(), draggable: true, title: "Выбранная точка", alt: "Выбранная точка", zIndexOffset: 1500 }).addTo(map);
+      marker.on("dragend", () => { const ll = marker!.getLatLng(); onPick({ lat: ll.lat, lng: ll.lng }); map.fire("pick"); });
+    } else marker.setLatLng(at);
+    if (move) map.setView(at, Math.max(map.getZoom(), 17));
+    onPick({ lat: p.lat, lng: p.lng });
+    map.fire("pick");
+  };
+  map.on("click", (e: L.LeafletMouseEvent) => set(e.latlng));
+  element.before(locationSearch((f) => set(f, true)));
+  addLocateButton(map, "◎ Я здесь", (p) => set(p));
   return map;
 }

@@ -6,6 +6,14 @@ const cache = new Map<string, Found[]>();
 let last = 0;
 
 export async function findLocation(query: string): Promise<Found[]> {
+  const found = await search(query);
+  if (found.length) return found;
+  // Дом может быть не отмечен в OSM: тогда ищем хотя бы улицу.
+  const street = query.replace(/[,\s]+(д\.?\s*)?\d+[а-яa-z]?\s*$/i, "").replace(/\b(street|st\.?|ulitsa)\b/gi, "").trim();
+  return street.length >= 3 && street !== query.trim() ? search(street) : found;
+}
+
+async function search(query: string): Promise<Found[]> {
   const text = query.trim().slice(0, 120);
   if (text.length < 2) return [];
   const saved = cache.get(text);

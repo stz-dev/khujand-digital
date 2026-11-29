@@ -54,7 +54,8 @@ import Base from "../layouts/Base.astro";
       h("div", { class: "row" },
         instagram && /^[A-Za-z0-9._]{1,30}$/.test(instagram) && h("a", { class: "button", target: "_blank", rel: "noopener", href: `https://www.instagram.com/${instagram}/` }, "Instagram"),
         p.phone && h("a", { class: "button", href: `tel:${p.phone.replace(/[^+\d]/g, "")}` }, "Позвонить"),
-        located && h("a", { class: "button", target: "_blank", rel: "noopener", href: routeUrl({ lat: p.lat!, lng: p.lng! }) }, "Маршрут"),
+        located && h("a", { class: "button", href: routeUrl({ lat: p.lat!, lng: p.lng! }, p.name) }, "Маршрут"),
+        !located && p.address && h("a", { class: "button", href: link(`map/?q=${encodeURIComponent(`${p.address}`)}`) }, "Найти адрес на карте"),
         h("button", { class: "button button--ghost", type: "button", onclick: async (e: Event) => {
           const button = e.target as HTMLElement;
           try {

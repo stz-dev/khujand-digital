@@ -42,7 +42,7 @@ import Base from "../layouts/Base.astro";
       d.description && h("span", { "data-no-i18n": true }, d.description),
       d.phone && h("span", { class: "muted" }, `Телефон: ${d.phone}`),
       d.instagram && h("span", { class: "muted" }, `Instagram: ${d.instagram}`),
-      d.lat != null && h("a", { target: "_blank", rel: "noopener", href: routeUrl({ lat: d.lat, lng: d.lng }) }, "Посмотреть точку на карте"),
+      d.lat != null && h("a", { href: routeUrl({ lat: d.lat, lng: d.lng }, item.title) }, "Посмотреть точку на карте"),
       h("progress", { max: needed, value: item.approvals, "aria-label": "Одобрения" }),
       h("span", { class: "muted" }, `Одобрили ${item.approvals} из ${needed} · против: ${item.rejections}`),
       item.mine ? h("div", { class: "stack" }, h("strong", {}, "Это ваша заявка: ждём других людей"),

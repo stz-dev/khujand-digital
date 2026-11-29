@@ -20,7 +20,8 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
       <option value="service">Услуги</option>
       <option value="space">Учёба и коворкинги</option>
     </select>
-    <label>Точка на карте: нажмите, чтобы поставить</label>
+    <label>Точка на карте</label>
+    <p class="muted hint">Найдите адрес, нажмите «Я здесь» или на карту. Метку можно перетащить.</p>
     <div id="map" class="map map--pick"></div>
     <label for="address">Или адрес и ориентир</label>
     <input class="field" id="address" maxlength="200" placeholder="рядом с …" />
@@ -46,7 +47,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 
 <script>
   import { admin, connected, currentUser, errorText, photoUrl, row, submit, update, uploadPhoto } from "../scripts/api.ts";
-  import { pickPoint } from "../scripts/map.ts";
+  import { pickPoint, showMe } from "../scripts/map.ts";
   import { distanceTo, similarName, type Category, type Point } from "../scripts/search.ts";
   import { $, h, link, loadPlaces, loginNotice, photoField } from "../scripts/ui.ts";
 
@@ -109,10 +110,12 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
       for (const id of fields) if (draft[id]) set(id, draft[id]);
       if (draft.point) { point = draft.point; showPoint(draft.point.lat, draft.point.lng); }
     } catch {}
+    // Сразу показываем, где человек: чаще всего место добавляют, стоя рядом.
+    if (!point) showMe(map, { quiet: true }).catch(() => {});
     const saveDraft = () =>
       localStorage.setItem(draftKey, JSON.stringify({ ...Object.fromEntries(fields.map((id) => [id, value(id)])), point }));
     $("#form").addEventListener("input", saveDraft);
-    map.on("click", saveDraft);
+    map.on("pick", saveDraft);
   }
   if (!currentUser()) { $("#need-login").replaceChildren(loginNotice()); send.disabled = true; }
   if (!connected) { error.textContent = "Сервер ещё не подключён: отправить заявку пока нельзя."; send.disabled = true; }

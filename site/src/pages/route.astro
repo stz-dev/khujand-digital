@@ -1,0 +1,133 @@
+---
+import Base from "../layouts/Base.astro";
+---
+<Base title="Маршрут" tab="map" wide description="Маршрут по Худжанду пешком, на машине или велосипеде прямо на сайте.">
+  <div class="routeview">
+    <aside class="route-panel">
+      <a class="back" id="back" href="../map/">← Назад</a>
+      <h1 class="page">Маршрут</h1>
+      <p class="route-to"><span class="dot dot--to"></span><span><span class="muted">Куда</span><br /><strong id="to-name" data-no-i18n>Точка на карте</strong></span></p>
+      <div class="route-from">
+        <p class="route-to"><span class="dot dot--from"></span><span><span class="muted">Откуда</span><br /><strong id="from-name">Определяем, где вы…</strong></span></p>
+        <div id="from-search"></div>
+        <div class="row">
+          <button id="from-me" class="button button--small button--ghost" type="button">◎ От меня</button>
+          <span class="muted">или нажмите на карту</span>
+        </div>
+      </div>
+      <div class="chips" id="modes" role="group" aria-label="Способ передвижения">
+        <button class="chip" type="button" data-mode="foot" aria-pressed="true">🚶 Пешком</button>
+        <button class="chip" type="button" data-mode="car" aria-pressed="false">🚗 На машине</button>
+        <button class="chip" type="button" data-mode="bike" aria-pressed="false">🚲 На велосипеде</button>
+      </div>
+      <div id="summary" class="route-sum" aria-live="polite" hidden></div>
+      <p id="status" class="muted" role="status"></p>
+      <ol id="steps" class="steps"></ol>
+      <p class="muted small">Маршрут: сервис FOSSGIS на данных © участников OpenStreetMap. Сверяйтесь с дорогой и знаками на месте.</p>
+    </aside>
+    <div id="map" class="map map--route" aria-label="Карта маршрута"></div>
+  </div>
+</Base>
+
+<script>
+  import L from "leaflet";
+  import { addLocateButton, createMap, locationSearch, pickedIcon, showMe } from "../scripts/map.ts";
+  import { findRoute, formatDistance, formatDuration, type Mode } from "../scripts/route.ts";
+  import { distanceKm, type Point } from "../scripts/search.ts";
+  import { $, h, link } from "../scripts/ui.ts";
+
+  const params = new URLSearchParams(location.search);
+  const readPoint = (value: string | null): Point | undefined => {
+    const [lat, lng] = (value ?? "").split(",").map(Number);
+    return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : undefined;
+  };
+  const to = readPoint(params.get("to"));
+  const start = readPoint(params.get("from"));
+  const name = params.get("name")?.slice(0, 80);
+  if (name) { $("#to-name").textContent = name; document.title = `${name} · Маршрут · Khujand Digital`; }
+  if (document.referrer.startsWith(location.origin + link(""))) {
+    $("#back").addEventListener("click", (e) => { e.preventDefault(); history.back(); });
+  }
+
+  const status = $("#status");
+  const map = createMap($("#map"), { center: to, zoom: 15 });
+  map.attributionControl.addAttribution('маршрут <a href="https://routing.openstreetmap.de/">FOSSGIS</a>');
+  let mode: Mode = (localStorage.getItem("kd-route-mode") as Mode) || "foot";
+  let from: Point | undefined;
+  let fromMarker: L.Marker | undefined;
+  let line: L.Layer[] = [];
+
+  const fromIcon = L.divIcon({ className: "", iconSize: [26, 26], html: '<span class="pin pin--from"></span>' });
+  if (to) L.marker([to.lat, to.lng], { icon: pickedIcon(), title: name ?? "Куда", alt: name ?? "Куда", zIndexOffset: 1500 }).addTo(map);
+
+  function paintModes() {
+    document.querySelectorAll<HTMLButtonElement>("#modes .chip").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+  }
+  paintModes();
+
+  let request = 0;
+  async function draw() {
+    if (!to || !from) return;
+    const mine = ++request;
+    line.forEach((l) => l.remove());
+    $("#summary").hidden = true;
+    $("#steps").replaceChildren();
+    if (distanceKm(from, to) > 80) {
+      status.textContent = "Начало слишком далеко от Худжанда. Найдите адрес в городе или нажмите на карту.";
+      return;
+    }
+    status.textContent = "Строим маршрут…";
+    try {
+      const route = await findRoute(from, to, mode);
+      if (mine !== request) return;
+      status.textContent = "";
+      const path = L.polyline(route.line, { color: "#FFFFFF", weight: 10, opacity: 0.95, interactive: false }).addTo(map);
+      const top = L.polyline(route.line, { color: "#5B3DF5", weight: 6, opacity: 1, interactive: false, dashArray: mode === "foot" ? "1 10" : undefined, lineCap: "round" }).addTo(map);
+      line = [path, top];
+      map.fitBounds(path.getBounds(), { padding: [40, 40], maxZoom: 17 });
+      $("#summary").replaceChildren(h("strong", {}, formatDuration(route.duration)), h("span", {}, formatDistance(route.distance)));
+      $("#summary").hidden = false;
+      $("#steps").replaceChildren(...route.steps.map((s) =>
+        h("li", { "data-no-i18n": true }, h("span", {}, s.text), s.distance > 0 && h("span", { class: "muted" }, formatDistance(s.distance)))));
+    } catch {
+      if (mine !== request) return;
+      status.textContent = "Не удалось построить маршрут. Проверьте интернет или выберите другую точку.";
+    }
+  }
+
+  function setFrom(p: Point, label: string) {
+    from = { lat: p.lat, lng: p.lng };
+    $("#from-name").textContent = label;
+    fromMarker?.remove();
+    fromMarker = L.marker([p.lat, p.lng], { icon: fromIcon, title: label, alt: label, zIndexOffset: 1400 }).addTo(map);
+    draw();
+  }
+
+  async function fromMe(quiet = false) {
+    try { setFrom(await showMe(map, { move: false, quiet }), "Ваше местоположение"); }
+    catch (e) {
+      $("#from-name").textContent = "Не выбрано";
+      status.textContent = `${(e as Error).message} Найдите начало по адресу или нажмите на карту.`;
+    }
+  }
+
+  if (!to) {
+    $("#to-name").textContent = "Не выбрано";
+    status.replaceChildren("Откройте место и нажмите «Маршрут».", " ", h("a", { href: link("map/") }, "Открыть карту"));
+  } else {
+    $("#from-search").replaceChildren(locationSearch((f) => setFrom(f, f.name), "Откуда: улица или ориентир"));
+    map.on("click", (e: L.LeafletMouseEvent) => setFrom(e.latlng, "Точка на карте"));
+    $("#from-me").addEventListener("click", () => fromMe());
+    addLocateButton(map, "◎ Где я", (p) => setFrom(p, "Ваше местоположение"));
+    $("#modes").addEventListener("click", (e) => {
+      const button = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-mode]");
+      if (!button) return;
+      mode = button.dataset.mode as Mode;
+      try { localStorage.setItem("kd-route-mode", mode); } catch {}
+      paintModes();
+      draw();
+    });
+    if (start) setFrom(start, "Точка на карте");
+    else fromMe(true);
+  }
+</script>

@@ -24,7 +24,7 @@ import Base from "../layouts/Base.astro";
   import { findLocation, type Found } from "../scripts/geocode.ts";
   import { addLocateButton, createCluster, createMap, placeMarker } from "../scripts/map.ts";
   import { categories, matches, type Category } from "../scripts/search.ts";
-  import { $, h, loadPlaces } from "../scripts/ui.ts";
+  import { $, h, loadPlaces, routeUrl } from "../scripts/ui.ts";
 
   const map = createMap($("#map"));
   addLocateButton(map);
@@ -38,7 +38,7 @@ import Base from "../layouts/Base.astro";
     pin?.remove();
     pin = L.marker([found.lat, found.lng], { zIndexOffset: 1500, icon: L.divIcon({ className: "", iconSize: [30, 30], html: '<span class="pin pin--picked"></span>' }) })
       .addTo(map).bindPopup(h("div", { class: "popup" }, h("strong", {}, found.name), h("span", { class: "muted" }, found.details),
-        h("a", { class: "button button--small", target: "_blank", rel: "noopener", href: `https://www.google.com/maps/dir/?api=1&destination=${found.lat},${found.lng}` }, "Маршрут")));
+        h("a", { class: "button button--small", href: routeUrl(found, found.name) }, "Маршрут")));
     map.setView([found.lat, found.lng], 17);
     pin.openPopup();
   }
@@ -58,7 +58,10 @@ import Base from "../layouts/Base.astro";
       results.replaceChildren(h("li", { class: "muted" }, "Поиск на карте сейчас недоступен. Попробуйте позже."));
     }
   });
-  $("#q").addEventListener("input", () => { if (!$<HTMLInputElement>("#q").value) { results.hidden = true; pin?.remove(); } });
+  // Ссылка вида map/?q=адрес сразу ищет его (для мест без точки на карте).
+  const asked = new URLSearchParams(location.search).get("q");
+  if (asked) { $<HTMLInputElement>("#q").value = asked.slice(0, 120); $<HTMLFormElement>("#where").requestSubmit(); }
+  $("#q").addEventListener("input",() => { if (!$<HTMLInputElement>("#q").value) { results.hidden = true; pin?.remove(); } });
 
   loadPlaces()
     .then((places) => {
