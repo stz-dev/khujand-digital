@@ -280,7 +280,8 @@ begin
   insert into public.ai_calls default values;
   model := public.gemini_status() ->> 'model';
 
-  perform extensions.http_set_curlopt('CURLOPT_TIMEOUT_MSEC', '9000');
+  perform extensions.http_set_curlopt('CURLOPT_TIMEOUT_MS', '9000');
+  perform extensions.http_set_curlopt('CURLOPT_CONNECTTIMEOUT', '5');
   select * into reply from extensions.http((
     'POST',
     'https://generativelanguage.googleapis.com/v1beta/models/' || model || ':generateContent',
