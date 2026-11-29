@@ -21,10 +21,12 @@ import Base from "../layouts/Base.astro";
     const mapBox = h("div", { class: "map map--pick" });
     const unknown = (text: string) => h("span", { class: "muted" }, text);
     const rows = [
-      h("a", { href: link("search/") }, "← К поиску"),
+      h("a", { class: "back", href: link("search/"), onclick: (e: Event) => {
+        if (document.referrer.includes(link("search/"))) { e.preventDefault(); history.back(); }
+      } }, "← К поиску"),
       cover(p, "cover cover--big"),
       p.isDemo && h("span", { class: "demo" }, "Демо-пример"),
-      h("h2", {}, p.name),
+      h("h1", { class: "page" }, p.name),
       h("span", { class: "muted" }, p.typeLabel),
       h("span", { class: "muted" }, `${priceText(p)} · ${rating(p)}`),
       h("div", {}, badge(p)),
@@ -35,8 +37,16 @@ import Base from "../layouts/Base.astro";
         p.phone && h("a", { class: "button", href: `tel:${p.phone.replace(/[^+\d]/g, "")}` }, "Позвонить"),
         located && h("a", { class: "button", target: "_blank", rel: "noopener", href: routeUrl({ lat: p.lat!, lng: p.lng! }) }, "Маршрут"),
         h("button", { class: "button button--ghost", type: "button", onclick: async (e: Event) => {
-          await navigator.clipboard.writeText(location.href);
-          (e.target as HTMLElement).textContent = "Ссылка скопирована";
+          const button = e.target as HTMLElement;
+          try {
+            await navigator.clipboard.writeText(location.href);
+            button.textContent = "Ссылка скопирована";
+          } catch {
+            // Буфер запрещён: показываем ссылку, чтобы скопировать вручную.
+            const field = h("input", { class: "field", readonly: true, value: location.href, "aria-label": "Ссылка на место" });
+            button.parentElement!.after(field);
+            field.select();
+          }
         } }, "Поделиться"),
         p.mine && p.rowId
           ? h("a", { class: "button button--ghost", href: link(`add/?edit=${p.rowId}`) }, "Изменить")

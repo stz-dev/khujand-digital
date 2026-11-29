@@ -1,35 +1,35 @@
 ---
 import Base from "../layouts/Base.astro";
 ---
-<Base title="Поиск" tab="search">
-  <h1 class="visually">Поиск</h1>
+<Base title="Поиск" tab="search" description="Поиск мест Худжанда обычными словами: кафе, аптека, коворкинг, открыто сейчас.">
+  <h1 class="visually">Поиск мест</h1>
   <form id="form" class="search" role="search">
-    <input id="q" type="search" placeholder="Самса, недорогой обед…" aria-label="Поиск мест" />
+    <input id="q" type="search" placeholder="Кафе, аптека, коворкинг…" aria-label="Поиск мест" maxlength="200" />
     <button class="button">Найти</button>
   </form>
   <p id="note" class="muted" role="status" hidden></p>
   <div id="conditions" class="chips" aria-label="Как понят запрос"></div>
+  <p id="price-note" class="muted" hidden>Цены мест пока неизвестны, поэтому условие цены не применяется.</p>
   <details id="panel">
     <summary class="chip">Фильтры</summary>
     <div class="chips" id="filters"></div>
   </details>
-  <h3 id="count" aria-live="polite">Загрузка…</h3>
+  <h2 id="count" class="count" aria-live="polite">Загрузка…</h2>
   <div id="results" class="grid"></div>
   <p><button id="more" class="button button--ghost" type="button" hidden>Показать ещё</button></p>
 </Base>
 
 <style>
-  .visually { position: absolute; left: -9999px; }
   .search { margin-top: 24px; }
   summary { width: max-content; margin-top: 12px; }
+  .count { font-size: clamp(20px, 2vw, 24px); margin: 16px 0; }
 </style>
 
 <script>
   import { askGemini, aiEnabled } from "../scripts/gemini.ts";
-  import { categories, conditionKey, conditionLabel, distanceTo, parseQuery, prices, reasonFor, search, type Condition, type Place, type Point } from "../scripts/search.ts";
+  import { categories, conditionKey, conditionLabel, distanceTo, parseQuery, prices, reasonFor, search, usable, withoutCondition, type Condition, type Place, type Point } from "../scripts/search.ts";
   import { $, card, h, loadPlaces, locate, toast } from "../scripts/ui.ts";
 
-  const params = new URLSearchParams(location.search);
   const input = $<HTMLInputElement>("#q");
   const note = $("#note");
   // На большом экране фильтры сразу открыты.
@@ -40,32 +40,57 @@ import Base from "../layouts/Base.astro";
   let shown = 24;
   let request = 0;
 
+  /** Запрос, фильтры и длина списка живут в адресе: «Назад» всё возвращает. */
+  function save() {
+    const params = new URLSearchParams();
+    if (input.value) params.set("q", input.value);
+    params.set("c", conditions.map(conditionKey).join(","));
+    if (shown > 24) params.set("n", String(shown));
+    history.replaceState(history.state, "", `?${params}`);
+  }
+
+  function fromKey(key: string): Condition[] {
+    const [type, ...rest] = key.split(":");
+    const value = rest.join(":");
+    if (type === "open") return [{ type: "open" }];
+    if (type === "category" && Object.hasOwn(categories, value)) return [{ type, value } as Condition];
+    if (type === "price" && Object.hasOwn(prices, value)) return [{ type, value } as Condition];
+    if ((type === "tag" || type === "word" || type === "feature") && value) return [{ type, value } as Condition];
+    return [];
+  }
+
   const has = (c: Condition) => conditions.some((x) => conditionKey(x) === conditionKey(c));
   function toggle(c: Condition) {
     request++; // человек поменял фильтры: поздний ответ нейросети не нужен
     note.hidden = true;
-    if (has(c)) conditions = conditions.filter((x) => conditionKey(x) !== conditionKey(c));
-    else conditions = [...conditions.filter((x) => c.type === "feature" || x.type !== c.type), c];
+    if (has(c)) {
+      conditions = conditions.filter((x) => conditionKey(x) !== conditionKey(c));
+      input.value = withoutCondition(input.value, conditionKey(c));
+    } else conditions = [...conditions.filter((x) => c.type === "feature" || x.type !== c.type), c];
     shown = 24;
     render();
+    save();
   }
   const chip = (label: string, pressed: boolean, onclick: () => void) =>
     h("button", { class: "chip", type: "button", "aria-pressed": String(pressed), onclick }, label);
 
   function render() {
-    const found = search(places, conditions, here);
+    const applied = usable(places, conditions);
+    const found = search(places, applied, here);
+    $("#price-note").hidden = applied.length === conditions.length;
     $("#conditions").replaceChildren(...conditions.map((c) => chip(`${conditionLabel(c)} ✕`, true, () => toggle(c))));
+    const priced = places.some((p) => p.avgPrice !== undefined);
     const options: Condition[] = [
-      ...Object.keys(categories).map((value) => ({ type: "category", value }) as Condition),
-      ...Object.keys(prices).map((value) => ({ type: "price", value }) as Condition),
       { type: "open" },
+      ...Object.keys(categories).map((value) => ({ type: "category", value }) as Condition),
+      ...(priced ? Object.keys(prices).map((value) => ({ type: "price", value }) as Condition) : []),
     ];
     $("#filters").replaceChildren(
       chip("Рядом со мной", !!here, nearby),
       ...options.map((c) => chip(c.type === "price" ? prices[c.value] : conditionLabel(c), has(c), () => toggle(c))),
     );
     $("#count").textContent = found.length ? `Найдено: ${found.length}` : "Ничего не нашлось. Уберите часть условий.";
-    $("#results").replaceChildren(...found.slice(0, shown).map((p) => card(p, { distance: distanceTo(p, here), reason: reasonFor(p, conditions) })));
+    $("#results").replaceChildren(...found.slice(0, shown).map((p) => card(p, { distance: distanceTo(p, here), reason: reasonFor(p, applied) })));
     $("#more").hidden = found.length <= shown;
   }
 
@@ -82,6 +107,7 @@ import Base from "../layouts/Base.astro";
     shown = 24;
     note.hidden = true;
     render();
+    save();
     if (local.nearby) nearby();
     if (!aiEnabled || !text.trim()) return;
     note.hidden = false;
@@ -89,11 +115,13 @@ import Base from "../layouts/Base.astro";
     try {
       const ai = await askGemini(text);
       if (mine !== request) return;
-      const worse = !ai.conditions.length || (!search(places, ai.conditions).length && search(places, local.conditions).length);
+      const count = (c: Condition[]) => search(places, usable(places, c)).length;
+      const worse = !ai.conditions.length || (!count(ai.conditions) && count(local.conditions));
       if (worse) { note.hidden = true; return; }
       conditions = ai.conditions;
       note.textContent = "Запрос разобран нейросетью Gemini.";
       render();
+      save();
       if (ai.nearby && !local.nearby) nearby();
     } catch {
       if (mine === request) note.textContent = "Нейросеть недоступна, работает обычный поиск.";
@@ -102,18 +130,24 @@ import Base from "../layouts/Base.astro";
 
   $("#form").addEventListener("submit", (e) => {
     e.preventDefault();
-    history.replaceState(null, "", `?q=${encodeURIComponent(input.value)}`);
     run(input.value);
   });
-  $("#more").addEventListener("click", () => { shown += 24; render(); });
+  $("#more").addEventListener("click", () => { shown += 24; render(); save(); });
+  // Место прокрутки запоминается перед уходом на карточку.
+  addEventListener("pagehide", () => history.replaceState({ y: scrollY }, ""));
 
+  const params = new URLSearchParams(location.search);
   input.value = params.get("q") ?? "";
   loadPlaces()
     .then((list) => {
       places = list;
+      const saved = params.get("c");
       const category = params.get("category");
-      if (category && category in categories) { conditions = [{ type: "category", value: category as never }]; render(); }
+      shown = Math.max(24, Number(params.get("n")) || 24);
+      if (saved !== null) { conditions = saved.split(",").flatMap(fromKey); render(); }
+      else if (category) { conditions = fromKey(`category:${category}`); render(); save(); }
       else run(input.value);
+      if (history.state?.y) scrollTo(0, history.state.y);
     })
     .catch(() => { $("#count").textContent = "Не удалось загрузить места. Обновите страницу."; });
 </script>

@@ -7,9 +7,12 @@ import map from "lucide-static/icons/map.svg?raw";
 import calendar from "lucide-static/icons/calendar-days.svg?raw";
 import check from "lucide-static/icons/badge-check.svg?raw";
 import settings from "lucide-static/icons/settings.svg?raw";
+import userIcon from "lucide-static/icons/circle-user-round.svg?raw";
 
-interface Props { title: string; tab?: string; wide?: boolean }
-const { title, tab, wide = false } = Astro.props;
+interface Props { title: string; tab?: string; wide?: boolean; description?: string }
+const { title, tab, wide = false, description = `${title}: места и ивенты Худжанда в одном месте. Напишите, чего хотите.` } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const fullTitle = title === "Khujand Digital" ? title : `${title} · Khujand Digital`;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 const tabs = [
   { id: "home", href: "", label: "Главная", icon: house },
@@ -27,11 +30,17 @@ const bottom = tabs.filter((t) => t.id !== "settings");
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Места и ивенты Худжанда: напишите, чего хотите." />
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL(`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}logo.png`, Astro.site).href} />
     <link rel="icon" type="image/png" href={`${base}favicon.png`} />
     <link rel="apple-touch-icon" href={`${base}logo.png`} />
     <meta name="theme-color" content="#5B3DF5" />
-    <title>{title === "Khujand Digital" ? title : `${title} · Khujand Digital`}</title>
+    <title>{fullTitle}</title>
     <script is:inline>
       try { const t = localStorage.getItem("kd-theme"); if (t) document.documentElement.dataset.theme = t;
         else if (matchMedia("(prefers-color-scheme: dark)").matches) document.documentElement.dataset.theme = "dark"; } catch {}
@@ -46,6 +55,7 @@ const bottom = tabs.filter((t) => t.id !== "settings");
           {tabs.map((t) => <a href={base + t.href} aria-current={tab === t.id ? "page" : undefined}>{t.label}</a>)}
         </nav>
         <a class="icon-button only-phone" href={`${base}settings/`} aria-label="Настройки"><Fragment set:html={settings} /></a>
+        <a class="account" href={`${base}account/`} aria-label="Аккаунт"><Fragment set:html={userIcon} /><span id="who">Войти</span></a>
         <a class="button header__add" href={`${base}add/`}>+ Добавить</a>
       </div>
     </header>
@@ -57,7 +67,10 @@ const bottom = tabs.filter((t) => t.id !== "settings");
     </nav>
     <div id="toast" class="toast" role="status"></div>
     <script>
+      import { currentUser } from "../scripts/api.ts";
       import { watchEvents } from "../scripts/notify.ts";
+      const name = currentUser();
+      if (name) document.getElementById("who")!.textContent = name;
       watchEvents();
     </script>
   </body>

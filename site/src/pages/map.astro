@@ -1,19 +1,27 @@
 ---
 import Base from "../layouts/Base.astro";
 ---
-<Base title="Карта" tab="map" wide>
-  <div class="container map-bar">
-    <strong id="count" aria-live="polite">Загрузка…</strong>
-    <div id="filters" class="chips"></div>
+<Base title="Карта" tab="map" wide description="Карта мест Худжанда: поиск улиц и ориентиров, кафе, магазины и услуги.">
+  <div class="mapview">
+    <div class="container map-bar">
+      <h1 class="visually">Карта Худжанда</h1>
+      <form id="where" class="where" role="search">
+        <input id="q" type="search" placeholder="Улица, микрорайон, ориентир" aria-label="Поиск места на карте" maxlength="120" />
+        <button class="button button--small">Найти</button>
+      </form>
+      <ul id="results" class="found" aria-live="polite" hidden></ul>
+      <div class="map-row">
+        <strong id="count" aria-live="polite">Загрузка…</strong>
+        <div id="filters" class="chips"></div>
+      </div>
+    </div>
+    <div id="map" class="map map--full" aria-label="Карта Худжанда"></div>
   </div>
-  <div id="map" class="map map--full" aria-label="Карта Худжанда"></div>
 </Base>
 
-<style>
-  :global(.main) { padding-bottom: 0 !important; }
-</style>
-
 <script>
+  import L from "leaflet";
+  import { findLocation, type Found } from "../scripts/geocode.ts";
   import { addLocateButton, createCluster, createMap, placeMarker } from "../scripts/map.ts";
   import { categories, matches, type Category } from "../scripts/search.ts";
   import { $, h, loadPlaces } from "../scripts/ui.ts";
@@ -22,6 +30,35 @@ import Base from "../layouts/Base.astro";
   addLocateButton(map);
   const cluster = createCluster();
   map.addLayer(cluster);
+
+  const results = $("#results");
+  let pin: L.Marker | undefined;
+  function show(found: Found) {
+    results.hidden = true;
+    pin?.remove();
+    pin = L.marker([found.lat, found.lng], { zIndexOffset: 1500, icon: L.divIcon({ className: "", iconSize: [30, 30], html: '<span class="pin pin--picked"></span>' }) })
+      .addTo(map).bindPopup(h("div", { class: "popup" }, h("strong", {}, found.name), h("span", { class: "muted" }, found.details),
+        h("a", { class: "button button--small", target: "_blank", rel: "noopener", href: `https://www.google.com/maps/dir/?api=1&destination=${found.lat},${found.lng}` }, "Маршрут")));
+    map.setView([found.lat, found.lng], 17);
+    pin.openPopup();
+  }
+  $("#where").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const text = $<HTMLInputElement>("#q").value;
+    if (text.trim().length < 2) return;
+    results.hidden = false;
+    results.replaceChildren(h("li", { class: "muted" }, "Ищем…"));
+    try {
+      const found = await findLocation(text);
+      if (found.length === 1) return show(found[0]);
+      results.replaceChildren(...(found.length
+        ? found.map((f) => h("li", {}, h("button", { type: "button", onclick: () => show(f) }, h("strong", {}, f.name), h("span", { class: "muted" }, f.details))))
+        : [h("li", { class: "muted" }, "В Худжанде такое место не найдено.")]));
+    } catch {
+      results.replaceChildren(h("li", { class: "muted" }, "Поиск на карте сейчас недоступен. Попробуйте позже."));
+    }
+  });
+  $("#q").addEventListener("input", () => { if (!$<HTMLInputElement>("#q").value) { results.hidden = true; pin?.remove(); } });
 
   loadPlaces()
     .then((places) => {

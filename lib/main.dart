@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data/repository.dart';
 import 'l10n/strings.dart';
+import 'pages/account_page.dart';
 import 'pages/add_event_page.dart';
 import 'pages/add_place_page.dart';
 import 'pages/events_page.dart';
@@ -110,6 +111,8 @@ class KhujandAppState extends State<KhujandApp> {
       page = AddEventPage(editId: uri.queryParameters['edit']);
     } else if (uri.path == '/review') {
       page = const ReviewPage();
+    } else if (uri.path == '/account') {
+      page = const AccountPage();
     } else if (uri.path == '/settings') {
       page = const SettingsPage();
     } else {

@@ -4,7 +4,7 @@
 
 **Сайт:** https://stz-dev.github.io/khujand-digital/
 
-**Статус:** прототип. Места из OpenStreetMap настоящие, но редакцией не проверены; записи с пометкой «Демо-пример» вымышлены.
+**Статус:** прототип. Места из OpenStreetMap настоящие, но редакцией не проверены; демо-примеры скрыты.
 
 ## Две части
 
@@ -46,10 +46,9 @@ flutter run --dart-define-from-file=config/public.json
 ## Сервер (Supabase)
 
 1. Создайте проект, выполните [supabase/schema.sql](supabase/schema.sql) в SQL Editor.
-2. Включите Authentication → Sign In / Providers → Anonymous sign-ins.
-3. Впишите Project URL и публичный (publishable / anon) ключ в `config/public.json`. **Ключ secret / service_role не использовать нигде.**
+2. Впишите Project URL и публичный (publishable / anon) ключ в `config/public.json`. **Ключ secret / service_role не использовать нигде.**
 
-Число голосов меняется в таблице `app_settings`. Анонимный вход можно обойти новым браузером: для настоящего запуска понадобится вход по телефону или почте и ручной контроль.
+Число голосов меняется в таблице `app_settings`.
 
 ## Обновление APK поверх старого
 
@@ -63,7 +62,15 @@ flutter run --dart-define-from-file=config/public.json
 
 ## База данных
 
-Сначала `supabase/schema.sql`, затем `supabase/migration_2.sql` (правки, фото, ивенты без проверки).
+1. `supabase/schema.sql` (уже выполнен).
+2. `supabase/update_now.sql` — обновления 2 и 3 одним запуском: правки, фото, ивенты без проверки, аккаунты.
+3. Authentication → Sign In / Providers: **Confirm email — выключить**, **Allow anonymous sign-ins — выключить**.
+
+## Аккаунты
+
+Вход по логину и паролю. Supabase требует почту, поэтому к логину добавляется служебный адрес `@users.stz-dev.github.io`; писем на него не отправляется, восстановления пароля нет. Смотреть можно без входа, добавлять и голосовать — только после входа. Один человек всё ещё может завести несколько аккаунтов: для настоящего запуска нужна капча или подтверждение телефона.
+
+Демо-примеры скрыты. Показать их в приложении: `--dart-define=SHOW_DEMO=true`.
 
 ## Каталог
 

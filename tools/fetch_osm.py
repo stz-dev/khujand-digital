@@ -8,6 +8,7 @@
 """
 
 import json
+import re
 import sys
 import urllib.parse
 import urllib.request
@@ -114,7 +115,7 @@ def convert(element: dict) -> dict | None:
     also = []
     if amenity == "cafe" and "coffee_shop" in cuisines:
         category, label, also = "coffee", "Кофейня", ["food"]
-    if "samsa" in cuisines or "самс" in name.lower():
+    if "samsa" in cuisines or re.search(r"(?<![а-я])самс(а|у|ы|е|ой|ою|ам|ами|ах)?(?![а-я])", name.lower()):
         words.append("самса")
     if "кофе" in name.lower() or "coffee" in name.lower():
         words.append("кофе")

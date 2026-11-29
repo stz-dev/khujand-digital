@@ -10,7 +10,7 @@ import wrench from "lucide-static/icons/wrench.svg?raw";
 import school from "lucide-static/icons/graduation-cap.svg?raw";
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
-const quick = ["Самса", "Недорогой обед", "Кофе с друзьями", "Красивый интерьер", "Рядом со мной"];
+const quick = ["Кафе", "Кофе", "Коворкинг", "Аптека", "Открыто сейчас", "Рядом со мной"];
 const blocks = [
   { id: "food", css: "eat", title: "Поесть", icon: utensils, art: art.eat, wide: true },
   { id: "coffee", css: "coffee", title: "Выпить кофе", icon: coffee, art: art.coffee, wide: true },
@@ -22,10 +22,9 @@ const blocks = [
 ---
 <Base title="Khujand Digital" tab="home">
   <section class="hero">
-    <span class="demo">Есть демо-примеры</span>
     <h1>Что ищем в Худжанде?</h1>
     <form class="search" action={`${base}search/`} role="search">
-      <input name="q" type="search" placeholder="Самса, недорогой обед…" aria-label="Поиск мест" />
+      <input name="q" type="search" placeholder="Кафе, аптека, коворкинг…" aria-label="Поиск мест" />
       <button class="button">Найти</button>
     </form>
     <div class="chips">

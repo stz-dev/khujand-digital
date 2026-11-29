@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { demoPlaces } from "../src/scripts/demo.ts";
 import { merge } from "../src/scripts/merge.ts";
-import { parseQuery, search } from "../src/scripts/search.ts";
+import { openAt } from "../src/scripts/hours.ts";
+import { parseQuery, search, similarName, usable, withoutCondition } from "../src/scripts/search.ts";
 
 const ids = (q: string) => search(demoPlaces, parseQuery(q).conditions).map((p) => p.id).sort();
 
@@ -39,4 +40,40 @@ test("одобренная правка заменяет карточку и с�
   assert.equal(changed.address, "новый адрес");
   assert.equal(changed.instagram, "samo.coworking");
   assert.equal(changed.typeLabel, "Коворкинг и пространство для работы");
+});
+
+const osm = JSON.parse(readFileSync(new URL("../../assets/data/places_osm.json", import.meta.url), "utf8")).places;
+const real = [...curated, ...osm];
+const count = (q: string) => search(real, usable(real, parseQuery(q).conditions)).length;
+
+test("«кафе» не возвращает все места", () => {
+  assert.ok(count("кафе") > 5 && count("кафе") < real.length / 3);
+  assert.deepEqual(parseQuery("Кафе Райхон").conditions.map((c) => c.type), ["word", "word"]);
+});
+test("синонимы и цена без данных", () => {
+  assert.deepEqual(parseQuery("samsa").conditions, parseQuery("сомса").conditions);
+  assert.ok(count("қаҳва") > 0 && count("хлеб") === count("нон"));
+  assert.ok(count("кофе до 30 сомони") > 0);
+  assert.ok(count("недорогой обед") > 0);
+});
+test("нет ложных совпадений по началу слова", () => {
+  for (const q of ["Самсунг", "чайхана", "банкетный"]) assert.deepEqual(parseQuery(q).conditions.map((c) => c.type), ["word"], q);
+});
+test("поиск по адресу", () => assert.ok(count("кӯчаи") > 0));
+test("«открыто сейчас» читает часы OpenStreetMap", () => {
+  assert.deepEqual(parseQuery("открыто сейчас").conditions, [{ type: "open" }]);
+  const noon = new Date("2026-11-30T07:00:00Z"); // понедельник, 12:00 в Худжанде
+  assert.ok(search(real, [{ type: "open" }], undefined, noon).length > 30);
+  assert.equal(openAt("24/7", 0, 0), true);
+  assert.equal(openAt("Mo-Fr 08:00-18:00;Sa 08:00-17:00;PH off", 6, 600), false);
+  assert.equal(openAt("Mo-Sa 09:00-12:00, 13:00-18:00", 0, 750), false);
+  assert.equal(openAt("Su-Sa 9:00 AM-7:00 PM", 2, 18 * 60), true);
+  assert.equal(openAt("PH,Mo-Su 08:00", 0, 600), undefined);
+});
+test("похожие названия и снятое условие", () => {
+  assert.equal(similarName("Мир", "Амири"), false);
+  assert.equal(similarName("Сад", "Садбарг"), false);
+  assert.equal(similarName("Дорухона", "дорухона"), true);
+  assert.equal(similarName("Coffee Moose", "Coffee Moose Khujand"), true);
+  assert.equal(withoutCondition("кофе рядом", "category:coffee"), "рядом");
 });

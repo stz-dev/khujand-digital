@@ -1,0 +1,73 @@
+---
+import Base from "../layouts/Base.astro";
+---
+<Base title="Аккаунт" description="Вход и регистрация в Khujand Digital по логину и паролю.">
+  <div class="form stack">
+    <h1 class="page">Аккаунт</h1>
+    <div id="signed" class="panel stack" hidden>
+      <p>Вы вошли как <strong id="name"></strong></p>
+      <button id="out" class="button button--ghost" type="button">Выйти</button>
+    </div>
+    <form id="form" class="panel" novalidate hidden>
+      <div class="chips" role="group" aria-label="Вход или регистрация">
+        <button class="chip" type="button" id="tab-in" aria-pressed="true">Вход</button>
+        <button class="chip" type="button" id="tab-up" aria-pressed="false">Регистрация</button>
+      </div>
+      <label for="login">Логин</label>
+      <input class="field" id="login" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" />
+      <p class="muted">Латинские буквы, цифры и знак _, от 3 до 20.</p>
+      <label for="password">Пароль</label>
+      <input class="field" id="password" type="password" autocomplete="current-password" maxlength="72" />
+      <p class="muted" id="hint" hidden>Не меньше 8 символов. Восстановить пароль пока нельзя: запомните его.</p>
+      <p id="error" class="error" role="alert"></p>
+      <button class="button" id="send">Войти</button>
+    </form>
+  </div>
+</Base>
+
+<script>
+  import { connected, currentUser, errorText, signIn, signOut, signUp, usernameRule } from "../scripts/api.ts";
+  import { $, base } from "../scripts/ui.ts";
+
+  const login = $<HTMLInputElement>("#login");
+  const password = $<HTMLInputElement>("#password");
+  const send = $<HTMLButtonElement>("#send");
+  const error = $("#error");
+  let register = false;
+
+  const name = currentUser();
+  $(name ? "#signed" : "#form").hidden = false;
+  if (name) $("#name").textContent = name;
+  $("#out").addEventListener("click", () => { signOut(); location.reload(); });
+
+  function mode(value: boolean) {
+    register = value;
+    $("#tab-in").setAttribute("aria-pressed", String(!value));
+    $("#tab-up").setAttribute("aria-pressed", String(value));
+    $("#hint").hidden = !value;
+    password.autocomplete = value ? "new-password" : "current-password";
+    send.textContent = value ? "Создать аккаунт" : "Войти";
+    error.textContent = "";
+  }
+  $("#tab-in").addEventListener("click", () => mode(false));
+  $("#tab-up").addEventListener("click", () => mode(true));
+  if (!connected) { error.textContent = "Сервер ещё не подключён."; send.disabled = true; }
+
+  $("#form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const user = login.value.trim().toLowerCase();
+    error.textContent = !usernameRule.test(user) ? "Логин: латинские буквы, цифры и _, от 3 до 20."
+      : password.value.length < (register ? 8 : 1) ? (register ? "Пароль не короче 8 символов." : "Введите пароль.") : "";
+    if (error.textContent) return;
+    send.disabled = true;
+    try {
+      await (register ? signUp : signIn)(user, password.value);
+      // Возвращаемся только на свои страницы.
+      const next = new URLSearchParams(location.search).get("next");
+      location.href = next?.startsWith(base) ? next : base;
+    } catch (err) {
+      error.textContent = errorText(err);
+      send.disabled = false;
+    }
+  });
+</script>

@@ -9,6 +9,7 @@ import '../search.dart';
 import '../services/submissions.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/login_notice.dart';
 import '../widgets/khujand_map.dart';
 import '../widgets/photo_field.dart';
 import '../widgets/shell.dart';
@@ -93,8 +94,13 @@ class _AddPlacePageState extends State<AddPlacePage> {
     return switch (_step) {
       0 => d.name.trim().length >= 2 && d.category != null,
       1 => d.lat != null || d.address.trim().length >= 5,
-      _ => _instagramOk,
+      _ => _instagramOk && _phoneOk,
     };
+  }
+
+  bool get _phoneOk {
+    final value = _draft!.phone.trim();
+    return value.isEmpty || RegExp(r'^\+?[0-9 ()-]{5,25}$').hasMatch(value);
   }
 
   bool get _instagramOk {
@@ -105,19 +111,12 @@ class _AddPlacePageState extends State<AddPlacePage> {
   /// Похожее по названию место; если есть точка — только поблизости.
   Place? _duplicate(List<Place> places) {
     final d = _draft!;
-    String key(String s) =>
-        normalize(s).replaceAll(RegExp(r'[^a-zа-яғӣқӯҳҷ0-9]'), '');
-    final name = key(d.name);
-    if (name.length < 3) return null;
+    if (_notDuplicate == d.name.trim()) return null;
     for (final p in places) {
-      final other = key(p.name);
-      if (other.length < 3 || p.id == _notDuplicate) continue;
-      final similar =
-          other == name || other.contains(name) || name.contains(other);
       final near =
           d.lat == null ||
           (distanceTo(p, GeoPoint(d.lat!, d.lng!)) ?? double.infinity) < 0.3;
-      if (similar && near) return p;
+      if (near && similarName(p.name, d.name)) return p;
     }
     return null;
   }
@@ -163,7 +162,8 @@ class _AddPlacePageState extends State<AddPlacePage> {
           }
           return;
         }
-        _notDuplicate = same.id;
+        // Один ответ «это другое» закрывает вопрос для этого названия.
+        _notDuplicate = _draft!.name.trim();
       }
     }
     if (_step < 2) {
@@ -280,8 +280,9 @@ class _AddPlacePageState extends State<AddPlacePage> {
             S.fieldPhone,
             d.phone,
             (v) => d.phone = v,
-            max: 30,
+            max: 25,
             keyboard: TextInputType.phone,
+            error: _phoneOk ? null : S.badPhone,
           ),
           _field(
             S.fieldInstagram,
@@ -359,6 +360,7 @@ class _AddPlacePageState extends State<AddPlacePage> {
                               style: context.h2,
                             ),
                           ),
+                          const LoginNotice(),
                           if (!_isNew) ...[
                             const SizedBox(height: 8),
                             Text(S.editNote, style: context.body),

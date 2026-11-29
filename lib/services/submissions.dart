@@ -150,6 +150,12 @@ class BackendError implements Exception {
     'bad_time' => S.badTime,
     'not_yours' => S.notYours,
     'photo' => S.photoFailed,
+    'login' => S.needLogin,
+    'bad_login' => S.badLogin,
+    'user_exists' => S.userExists,
+    'weak_password' => S.weakPassword,
+    'confirm_email' => S.confirmEmail,
+    'slow_down' => S.slowDown,
     _ => S.sendFailed,
   };
 
@@ -175,7 +181,11 @@ class SubmissionService {
   Future<String>? _signingIn;
 
   static const _draftKey = 'draft';
-  static const _sessionKey = 'session';
+  static const _sessionKey = 'account';
+
+  /// Служебный домен без почты: человек видит только логин.
+  static const loginDomain = 'users.stz-dev.github.io';
+  static final usernameRule = RegExp(r'^[a-z0-9_]{3,20}$');
   static const _timeout = Duration(seconds: 12);
 
   bool get connected => url.isNotEmpty && key.isNotEmpty;
@@ -206,73 +216,108 @@ class SubmissionService {
     final text = utf8.decode(response.bodyBytes);
     final data = text.isEmpty ? null : jsonDecode(text);
     if (response.statusCode >= 300) {
+      final map = data is Map ? data : const {};
       throw BackendError(
-        data is Map && data['message'] is String
-            ? data['message'] as String
-            : '${response.statusCode}',
+        '${map['message'] ?? map['error_code'] ?? map['msg'] ?? response.statusCode}',
       );
     }
     return data;
   }
 
-  /// Анонимный вход без почты и пароля: у каждого один голос.
-  Future<String> _signIn() async {
+  Future<Map<String, dynamic>?> _session() async {
     final prefs = await SharedPreferences.getInstance();
     final saved = prefs.getString(_sessionKey);
+    return saved == null ? null : jsonDecode(saved) as Map<String, dynamic>;
+  }
+
+  Future<String> _remember(Map<String, dynamic> data) async {
+    final user = data['user'] as Map<String, dynamic>;
     final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-    Map<String, dynamic>? data;
-    if (saved != null) {
-      final session = jsonDecode(saved) as Map<String, dynamic>;
-      if ((session['expires_at'] as num) - 60 > now) {
-        return session['access_token'] as String;
-      }
-      try {
-        data = await _call(
-          'POST',
-          '/auth/v1/token?grant_type=refresh_token',
-          body: {'refresh_token': session['refresh_token']},
-        ) as Map<String, dynamic>;
-      } on BackendError {
-        data = null;
-      }
-    }
-    data ??= await _call(
-      'POST',
-      '/auth/v1/signup',
-      body: <String, dynamic>{},
-    ) as Map<String, dynamic>;
+    final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
       _sessionKey,
       jsonEncode({
         'access_token': data['access_token'],
         'refresh_token': data['refresh_token'],
         'expires_at': data['expires_at'] ?? now + (data['expires_in'] as num),
-        'user_id': (data['user'] as Map?)?['id'],
+        'user_id': user['id'],
+        'username':
+            (user['user_metadata'] as Map?)?['username'] ??
+            '${user['email']}'.split('@').first,
       }),
     );
     return data['access_token'] as String;
   }
 
-  Future<String> _token() =>
-      _signingIn ??= _signIn().whenComplete(() => _signingIn = null);
+  Future<String?> currentUser() async =>
+      (await _session())?['username'] as String?;
 
-  /// Номер анонимного пользователя этого устройства, без нового входа.
-  Future<String?> myId() async {
-    final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getString(_sessionKey);
-    if (saved == null) return null;
-    final session = jsonDecode(saved) as Map<String, dynamic>;
-    if (session['user_id'] case final String id) return id;
+  Future<String?> myId() async => (await _session())?['user_id'] as String?;
+
+  Future<void> signOut() async =>
+      (await SharedPreferences.getInstance()).remove(_sessionKey);
+
+  static String _authCode(String code) => switch (code) {
+    'invalid_credentials' || 'Invalid login credentials' => 'bad_login',
+    'user_already_exists' || 'User already registered' => 'user_exists',
+    'over_request_rate_limit' => 'slow_down',
+    'over_email_send_rate_limit' ||
+    'email_not_confirmed' ||
+    'Email not confirmed' => 'confirm_email',
+    _ when code.contains('assword') => 'weak_password',
+    _ => code,
+  };
+
+  /// Пароль уходит только в Supabase и нигде не сохраняется.
+  Future<void> _auth(String path, Map<String, dynamic> body) async {
+    final Map<String, dynamic> data;
     try {
-      final part = (session['access_token'] as String).split('.')[1];
-      final claims = jsonDecode(
-        utf8.decode(base64Url.decode(base64Url.normalize(part))),
-      ) as Map<String, dynamic>;
-      return claims['sub'] as String?;
-    } catch (_) {
-      return null;
+      data = await _call('POST', path, body: body) as Map<String, dynamic>;
+    } on BackendError catch (e) {
+      throw BackendError(_authCode(e.code));
+    }
+    if (data['access_token'] == null) {
+      throw const BackendError('confirm_email');
+    }
+    await _remember(data);
+  }
+
+  Future<void> signUp(String username, String password) =>
+      _auth('/auth/v1/signup', {
+        'email': '$username@$loginDomain',
+        'password': password,
+        'data': {'username': username},
+      });
+
+  Future<void> signIn(String username, String password) => _auth(
+    '/auth/v1/token?grant_type=password',
+    {'email': '$username@$loginDomain', 'password': password},
+  );
+
+  /// Действующий пропуск вошедшего человека.
+  Future<String> _refresh() async {
+    final session = await _session();
+    if (session == null) throw const BackendError('login');
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    if ((session['expires_at'] as num) - 60 > now) {
+      return session['access_token'] as String;
+    }
+    try {
+      return await _remember(
+        await _call(
+          'POST',
+          '/auth/v1/token?grant_type=refresh_token',
+          body: {'refresh_token': session['refresh_token']},
+        ) as Map<String, dynamic>,
+      );
+    } on BackendError {
+      await signOut();
+      throw const BackendError('login');
     }
   }
+
+  Future<String> _token() =>
+      _signingIn ??= _refresh().whenComplete(() => _signingIn = null);
 
   String? photoUrl(String? path) =>
       path == null ? null : '$url/storage/v1/object/public/photos/$path';
@@ -437,7 +482,8 @@ class SubmissionService {
       'POST',
       '/rest/v1/rpc/review_queue',
       body: <String, dynamic>{},
-      token: await _token(),
+      // Смотреть очередь можно и без входа; голосовать — нет.
+      token: await currentUser() == null ? null : await _token(),
     ) as Map<String, dynamic>;
     return ReviewQueue(data['approvals_needed'] as int, [
       for (final item in data['items'] as List)

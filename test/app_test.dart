@@ -55,6 +55,7 @@ void main() {
     '/add?replace=demo-1',
     '/review',
     '/settings',
+    '/account',
   ];
 
   for (final width in [360.0, 768.0, 1280.0]) {
@@ -90,7 +91,7 @@ void main() {
     _size(t, 360);
     await t.pumpWidget(const KhujandApp(repository: DemoRepository()));
     await t.pumpAndSettle();
-    await t.tap(find.text('Кофе с друзьями').first);
+    await t.tap(find.text('Кофе').first);
     await t.pumpAndSettle();
     expect(find.text(S.found(1)), findsOneWidget);
     await t.ensureVisible(find.text('Демо-кофейня 1'));
@@ -253,6 +254,15 @@ void main() {
       'approvals': 1,
       'rejections': 0,
     };
+    SharedPreferences.setMockInitialValues({
+      'account': jsonEncode({
+        'access_token': 'a',
+        'refresh_token': 'r',
+        'expires_at': 4000000000,
+        'user_id': 'me',
+        'username': 'tester',
+      }),
+    });
     SubmissionService.instance = SubmissionService(
       url: 'https://example.test',
       key: 'public',
@@ -286,5 +296,59 @@ void main() {
     }
     expect(votes, 1);
     expect(find.text(S.voteAccepted), findsOneWidget);
+  });
+
+  testWidgets('аккаунт: проверка полей, вход и выход', (t) async {
+    _size(t, 800, 1400);
+    final sent = <String>[];
+    SubmissionService.instance = SubmissionService(
+      url: 'https://example.test',
+      key: 'public',
+      client: MockClient((request) async {
+        sent.add(request.body);
+        final ok = request.body.contains('right');
+        return http.Response(
+          jsonEncode(
+            ok
+                ? {
+                    'access_token': 'a',
+                    'refresh_token': 'r',
+                    'expires_in': 3600,
+                    'user': {
+                      'id': 'u1',
+                      'user_metadata': {'username': 'tester'},
+                    },
+                  }
+                : {'error_code': 'invalid_credentials'},
+          ),
+          ok ? 200 : 400,
+        );
+      }),
+    );
+    addTearDown(() => SubmissionService.instance = SubmissionService());
+    await t.pumpWidget(
+      const KhujandApp(repository: DemoRepository(), initialRoute: '/account'),
+    );
+    await t.pumpAndSettle();
+    Future<void> submit(String login, String password) async {
+      await t.enterText(find.byType(TextField).first, login);
+      await t.enterText(find.byType(TextField).last, password);
+      await t.tap(find.widgetWithText(FilledButton, S.signIn));
+      for (var i = 0; i < 5; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await submit('Я', 'x');
+    expect(find.text(S.badUsername), findsOneWidget);
+    expect(sent, isEmpty);
+    await submit('tester', 'wrong');
+    expect(find.text(S.badLogin), findsOneWidget);
+    await submit('Tester', 'right-password');
+    expect(find.text(S.signedInAs('tester')), findsOneWidget);
+    expect(sent.last, contains('tester@users.stz-dev.github.io'));
+    await t.tap(find.text(S.signOut));
+    await t.pumpAndSettle();
+    expect(find.text(S.signedInAs('tester')), findsNothing);
   });
 }

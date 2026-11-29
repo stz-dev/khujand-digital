@@ -4,7 +4,8 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 ---
 <Base title="Добавить ивент" tab="events">
   <form id="form" class="form" novalidate>
-    <h2 id="heading">Добавить ивент</h2>
+    <h1 class="page" id="heading">Добавить ивент</h1>
+    <div id="need-login"></div>
     <p class="muted">Ивент появится сразу. Изменить его сможете только вы с этого устройства.</p>
     <label for="title">Название</label>
     <input class="field" id="title" maxlength="100" required />
@@ -30,10 +31,10 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 </Base>
 
 <script>
-  import { connected, errorText, row, submit, update, uploadPhoto } from "../../scripts/api.ts";
+  import { connected, currentUser, errorText, row, submit, update, uploadPhoto } from "../../scripts/api.ts";
   import { pickPoint } from "../../scripts/map.ts";
   import type { Point } from "../../scripts/search.ts";
-  import { $ } from "../../scripts/ui.ts";
+  import { $, loginNotice } from "../../scripts/ui.ts";
 
   const value = (id: string) => $<HTMLInputElement>(`#${id}`).value.trim();
   const error = $("#error");
@@ -43,6 +44,26 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
   const editId = new URLSearchParams(location.search).get("edit");
   let photo: string | undefined;
   if (!connected) { error.textContent = "Сервер ещё не подключён: отправить ивент пока нельзя."; send.disabled = true; }
+
+  // Черновик нового ивента вместе с точкой на карте.
+  const draftKey = "kd-event-draft";
+  const fields = ["title", "when", "place", "about"];
+  const saveDraft = () => {
+    if (!editId) localStorage.setItem(draftKey, JSON.stringify({ ...Object.fromEntries(fields.map((id) => [id, value(id)])), point }));
+  };
+  const when = $<HTMLInputElement>("#when");
+  // Дата не дальше года вперёд.
+  when.max = new Date(Date.now() + 365 * 86400_000).toISOString().slice(0, 16);
+  if (!editId) {
+    try {
+      const draft = JSON.parse(localStorage.getItem(draftKey) ?? "{}");
+      for (const id of fields) if (draft[id]) $<HTMLInputElement>(`#${id}`).value = draft[id];
+      if (draft.point) { map.fire("click", { latlng: draft.point }); map.setView([draft.point.lat, draft.point.lng], 15); }
+    } catch {}
+    $("#form").addEventListener("input", saveDraft);
+    map.on("click", saveDraft);
+  }
+  if (!currentUser()) { $("#need-login").replaceChildren(loginNotice()); send.disabled = true; }
 
   if (editId) {
     $("#heading").textContent = "Изменить ивент";
@@ -66,6 +87,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
     error.textContent =
       value("title").length < 3 ? "Напишите название (от 3 букв)." :
       Number.isNaN(starts.getTime()) || (!editId && starts.getTime() < Date.now()) ? "Укажите дату и время в будущем." :
+      starts.getTime() > Date.now() + 365 * 86400_000 ? "Дата не может быть дальше года вперёд." :
       value("place").length < 2 ? "Напишите, где проходит ивент." : "";
     if (error.textContent) return;
     send.disabled = true;
@@ -78,6 +100,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
       };
       if (editId) await update("events", editId, values);
       else await submit("events", values);
+      localStorage.removeItem(draftKey);
       $("#form").hidden = true;
       $("#done").hidden = false;
     } catch (err) {

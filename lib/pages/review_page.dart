@@ -6,6 +6,7 @@ import '../services/location.dart';
 import '../services/submissions.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/login_notice.dart';
 import '../widgets/shell.dart';
 
 /// Жители проверяют новые места и ивенты. Своё одобрить нельзя.
@@ -153,6 +154,7 @@ class _ReviewPageState extends State<ReviewPage> {
                 const SizedBox(height: 8),
                 Text(S.reviewRule, style: context.body),
                 const SizedBox(height: 12),
+                const LoginNotice(),
                 OutlinedButton(
                   onPressed: _reload,
                   child: const Text(S.refresh),

@@ -2,15 +2,18 @@
 import Base from "../layouts/Base.astro";
 ---
 <Base title="На проверке" tab="review">
-  <h2>На проверке</h2>
+  <h1 class="page">На проверке</h1>
+  <div id="need-login"></div>
   <p id="rule">Проверьте новые места и правки. Свои заявки одобрить нельзя.</p>
   <div id="items" class="grid"><p>Загрузка…</p></div>
 </Base>
 
 <script>
-  import { connected, errorText, photoUrl, reviewQueue, vote, type ReviewItem } from "../scripts/api.ts";
+  import { connected, currentUser, errorText, photoUrl, reviewQueue, vote, type ReviewItem } from "../scripts/api.ts";
   import { categories, type Category } from "../scripts/search.ts";
-  import { $, cover, h, link, routeUrl, toast } from "../scripts/ui.ts";
+  import { $, cover, h, link, loginNotice, routeUrl, toast } from "../scripts/ui.ts";
+
+  if (!currentUser()) $("#need-login").replaceChildren(loginNotice());
 
   const box = $("#items");
   const say = (text: string) => box.replaceChildren(h("p", {}, text));
@@ -45,7 +48,7 @@ import Base from "../layouts/Base.astro";
       item.mine ? h("div", { class: "stack" }, h("strong", {}, "Это ваша заявка: ждём других людей"),
           h("a", { class: "button button--small button--ghost", href: link(`add/?edit=${item.id}`) }, "Изменить"))
         : item.my_vote !== null ? h("strong", {}, item.my_vote ? "Вы одобрили" : "Вы проголосовали против")
-        : h("div", { class: "row" }, button("Всё верно", true, ""), button("Неверно", false, "button--ghost")),
+        : currentUser() ? h("div", { class: "row" }, button("Всё верно", true, ""), button("Неверно", false, "button--ghost")) : null,
     );
   }
 

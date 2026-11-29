@@ -1,4 +1,6 @@
-// Типы и поиск. Та же логика, что в приложении (lib/search.ts ↔ lib/search.dart).
+// Типы и поиск. Та же логика, что в приложении (lib/search.dart).
+import { openAt } from "./hours.ts";
+
 export const categories = {
   food: "Поесть",
   coffee: "Выпить кофе",
@@ -100,13 +102,25 @@ export const tagStems: Record<string, string> = {
 };
 const nearbyStems = ["рядом", "поблизости", "близко"];
 const stopWords = new Set(
-  "с со в во на и а где куда что мне хочу можно пойти сходить вкусно вкусную вкусная вкусный но бы по для мной нами кафе место места найти к".split(" "),
+  "с со в во на и а где куда что мне хочу можно пойти сходить вкусно вкусную вкусная вкусный но бы по для мной нами место места найти к сейчас до сомони".split(" "),
 );
 
 export const normalize = (text: string) => text.toLowerCase().replaceAll("ё", "е");
 
+/** Начала слов, которые дают ложные совпадения («Самсунг», «чайхана», «банкет»). */
+const strictStems: Record<string, RegExp> = {
+  самс: /^самс(а|у|ы|е|ой|ою|ам|ами|ах)?$/,
+  чай: /^ча(й|я|ю|ем|е|и|ев|йку|йка|йок)$/,
+  банк: /^банк(а|у|и|е|ом|ов|ам|ами|ах|омат|оматы)?$/,
+};
+
+/** Слова, которые понимаются только целиком. */
+const exactTags: Record<string, string> = {
+  samsa: "самса", somsa: "самса", сомса: "самса", сомсу: "самса", сомсаи: "самса", нон: "хлеб", хлеб: "хлеб", хлеба: "хлеб",
+};
+
 const byStem = <T>(stems: Record<string, T>, word: string): T | undefined =>
-  Object.entries(stems).find(([stem]) => word.startsWith(stem))?.[1];
+  Object.entries(stems).find(([stem]) => strictStems[stem]?.test(word) ?? word.startsWith(stem))?.[1];
 
 export interface Parsed { conditions: Condition[]; nearby: boolean }
 
@@ -117,7 +131,10 @@ export function parseQuery(text: string): Parsed {
   const add = (c: Condition) => found.set(conditionKey(c), c);
   for (const word of words) {
     if (nearbyStems.some((s) => word.startsWith(s))) { nearby = true; continue; }
-    if (stopWords.has(word)) continue;
+    if (stopWords.has(word) || /^\d+$/.test(word)) continue;
+    if (word.startsWith("открыт")) { add({ type: "open" }); continue; }
+    if (word === "қаҳва" || word === "кахва") { add({ type: "category", value: "coffee" }); continue; }
+    if (Object.hasOwn(exactTags, word)) { add({ type: "tag", value: exactTags[word] }); continue; }
     const price = byStem(priceStems, word), tag = byStem(tagStems, word);
     const category = byStem(categoryStems, word), feature = byStem(featureStems, word);
     if (price) add({ type: "price", value: price });
@@ -158,8 +175,13 @@ export function matches(p: Place, c: Condition, now = new Date()): boolean {
     case "feature": return !!p.features?.includes(c.value);
     case "tag": return !!p.tags?.includes(c.value);
     case "word":
-      return normalize([p.name, p.typeLabel, p.description ?? "", ...(p.tags ?? []), ...(p.menu ?? []).map((m) => m[0])].join(" ")).includes(c.value);
-    case "open": return !!p.hours && isOpen(p.hours, now);
+      return normalize([p.name, p.typeLabel, p.address ?? "", p.description ?? "", ...(p.tags ?? []), ...(p.menu ?? []).map((m) => m[0])].join(" ")).includes(c.value);
+    case "open": {
+      if (p.hours) return isOpen(p.hours, now);
+      if (!p.openingHours) return false;
+      const local = new Date(now.getTime() + 5 * 3600_000);
+      return openAt(p.openingHours, (local.getUTCDay() + 6) % 7, local.getUTCHours() * 60 + local.getUTCMinutes()) === true;
+    }
   }
 }
 
@@ -172,7 +194,7 @@ export function search(places: Place[], conditions: Condition[], from?: Point, n
   return result.sort(
     from
       ? (a, b) => (distanceTo(a, from) ?? Infinity) - (distanceTo(b, from) ?? Infinity)
-      : (a, b) => rank(a) - rank(b) || (b.checkedAt ?? "").localeCompare(a.checkedAt ?? ""),
+      : (a, b) => rank(a) - rank(b) || (b.checkedAt ?? "").localeCompare(a.checkedAt ?? "") || a.name.localeCompare(b.name, "ru", { sensitivity: "base" }),
   );
 }
 
@@ -186,4 +208,23 @@ export function reasonFor(p: Place, conditions: Condition[]): string {
     else if (c.type === "feature") parts.push(features[c.value].toLowerCase());
   }
   return parts.join(", ");
+}
+
+/** Цены пока есть не у всех: без них условие цены не применяется, а не прячет всё. */
+export function usable(places: Place[], conditions: Condition[]): Condition[] {
+  return places.some((p) => p.avgPrice !== undefined) ? conditions : conditions.filter((c) => c.type !== "price");
+}
+
+/** Убирает из текста запроса слова, породившие снятое условие. */
+export const withoutCondition = (text: string, key: string) =>
+  text.split(/\s+/).filter((w) => !parseQuery(w).conditions.some((c) => conditionKey(c) === key)).join(" ").trim();
+
+/** Похожие названия: совпадают целиком или все слова одного есть в другом. */
+export function similarName(a: string, b: string): boolean {
+  const words = (s: string) => normalize(s).split(/[^a-zа-яғӣқӯҳҷ0-9]+/).filter(Boolean);
+  const x = words(a), y = words(b);
+  if (!x.length || !y.length) return false;
+  if (x.join("") === y.join("")) return true;
+  const [short, long] = x.length <= y.length ? [x, y] : [y, x];
+  return short.join("").length >= 4 && short.every((w) => long.includes(w));
 }

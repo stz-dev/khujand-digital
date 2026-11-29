@@ -1,0 +1,14 @@
+---
+import Base from "../layouts/Base.astro";
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+---
+<Base title="Страница не найдена">
+  <div class="form stack">
+    <h1 class="page">Такой страницы нет</h1>
+    <p>Возможно, ссылка устарела или в ней опечатка.</p>
+    <div class="row">
+      <a class="button" href={base}>На главную</a>
+      <a class="button button--ghost" href={`${base}search/`}>Поиск мест</a>
+    </div>
+  </div>
+</Base>

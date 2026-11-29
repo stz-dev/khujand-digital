@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/models.dart';
 import '../l10n/strings.dart';
 import '../services/location.dart';
+import '../services/notifications.dart';
 import '../services/submissions.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -46,6 +47,7 @@ class _EventsPageState extends State<EventsPage> {
                       icon: const Icon(Icons.add),
                       label: const Text(S.addEvent),
                     ),
+                    const _NotifyButton(),
                     OutlinedButton(
                       onPressed: () => setState(() {
                         _future = _service.events();
@@ -90,6 +92,61 @@ class _EventsPageState extends State<EventsPage> {
       ],
     );
   }
+}
+
+/// Одно нажатие включает или выключает уведомления о новых ивентах.
+class _NotifyButton extends StatefulWidget {
+  const _NotifyButton();
+
+  @override
+  State<_NotifyButton> createState() => _NotifyButtonState();
+}
+
+class _NotifyButtonState extends State<_NotifyButton> {
+  bool _on = false;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    EventNotifications.isEnabled().then(
+      (v) => mounted ? setState(() => _on = v) : null,
+    );
+  }
+
+  Future<void> _toggle() async {
+    if (!EventNotifications.supported) {
+      showMessage(context, S.notifyAndroidOnly);
+      return;
+    }
+    setState(() => _busy = true);
+    var ok = false;
+    try {
+      ok = await EventNotifications.setEnabled(!_on);
+    } catch (_) {
+      ok = false;
+    }
+    if (!mounted) return;
+    setState(() {
+      if (ok) _on = !_on;
+      _busy = false;
+    });
+    showMessage(
+      context,
+      !ok
+          ? S.notifyDenied
+          : _on
+          ? S.notifyHint
+          : S.notifyOff,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton.icon(
+    onPressed: _busy ? null : _toggle,
+    icon: Icon(_on ? Icons.notifications_active : Icons.notifications_none),
+    label: Text(_on ? S.notifyOnButton : S.notifyButton),
+  );
 }
 
 class _EventCard extends StatelessWidget {

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:khujand_digital/data/demo_places.dart';
 import 'package:khujand_digital/data/models.dart';
 import 'package:khujand_digital/data/repository.dart';
+import 'package:khujand_digital/hours.dart';
 import 'package:khujand_digital/search.dart';
 import 'package:khujand_digital/services/gemini.dart';
 import 'package:khujand_digital/widgets/clustering.dart';
@@ -170,5 +171,38 @@ void main() {
     final changed = merged.firstWhere((p) => p.id == 'org-samo-coworking');
     expect(changed.address, 'новый адрес');
     expect(changed.instagram, 'samo.coworking');
+  });
+
+  test('исправления поиска на настоящих данных', () {
+    List<Place> load(String f, Place Function(Map<String, dynamic>) parse) => [
+      for (final p
+          in (jsonDecode(File('assets/data/$f').readAsStringSync())
+                  as Map<String, dynamic>)['places']
+              as List)
+        parse(p as Map<String, dynamic>),
+    ];
+    final real = [
+      ...load('places_curated.json', Place.fromCurated),
+      ...load('places_osm.json', Place.fromOsm),
+    ];
+    int count(String q) => search(
+      real,
+      usable(real, parseQuery(q).conditions),
+      now: DateTime.utc(2026, 11, 30, 7),
+    ).length;
+    expect(count('кафе'), inExclusiveRange(5, real.length ~/ 3));
+    expect(count('открыто сейчас'), greaterThan(30));
+    expect(count('кӯчаи'), greaterThan(0));
+    expect(count('кофе до 30 сомони'), greaterThan(0));
+    for (final q in ['Самсунг', 'чайхана', 'банкетный']) {
+      expect(parseQuery(q).conditions.single, isA<HasWord>(), reason: q);
+    }
+    expect(parseQuery('samsa').conditions, {const HasTag('самса')});
+    expect(similarName('Мир', 'Амири'), isFalse);
+    expect(similarName('Сад', 'Садбарг'), isFalse);
+    expect(similarName('Coffee Moose', 'Coffee Moose Khujand'), isTrue);
+    expect(openAt('Mo-Sa 09:00-12:00, 13:00-18:00', 0, 750), isFalse);
+    expect(openAt('Su-Sa 9:00 AM-7:00 PM', 2, 18 * 60), isTrue);
+    expect(openAt('PH,Mo-Su 08:00', 0, 600), isNull);
   });
 }

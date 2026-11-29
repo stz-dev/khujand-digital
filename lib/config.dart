@@ -21,7 +21,7 @@ abstract final class AppConfig {
   static const pageSize = 24;
 
   /// Показывать вымышленные примеры вместе с настоящими местами.
-  static const showDemo = bool.fromEnvironment('SHOW_DEMO', defaultValue: true);
+  static const showDemo = bool.fromEnvironment('SHOW_DEMO');
 
   /// Ключ задаётся только при локальной сборке из secrets.json.
   /// В репозитории и на публичном сайте его нет.

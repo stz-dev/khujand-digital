@@ -3,10 +3,13 @@ import Base from "../../layouts/Base.astro";
 const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 ---
 <Base title="Ивенты" tab="events">
-  <h2>Ивенты Худжанда</h2>
+  <h1 class="page">Ивенты Худжанда</h1>
   <div class="row">
     <a class="button" href={`${base}events/add/`}>+ Добавить ивент</a>
-    <a class="button button--ghost" href={`${base}settings/`}>Уведомления</a>
+    <button id="notify" class="button button--ghost" type="button" aria-pressed="false">🔔 Включить уведомления</button>
+  </div>
+  <p id="notify-status" class="muted" role="status">Уведомления о новых ивентах приходят, пока сайт открыт. При закрытом — в Android-приложении.</p>
+  <div hidden>
   </div>
   <p></p>
   <div id="events" class="grid"><p>Загрузка…</p></div>
@@ -15,7 +18,23 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 <script>
   import { connected, errorText, publishedEvents } from "../../scripts/api.ts";
   import { eventCard } from "../../scripts/events.ts";
+  import { notificationsOn, setNotifications } from "../../scripts/notify.ts";
   import { $, h } from "../../scripts/ui.ts";
+
+  const notify = $<HTMLButtonElement>("#notify");
+  const isOn = () => notificationsOn() && "Notification" in window && Notification.permission === "granted";
+  const paint = () => {
+    notify.setAttribute("aria-pressed", String(isOn()));
+    notify.textContent = isOn() ? "🔔 Уведомления включены" : "🔔 Включить уведомления";
+  };
+  paint();
+  notify.addEventListener("click", async () => {
+    notify.disabled = true;
+    try { $("#notify-status").textContent = await setNotifications(!isOn()); }
+    catch { $("#notify-status").textContent = "Не получилось включить уведомления в этом браузере."; }
+    notify.disabled = false;
+    paint();
+  });
 
   const box = $("#events");
   const say = (text: string) => box.replaceChildren(h("p", {}, text));

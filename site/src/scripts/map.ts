@@ -64,23 +64,36 @@ export function placeMarker(p: Place) {
   return marker;
 }
 
+const personIcon = L.divIcon({
+  className: "", iconSize: [44, 44],
+  html: '<span class="me"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0z"/></svg></span>',
+});
+
 export function addLocateButton(map: L.Map) {
   const Control = L.Control.extend({
     onAdd() {
-      let marker: L.CircleMarker | undefined;
+      let layers: L.Layer[] = [];
       const button = h("button", {
         class: "locate", type: "button",
         onclick: async () => {
+          button.disabled = true;
           try {
             const point = await locate();
-            marker?.remove();
-            marker = L.circleMarker([point.lat, point.lng], { radius: 9, color: "#fff", weight: 4, fillColor: "#5B3DF5", fillOpacity: 1 }).addTo(map);
-            map.setView([point.lat, point.lng], 15);
+            layers.forEach((l) => l.remove());
+            const here: L.LatLngTuple = [point.lat, point.lng];
+            layers = [L.marker(here, { icon: personIcon, title: "Вы здесь", alt: "Вы здесь", zIndexOffset: 2000 }).addTo(map)];
+            if (point.accuracy && point.accuracy > 20) {
+              layers.push(L.circle(here, { radius: point.accuracy, color: "#5B3DF5", weight: 1, fillOpacity: 0.12, interactive: false }).addTo(map));
+            }
+            map.setView(here, 17, { animate: true });
+            if (point.accuracy && point.accuracy > 500) toast("Место определено неточно. Включите GPS для точности.");
           } catch (e) {
             toast((e as Error).message);
+          } finally {
+            button.disabled = false;
           }
         },
-      }, "Где я");
+      }, "◎ Где я");
       L.DomEvent.disableClickPropagation(button);
       return button;
     },

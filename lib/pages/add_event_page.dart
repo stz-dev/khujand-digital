@@ -9,6 +9,7 @@ import '../search.dart';
 import '../services/submissions.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/login_notice.dart';
 import '../widgets/khujand_map.dart';
 import '../widgets/photo_field.dart';
 import '../widgets/shell.dart';
@@ -173,6 +174,7 @@ class _AddEventPageState extends State<AddEventPage> {
                             ),
                           ),
                           const SizedBox(height: 16),
+                          const LoginNotice(),
                           _field(_title, S.fieldName, 100),
                           Wrap(
                             spacing: 12,

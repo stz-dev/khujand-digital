@@ -5,8 +5,10 @@ const url: string = import.meta.env.PUBLIC_SUPABASE_URL ?? "";
 const key: string = import.meta.env.PUBLIC_SUPABASE_ANON_KEY ?? "";
 export const connected = !!url && !!key;
 
-interface Session { access_token: string; refresh_token: string; expires_at: number; user_id?: string }
-const sessionKey = "kd-session";
+interface Session { access_token: string; refresh_token: string; expires_at: number; user_id: string; username: string }
+const sessionKey = "kd-account";
+// Служебный домен: на нём нет почты. Человек видит только логин.
+const loginDomain = "users.stz-dev.github.io";
 
 export class ApiError extends Error {
   readonly code: string;
@@ -22,7 +24,12 @@ const messages: Record<string, string> = {
   closed: "Проверка этой заявки уже закончена.",
   too_many: "Слишком много заявок. Попробуйте позже.",
   bad_time: "Проверьте дату: событие должно быть в будущем и не позже чем через год.",
-  sign_in: "Не удалось войти. Обновите страницу.",
+  login: "Войдите в аккаунт, чтобы это сделать.",
+  bad_login: "Неверный логин или пароль.",
+  user_exists: "Такой логин уже занят.",
+  weak_password: "Слишком простой пароль: нужно не меньше 8 символов.",
+  confirm_email: "Регистрация ещё не настроена на сервере: отключите Confirm email в Supabase.",
+  slow_down: "Слишком много попыток. Подождите немного.",
   not_yours: "Изменить может только автор с того же устройства.",
   big_photo: "Не получилось загрузить фото. Выберите картинку JPG, PNG или WebP.",
 };
@@ -36,7 +43,7 @@ async function call(path: string, init: RequestInit = {}, token?: string): Promi
   const response = await fetch(url + path, { ...init, headers, signal: AbortSignal.timeout(12000) });
   const text = await response.text();
   const body = text ? JSON.parse(text) : null;
-  if (!response.ok) throw new ApiError(body?.message ?? String(response.status));
+  if (!response.ok) throw new ApiError(body?.message ?? body?.error_code ?? body?.msg ?? String(response.status));
   return body;
 }
 
@@ -46,37 +53,67 @@ function readSession(): Session | null {
 
 let pending: Promise<string> | null = null;
 
-/** Анонимный вход: без почты и пароля, чтобы у каждого был один голос. */
-async function signIn(): Promise<string> {
-  let session = readSession();
-  if (session && session.expires_at - 60 > Date.now() / 1000) return session.access_token;
-  let data: any = null;
-  if (session) {
-    data = await call("/auth/v1/token?grant_type=refresh_token", {
-      method: "POST", body: JSON.stringify({ refresh_token: session.refresh_token }),
-    }).catch(() => null);
-  }
-  data ??= await call("/auth/v1/signup", { method: "POST", body: "{}" });
-  session = {
+function remember(data: any): Session {
+  const session: Session = {
     access_token: data.access_token,
     refresh_token: data.refresh_token,
     expires_at: data.expires_at ?? Date.now() / 1000 + data.expires_in,
-    user_id: data.user?.id,
+    user_id: data.user.id,
+    username: data.user.user_metadata?.username ?? String(data.user.email).split("@")[0],
   };
   localStorage.setItem(sessionKey, JSON.stringify(session));
-  return session.access_token;
+  return session;
 }
-const token = () => (pending ??= signIn().finally(() => (pending = null)));
 
-/** Номер анонимного пользователя этого устройства, без нового входа. */
-export const myId = (): string | undefined => {
-  const session = readSession();
-  if (!session) return undefined;
-  if (session.user_id) return session.user_id;
-  try {
-    return JSON.parse(atob(session.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub;
-  } catch { return undefined; }
+export const usernameRule = /^[a-z0-9_]{3,20}$/;
+export const currentUser = (): string | undefined => readSession()?.username;
+export const signOut = () => localStorage.removeItem(sessionKey);
+
+const authCodes: Record<string, string> = {
+  invalid_credentials: "bad_login", "Invalid login credentials": "bad_login",
+  user_already_exists: "user_exists", "User already registered": "user_exists",
+  weak_password: "weak_password", over_request_rate_limit: "slow_down", over_email_send_rate_limit: "confirm_email",
+  email_not_confirmed: "confirm_email", "Email not confirmed": "confirm_email",
 };
+
+async function auth(path: string, body: object): Promise<any> {
+  try {
+    return await call(path, { method: "POST", body: JSON.stringify(body) });
+  } catch (e) {
+    if (e instanceof ApiError) throw new ApiError(authCodes[e.code] ?? (e.code.includes("Password") ? "weak_password" : e.code));
+    throw e;
+  }
+}
+
+/** Пароль уходит только в Supabase и нигде не сохраняется. */
+export async function signUp(username: string, password: string) {
+  const data = await auth("/auth/v1/signup", { email: `${username}@${loginDomain}`, password, data: { username } });
+  if (!data.access_token) throw new ApiError(data.identities?.length === 0 ? "user_exists" : "confirm_email");
+  remember(data);
+}
+
+export async function signIn(username: string, password: string) {
+  remember(await auth("/auth/v1/token?grant_type=password", { email: `${username}@${loginDomain}`, password }));
+}
+
+/** Действующий пропуск вошедшего человека. */
+async function refresh(): Promise<string> {
+  const session = readSession();
+  if (!session) throw new ApiError("login");
+  if (session.expires_at - 60 > Date.now() / 1000) return session.access_token;
+  try {
+    return remember(await call("/auth/v1/token?grant_type=refresh_token", {
+      method: "POST", body: JSON.stringify({ refresh_token: session.refresh_token }),
+    })).access_token;
+  } catch (e) {
+    if (!(e instanceof ApiError)) throw e;
+    signOut();
+    throw new ApiError("login");
+  }
+}
+const token = () => (pending ??= refresh().finally(() => (pending = null)));
+
+export const myId = (): string | undefined => readSession()?.user_id;
 
 export const photoUrl = (path?: string | null) => (path ? `${url}/storage/v1/object/public/photos/${path}` : undefined);
 
@@ -165,7 +202,9 @@ export interface ReviewItem {
 }
 
 export async function reviewQueue(): Promise<{ approvals_needed: number; items: ReviewItem[] }> {
-  return call("/rest/v1/rpc/review_queue", { method: "POST", body: "{}" }, await token());
+  // Смотреть очередь можно и без входа; голосовать — нет.
+  const access = readSession() ? await token().catch(() => undefined) : undefined;
+  return call("/rest/v1/rpc/review_queue", { method: "POST", body: "{}" }, access);
 }
 
 export async function vote(item: ReviewItem, approve: boolean): Promise<{ status: string; approvals: number }> {

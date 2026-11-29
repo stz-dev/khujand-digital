@@ -88,6 +88,38 @@ abstract final class S {
   static const notYours = 'Изменить может только автор с того же устройства.';
   static const kindNew = 'Новое место';
   static const kindEdit = 'Правка карточки';
+  static const priceUnknownNote =
+      'Цены мест пока неизвестны, поэтому условие цены не применяется.';
+  static const badPhone = 'Только цифры, пробелы, скобки, + и -.';
+  static const findOnMap = 'Улица, микрорайон, ориентир';
+  static const locationNotFound = 'В Худжанде такое место не найдено.';
+  static const geocodeFailed = 'Поиск на карте сейчас недоступен.';
+  static const youAreHere = 'Вы здесь';
+  static const notifyButton = 'Включить уведомления';
+  static const notifyOnButton = 'Уведомления включены';
+  static const notifyOff = 'Уведомления выключены.';
+  static const account = 'Аккаунт';
+  static const accountHint = 'Вход, регистрация и выход';
+  static const signIn = 'Войти';
+  static const signUp = 'Регистрация';
+  static const signOut = 'Выйти';
+  static const signInOrUp = 'Войти или создать аккаунт';
+  static const createAccount = 'Создать аккаунт';
+  static const username = 'Логин';
+  static const usernameHint = 'Латинские буквы, цифры и _, от 3 до 20';
+  static const password = 'Пароль';
+  static const passwordHint =
+      'Не меньше 8 символов. Восстановить пароль пока нельзя.';
+  static const showPassword = 'Показать пароль';
+  static const needPassword = 'Введите пароль.';
+  static const badUsername = 'Логин: латинские буквы, цифры и _, от 3 до 20.';
+  static const needLogin = 'Чтобы добавлять и голосовать, войдите в аккаунт.';
+  static const badLogin = 'Неверный логин или пароль.';
+  static const userExists = 'Такой логин уже занят.';
+  static const weakPassword = 'Пароль не короче 8 символов.';
+  static const confirmEmail =
+      'Регистрация ещё не настроена: отключите Confirm email в Supabase.';
+  static const slowDown = 'Слишком много попыток. Подождите немного.';
   static const showMore = 'Показать ещё';
   static const locationOff =
       'Геолокация выключена. Включите её или выберите место на карте.';
@@ -128,16 +160,17 @@ abstract final class S {
   static const list = 'Список';
 
   static const heroTitle = 'Что ищем в Худжанде?';
-  static const searchHint = 'Самса, недорогой обед…';
+  static const searchHint = 'Кафе, аптека, коворкинг…';
   static const searchLabel = 'Поиск мест';
   static const clear = 'Очистить';
   static const find = 'Найти';
   static const nearMe = 'Рядом со мной';
   static const quickQueries = [
-    'Самса',
-    'Недорогой обед',
-    'Кофе с друзьями',
-    'Красивый интерьер',
+    'Кафе',
+    'Кофе',
+    'Коворкинг',
+    'Аптека',
+    'Открыто сейчас',
   ];
 
   static const wishes = 'Чего хочется?';
@@ -258,6 +291,7 @@ abstract final class S {
     return '$n отзывов';
   }
 
+  static String signedInAs(String name) => 'Вы вошли как $name';
   static String cluster(int n) => 'Мест рядом: $n';
   static String votes(int yes, int needed, int no) =>
       'Одобрили $yes из $needed · против: $no';

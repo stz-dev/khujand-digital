@@ -7,6 +7,7 @@ import '../config.dart';
 import '../data/models.dart';
 import '../l10n/strings.dart';
 import '../search.dart';
+import '../services/geocode.dart';
 import '../services/location.dart';
 import '../theme.dart';
 import 'clustering.dart';
@@ -46,7 +47,11 @@ class KhujandMap extends StatefulWidget {
     this.focus,
     this.onPick,
     this.picked,
+    this.searchable = false,
   });
+
+  /// Строка поиска улиц и ориентиров поверх карты.
+  final bool searchable;
 
   /// Плитки грузятся из сети; в тестах выключены.
   static bool tilesEnabled = true;
@@ -72,6 +77,9 @@ class _KhujandMapState extends State<KhujandMap> {
   Place? _selected;
   GeoPoint? _me;
   bool _locating = false;
+  FoundLocation? _found;
+  List<FoundLocation>? _results;
+  bool _searching = false;
 
   /// Целый уровень масштаба: от него зависит, какие метки объединены.
   late int _level = widget.focus != null ? 16 : 13;
@@ -92,7 +100,7 @@ class _KhujandMapState extends State<KhujandMap> {
     });
     final point = result.point;
     if (point != null) {
-      _controller.move(LatLng(point.lat, point.lng), 15);
+      _controller.move(LatLng(point.lat, point.lng), 17);
       widget.onPick?.call(point);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -107,6 +115,90 @@ class _KhujandMapState extends State<KhujandMap> {
         ),
       );
     }
+  }
+
+  Future<void> _find(String text) async {
+    if (text.trim().length < 2) return;
+    setState(() => _searching = true);
+    try {
+      final found = await findLocation(text);
+      if (!mounted) return;
+      if (found.length == 1) return _show(found.first);
+      setState(() {
+        _results = found;
+        _searching = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _searching = false);
+      showMessage(context, S.geocodeFailed);
+    }
+  }
+
+  void _show(FoundLocation place) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _found = place;
+      _results = null;
+      _searching = false;
+    });
+    _controller.move(LatLng(place.lat, place.lng), 17);
+  }
+
+  Widget _searchBox(BuildContext context) {
+    final results = _results;
+    return Raised(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            textInputAction: TextInputAction.search,
+            onSubmitted: _find,
+            onChanged: (v) {
+              if (v.isEmpty) {
+                setState(() {
+                  _results = null;
+                  _found = null;
+                });
+              }
+            },
+            decoration: InputDecoration(
+              hintText: S.findOnMap,
+              prefixIcon: const Icon(Icons.travel_explore),
+              suffixIcon: _searching
+                  ? const Padding(
+                      padding: EdgeInsets.all(14),
+                      child: SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    )
+                  : null,
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+            ),
+          ),
+          if (results != null)
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 240),
+              child: ListView(
+                shrinkWrap: true,
+                padding: EdgeInsets.zero,
+                children: [
+                  if (results.isEmpty)
+                    const ListTile(title: Text(S.locationNotFound)),
+                  for (final r in results)
+                    ListTile(
+                      title: Text(r.name),
+                      subtitle: Text(r.details),
+                      onTap: () => _show(r),
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   void _zoom(double delta) {
@@ -173,19 +265,35 @@ class _KhujandMapState extends State<KhujandMap> {
             if (_me != null)
               Marker(
                 point: LatLng(_me!.lat, _me!.lng),
-                width: 28,
-                height: 28,
+                width: 48,
+                height: 48,
                 child: Semantics(
-                  label: S.myLocation,
-                  child: DecoratedBox(
+                  label: S.youAreHere,
+                  child: Container(
                     decoration: BoxDecoration(
-                      color: Brand.violet,
+                      color: Brand.lime,
                       shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 4),
+                      border: Border.all(color: Brand.ink, width: 3),
                       boxShadow: const [
-                        BoxShadow(color: Color(0x665B3DF5), blurRadius: 12),
+                        BoxShadow(color: Color(0x665B3DF5), spreadRadius: 8),
                       ],
                     ),
+                    child: const Icon(Icons.person, size: 28, color: Brand.ink),
+                  ),
+                ),
+              ),
+            if (_found != null)
+              Marker(
+                point: LatLng(_found!.lat, _found!.lng),
+                width: 48,
+                height: 48,
+                alignment: Alignment.topCenter,
+                child: Semantics(
+                  label: _found!.name,
+                  child: const Icon(
+                    Icons.location_on,
+                    size: 48,
+                    color: Brand.violet,
                   ),
                 ),
               ),
@@ -214,6 +322,19 @@ class _KhujandMapState extends State<KhujandMap> {
           bottom: 8,
           child: _Credit(interactive: widget.interactive),
         ),
+        if (widget.searchable)
+          Positioned(
+            left: 12,
+            right: 68,
+            top: 12,
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: _searchBox(context),
+              ),
+            ),
+          ),
         if (widget.interactive)
           Positioned(
             right: 12,

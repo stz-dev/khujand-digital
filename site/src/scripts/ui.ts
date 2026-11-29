@@ -1,6 +1,5 @@
 // Общие помощники страниц. Пользовательский текст вставляется только как текст.
 import { publishedPlaces } from "./api.ts";
-import { demoPlaces } from "./demo.ts";
 import { merge } from "./merge.ts";
 import { staleAfterDays, type Place, type Point } from "./search.ts";
 
@@ -39,7 +38,7 @@ export async function loadPlaces(): Promise<Place[]> {
     // Недоступный сервер заявок не должен прятать остальные места.
     publishedPlaces().catch(() => []),
   ]);
-  return merge([...curated.places, ...osm.places.map((p: Place) => ({ ...p, source: "osm" })), ...demoPlaces], users);
+  return merge([...curated.places, ...osm.places.map((p: Place) => ({ ...p, source: "osm" }))], users);
 }
 
 const artFor = { food: "food", coffee: "coffee", friends: "cafe", shop: "shop", service: "service", space: "cowork" };
@@ -97,11 +96,11 @@ export function card(p: Place, extra: { distance?: number; reason?: string } = {
   );
 }
 
-export function locate(): Promise<Point> {
+export function locate(): Promise<Point & { accuracy?: number }> {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) return reject(new Error("Браузер не умеет определять место."));
     navigator.geolocation.getCurrentPosition(
-      (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+      (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy }),
       (e) => reject(new Error(e.code === e.PERMISSION_DENIED
         ? "Доступ к местоположению запрещён. Разрешите его в настройках браузера."
         : "Не получилось определить, где вы.")),
@@ -116,4 +115,10 @@ export function toast(text: string) {
   box.classList.add("toast--on");
   clearTimeout(Number(box.dataset.timer));
   box.dataset.timer = String(setTimeout(() => box.classList.remove("toast--on"), 5000));
+}
+
+/** Просит войти прямо на странице формы. */
+export function loginNotice(): HTMLElement {
+  return h("p", { class: "panel" }, "Чтобы добавлять и голосовать, ",
+    h("a", { href: link(`account/?next=${encodeURIComponent(location.pathname + location.search)}`) }, "войдите или создайте аккаунт"), ".");
 }

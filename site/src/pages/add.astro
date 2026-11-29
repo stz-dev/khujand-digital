@@ -4,7 +4,8 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 ---
 <Base title="Добавить место">
   <form id="form" class="form" novalidate>
-    <h2 id="heading">Добавить место</h2>
+    <h1 class="page" id="heading">Добавить место</h1>
+    <div id="need-login"></div>
     <p id="mode" class="panel" hidden></p>
     <p class="muted">Место появится, когда его одобрят другие жители. Для ивентов есть <a href={`${base}events/add/`}>отдельная форма</a>.</p>
     <label for="name">Название</label>
@@ -45,10 +46,10 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 </Base>
 
 <script>
-  import { connected, errorText, photoUrl, row, submit, update, uploadPhoto } from "../scripts/api.ts";
+  import { connected, currentUser, errorText, photoUrl, row, submit, update, uploadPhoto } from "../scripts/api.ts";
   import { pickPoint } from "../scripts/map.ts";
-  import { distanceTo, normalize, type Category, type Point } from "../scripts/search.ts";
-  import { $, h, link, loadPlaces } from "../scripts/ui.ts";
+  import { distanceTo, similarName, type Category, type Point } from "../scripts/search.ts";
+  import { $, h, link, loadPlaces, loginNotice } from "../scripts/ui.ts";
 
   const value = (id: string) => $<HTMLInputElement>(`#${id}`).value.trim();
   const error = $("#error");
@@ -56,7 +57,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
   const draftKey = "kd-draft";
   const fields = ["name", "category", "address", "phone", "instagram", "about"];
   let point: Point | undefined;
-  let allowedDuplicate = "";
+  let notDuplicate = ""; // название, про которое сказали «это другое»
 
   const params = new URLSearchParams(location.search);
   const editId = params.get("edit");
@@ -102,13 +103,15 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
     try {
       const draft = JSON.parse(localStorage.getItem(draftKey) ?? "{}");
       for (const id of fields) if (draft[id]) set(id, draft[id]);
+      if (draft.point) { point = draft.point; showPoint(draft.point.lat, draft.point.lng); }
     } catch {}
-    $("#form").addEventListener("input", () =>
-      localStorage.setItem(draftKey, JSON.stringify(Object.fromEntries(fields.map((id) => [id, value(id)])))));
+    const saveDraft = () =>
+      localStorage.setItem(draftKey, JSON.stringify({ ...Object.fromEntries(fields.map((id) => [id, value(id)])), point }));
+    $("#form").addEventListener("input", saveDraft);
+    map.on("click", saveDraft);
   }
+  if (!currentUser()) { $("#need-login").replaceChildren(loginNotice()); send.disabled = true; }
   if (!connected) { error.textContent = "Сервер ещё не подключён: отправить заявку пока нельзя."; send.disabled = true; }
-
-  const key = (s: string) => normalize(s).replace(/[^a-zа-яғӣқӯҳҷ0-9]/g, "");
 
   $("#form").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -117,25 +120,25 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
       name.length < 2 ? "Напишите название (от 2 букв)." :
       !value("category") ? "Выберите категорию." :
       !point && address.length < 5 ? "Поставьте точку на карте или напишите адрес." :
-      instagram && !/^@?[A-Za-z0-9._]{1,30}$/.test(instagram) ? "В Instagram укажите только имя страницы." : "";
+      instagram && !/^@?[A-Za-z0-9._]{1,30}$/.test(instagram) ? "В Instagram укажите только имя страницы." :
+      value("phone") && !/^\+?[0-9 ()-]{5,25}$/.test(value("phone")) ? "В телефоне только цифры, пробелы, скобки, + и -." : "";
     if (error.textContent) return;
     send.disabled = true;
     try {
       const places = await loadPlaces();
-      const same = !editId && !replaceId && key(name).length >= 3 && places.find((p) => {
-        const other = key(p.name);
-        const similar = other.length >= 3 && (other.includes(key(name)) || key(name).includes(other));
-        return similar && p.id !== allowedDuplicate && (!point || (distanceTo(p, point) ?? Infinity) < 0.3);
-      });
+      const same = !editId && !replaceId && notDuplicate !== name && places.filter((p) =>
+        similarName(p.name, name) && (!point || (distanceTo(p, point) ?? Infinity) < 0.3)).slice(0, 5);
+      const matches = same || [];
       const box = $("#duplicate");
-      box.hidden = !same;
-      if (same) {
-        box.replaceChildren(h("h3", {}, "Похожее место уже есть"), h("p", {}, `${same.name} · ${same.typeLabel}`),
-          h("div", { class: "row" },
-            h("a", { class: "button button--small", href: link(`place/?id=${encodeURIComponent(same.id)}`) }, "Это оно"),
-            h("button", { class: "button button--small button--ghost", type: "button", onclick: () => {
-              allowedDuplicate = same.id; box.hidden = true; $<HTMLFormElement>("#form").requestSubmit();
-            } }, "Это другое")));
+      box.hidden = !matches.length;
+      if (matches.length) {
+        // Показываем все совпадения сразу: один ответ закрывает вопрос.
+        box.replaceChildren(h("h3", {}, "Похожее место уже есть"),
+          ...matches.map((p) => h("p", {}, h("a", { href: link(`place/?id=${encodeURIComponent(p.id)}`) }, `Это оно: ${p.name}`), ` · ${p.typeLabel}`)),
+          h("button", { class: "button button--small", type: "button", onclick: () => {
+            notDuplicate = name; box.hidden = true; $<HTMLFormElement>("#form").requestSubmit();
+          } }, "Это другое, отправить"));
+        box.scrollIntoView({ block: "nearest" });
         send.disabled = false;
         return;
       }

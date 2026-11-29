@@ -101,8 +101,12 @@ class _SearchPageState extends State<SearchPage> {
       final places = await widget.repository.load();
       // Пока ждали ответ, человек мог изменить запрос.
       if (!mounted || request != _request) return;
-      bool empty(Set<Condition> c) =>
-          search(places, c, from: _location, now: DateTime.now()).isEmpty;
+      bool empty(Set<Condition> c) => search(
+        places,
+        usable(places, c),
+        from: _location,
+        now: DateTime.now(),
+      ).isEmpty;
       final worse =
           parsed.conditions.isEmpty ||
           (empty(parsed.conditions) && !empty(local.conditions));
@@ -238,12 +242,13 @@ class _SearchPageState extends State<SearchPage> {
       children: [
         group(S.category, [for (final v in Category.values) CategoryIs(v)]),
         group(S.kind, [for (final v in PlaceKind.values) KindIs(v)]),
-        group(
-          S.price,
-          [for (final v in PriceLevel.values) PriceIs(v)],
-          note:
-              '${S.priceLow}: до ${AppConfig.cheapUpTo}, ${S.priceMedium.toLowerCase()}: до ${AppConfig.mediumUpTo} ${S.somoni}',
-        ),
+        if (AppConfig.showDemo)
+          group(
+            S.price,
+            [for (final v in PriceLevel.values) PriceIs(v)],
+            note:
+                '${S.priceLow}: до ${AppConfig.cheapUpTo}, ${S.priceMedium.toLowerCase()}: до ${AppConfig.mediumUpTo} ${S.somoni}',
+          ),
         group(S.distance, [
           for (final v in AppConfig.distanceOptionsKm) WithinKm(v),
         ]),
@@ -377,7 +382,8 @@ class _SearchPageState extends State<SearchPage> {
   Widget _results(BuildContext context, List<Place> places) {
     final now = DateTime.now();
     final conditions = _conditions;
-    final found = search(places, conditions, from: _location, now: now);
+    final applied = usable(places, conditions);
+    final found = search(places, applied, from: _location, now: now);
 
     PlaceCard card(Place p) => PlaceCard(
       p,
@@ -390,6 +396,10 @@ class _SearchPageState extends State<SearchPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ..._notes(context),
+        if (applied.length != conditions.length) ...[
+          Text(S.priceUnknownNote, style: context.caption),
+          const SizedBox(height: 8),
+        ],
         _toolbar(context, found.length, filters: !context.isDesktop),
         const SizedBox(height: 16),
         if (found.isEmpty) ...[
@@ -452,7 +462,7 @@ class _SearchPageState extends State<SearchPage> {
   Widget _mapBody(BuildContext context, List<Place> places) {
     final found = search(
       places,
-      _conditions,
+      usable(places, _conditions),
       from: _location,
       now: DateTime.now(),
     );
@@ -484,7 +494,7 @@ class _SearchPageState extends State<SearchPage> {
             ),
           ),
         ),
-        Expanded(child: KhujandMap(places: found)),
+        Expanded(child: KhujandMap(places: found, searchable: true)),
       ],
     );
   }

@@ -3,6 +3,7 @@ import 'dart:math';
 import 'config.dart';
 import 'data/models.dart';
 import 'data/synonyms.dart';
+import 'hours.dart';
 import 'l10n/strings.dart';
 
 /// Условие поиска, которое видно чипом и которое можно убрать.
@@ -130,7 +131,9 @@ class ParsedQuery {
 
 T? _byStem<T>(Map<String, T> stems, String word) {
   for (final entry in stems.entries) {
-    if (word.startsWith(entry.key)) return entry.value;
+    if (strictStems[entry.key]?.hasMatch(word) ?? word.startsWith(entry.key)) {
+      return entry.value;
+    }
   }
   return null;
 }
@@ -147,8 +150,14 @@ ParsedQuery parseQuery(String text) {
   for (final word in words) {
     if (nearbyStems.any(word.startsWith)) {
       nearby = true;
-    } else if (stopWords.contains(word)) {
+    } else if (stopWords.contains(word) || int.tryParse(word) != null) {
       continue;
+    } else if (word.startsWith('открыт')) {
+      conditions.add(const OpenNow());
+    } else if (word == 'қаҳва' || word == 'кахва') {
+      conditions.add(const CategoryIs(Category.coffee));
+    } else if (exactTags[word] case final tag?) {
+      conditions.add(HasTag(tag));
     } else if (_byStem(priceStems, word) case final price?) {
       conditions.add(PriceIs(price));
     } else if (_byStem(tagStems, word) case final tag?) {
@@ -195,6 +204,7 @@ bool matches(Place p, Condition c, {GeoPoint? from, required DateTime now}) =>
         [
           p.name,
           p.typeLabel,
+          p.address,
           p.description,
           ...p.tags,
           ...p.menu.map((m) => m.name),
@@ -204,9 +214,38 @@ bool matches(Place p, Condition c, {GeoPoint? from, required DateTime now}) =>
       DistrictIs(:final value) => p.district == value,
       WithinKm(:final value) =>
         (distanceTo(p, from) ?? double.infinity) <= value,
-      OpenNow() => p.hours?.isOpenAt(khujandTime(now)) ?? false,
+      OpenNow() => _isOpen(p, khujandTime(now)),
       SmallOnly() => p.isSmall,
     };
+
+bool _isOpen(Place p, DateTime local) {
+  if (p.hours case final hours?) return hours.isOpenAt(local);
+  final spec = p.openingHours;
+  if (spec == null) return false;
+  return openAt(spec, local.weekday - 1, local.hour * 60 + local.minute) ==
+      true;
+}
+
+/// Цены пока есть не у всех: без них условие цены не прячет все места.
+Set<Condition> usable(List<Place> places, Set<Condition> conditions) =>
+    places.any((p) => p.avgPrice != null)
+    ? conditions
+    : conditions.where((c) => c is! PriceIs).toSet();
+
+/// Похожие названия: совпадают целиком или все слова одного есть в другом.
+bool similarName(String a, String b) {
+  List<String> words(String s) =>
+      normalize(s)
+          .split(RegExp(r'[^a-zа-яғӣқӯҳҷ0-9]+'))
+          .where((w) => w.isNotEmpty)
+          .toList();
+  final x = words(a), y = words(b);
+  if (x.isEmpty || y.isEmpty) return false;
+  if (x.join() == y.join()) return true;
+  final short = x.length <= y.length ? x : y;
+  final long = x.length <= y.length ? y : x;
+  return short.join().length >= 4 && short.every(long.contains);
+}
 
 /// Сначала проверенные и курируемые карточки, демо-примеры в конце.
 int rank(Place p) => p.isDemo
@@ -235,7 +274,9 @@ List<Place> search(
       (b.checkedAt ?? DateTime(0)).compareTo(a.checkedAt ?? DateTime(0));
   int byRank(Place a, Place b) {
     final order = rank(a).compareTo(rank(b));
-    return order != 0 ? order : byFreshness(a, b);
+    if (order != 0) return order;
+    final fresh = byFreshness(a, b);
+    return fresh != 0 ? fresh : normalize(a.name).compareTo(normalize(b.name));
   }
 
   result.sort(
