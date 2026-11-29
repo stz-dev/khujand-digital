@@ -34,7 +34,9 @@ jobs:
         with:
           path: site/dist
 
+  # APK собирается только по кнопке: Actions → build → Run workflow.
   apk:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

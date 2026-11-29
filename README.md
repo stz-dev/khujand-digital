@@ -97,7 +97,7 @@ python tools/fetch_osm.py
 
 ## Сборка
 
-GitHub Actions при каждой отправке в `main` проверяет код, публикует сайт и собирает APK (страница запуска → Artifacts).
+При каждой отправке в `main` GitHub Actions проверяет и публикует только сайт. APK собирается по кнопке: Actions → build → Run workflow (файл — на странице запуска, Artifacts).
 
 ## Инструменты для Claude Code
 
