@@ -1,0 +1,26 @@
+---
+import Base from "../../layouts/Base.astro";
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+---
+<Base title="Ивенты" tab="events">
+  <h2>Ивенты Худжанда</h2>
+  <div class="row">
+    <a class="button" href={`${base}events/add/`}>+ Добавить ивент</a>
+    <a class="button button--ghost" href={`${base}settings/`}>Уведомления</a>
+  </div>
+  <p></p>
+  <div id="events" class="grid"><p>Загрузка…</p></div>
+</Base>
+
+<script>
+  import { connected, errorText, publishedEvents } from "../../scripts/api.ts";
+  import { eventCard } from "../../scripts/events.ts";
+  import { $, h } from "../../scripts/ui.ts";
+
+  const box = $("#events");
+  const say = (text: string) => box.replaceChildren(h("p", {}, text));
+  if (!connected) say("Сервер ивентов ещё не подключён.");
+  else publishedEvents()
+    .then((list) => list.length ? box.replaceChildren(...list.map(eventCard)) : say("Пока нет опубликованных ивентов. Добавьте первый."))
+    .catch((e) => say(errorText(e)));
+</script>

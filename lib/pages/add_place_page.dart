@@ -25,7 +25,7 @@ class _AddPlacePageState extends State<AddPlacePage> {
   int _step = 0;
   bool _tried = false;
   bool _sending = false;
-  MyRequest? _sent;
+  bool _sent = false;
 
   /// Место, про которое человек уже ответил «это другое».
   String? _notDuplicate;
@@ -131,10 +131,10 @@ class _AddPlacePageState extends State<AddPlacePage> {
     }
     setState(() => _sending = true);
     try {
-      final request = await _service.submit(_draft!);
-      if (mounted) setState(() => _sent = request);
-    } catch (_) {
-      if (mounted) showMessage(context, S.sendFailed);
+      await _service.submit(_draft!);
+      if (mounted) setState(() => _sent = true);
+    } catch (e) {
+      if (mounted) showMessage(context, errorMessage(e));
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -250,18 +250,18 @@ class _AddPlacePageState extends State<AddPlacePage> {
     };
   }
 
-  Widget _done(BuildContext context, MyRequest request) => StateMessage(
+  Widget _done(BuildContext context) => StateMessage(
     icon: Icons.check_circle_outline,
-    title: request.demo ? S.demoSentTitle : S.sentTitle,
-    text: request.demo ? S.demoSentText : S.sentText,
+    title: S.sentTitle,
+    text: S.sentText,
     actions: [
       FilledButton(
-        onPressed: () => Navigator.of(context).pushNamed('/requests'),
-        child: const Text(S.myRequests),
+        onPressed: () => openTab(context, NavTab.review),
+        child: const Text(S.reviewTitle),
       ),
       OutlinedButton(
         onPressed: () => setState(() {
-          _sent = null;
+          _sent = false;
           _draft = Draft();
           _step = 0;
           _tried = false;
@@ -274,7 +274,6 @@ class _AddPlacePageState extends State<AddPlacePage> {
   @override
   Widget build(BuildContext context) {
     const titles = [S.stepName, S.stepPlace, S.stepMore];
-    final sent = _sent;
     return PageShell(
       children: [
         Contained(
@@ -285,8 +284,8 @@ class _AddPlacePageState extends State<AddPlacePage> {
                 padding: const EdgeInsets.symmetric(vertical: 20),
                 child: _draft == null
                     ? const Center(child: CircularProgressIndicator())
-                    : sent != null
-                    ? _done(context, sent)
+                    : _sent
+                    ? _done(context)
                     : Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -320,12 +319,6 @@ class _AddPlacePageState extends State<AddPlacePage> {
                               FilledButton(
                                 onPressed: _sending ? null : _next,
                                 child: Text(_step < 2 ? S.next : S.sendRequest),
-                              ),
-                              TextButton(
-                                onPressed: () =>
-                                    Navigator.of(context)
-                                        .pushNamed('/requests'),
-                                child: const Text(S.myRequests),
                               ),
                             ],
                           ),

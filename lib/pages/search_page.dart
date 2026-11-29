@@ -492,7 +492,7 @@ class _SearchPageState extends State<SearchPage> {
   @override
   Widget build(BuildContext context) {
     bool onTab(NavTab next) {
-      if (next == NavTab.home) return false;
+      if (next != NavTab.search && next != NavTab.map) return false;
       setState(() => _map = next == NavTab.map);
       return true;
     }

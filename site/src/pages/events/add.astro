@@ -1,0 +1,64 @@
+---
+import Base from "../../layouts/Base.astro";
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+---
+<Base title="Добавить ивент" tab="events">
+  <form id="form" class="form" novalidate>
+    <h2>Добавить ивент</h2>
+    <p class="muted">Ивент появится, когда его одобрят другие жители.</p>
+    <label for="title">Название</label>
+    <input class="field" id="title" maxlength="100" required />
+    <label for="when">Дата и время (по Худжанду)</label>
+    <input class="field" id="when" type="datetime-local" required />
+    <label for="place">Где проходит</label>
+    <input class="field" id="place" maxlength="120" required />
+    <label for="about">Описание</label>
+    <textarea class="field" id="about" rows="4" maxlength="800"></textarea>
+    <label>Точка на карте (по желанию)</label>
+    <div id="map" class="map map--pick"></div>
+    <p id="error" class="error" role="alert"></p>
+    <button class="button" id="send">Отправить на проверку</button>
+  </form>
+  <div id="done" class="stack form" hidden>
+    <h2>Ивент отправлен на проверку</h2>
+    <p>Другие жители должны его одобрить. После этого он появится в ивентах.</p>
+    <a class="button" href={`${base}review/`}>Открыть «На проверке»</a>
+  </div>
+</Base>
+
+<script>
+  import { connected, errorText, submit } from "../../scripts/api.ts";
+  import { pickPoint } from "../../scripts/map.ts";
+  import type { Point } from "../../scripts/search.ts";
+  import { $ } from "../../scripts/ui.ts";
+
+  const value = (id: string) => $<HTMLInputElement>(`#${id}`).value.trim();
+  const error = $("#error");
+  const send = $<HTMLButtonElement>("#send");
+  let point: Point | undefined;
+  pickPoint($("#map"), (p) => (point = p));
+  if (!connected) { error.textContent = "Сервер ещё не подключён: отправить ивент пока нельзя."; send.disabled = true; }
+
+  $("#form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    // Поле даты не хранит часовой пояс: считаем, что это время Худжанда.
+    const starts = new Date(`${value("when")}:00+05:00`);
+    error.textContent =
+      value("title").length < 3 ? "Напишите название (от 3 букв)." :
+      Number.isNaN(starts.getTime()) || starts.getTime() < Date.now() ? "Укажите дату и время в будущем." :
+      value("place").length < 2 ? "Напишите, где проходит ивент." : "";
+    if (error.textContent) return;
+    send.disabled = true;
+    try {
+      await submit("events", {
+        title: value("title"), starts_at: starts.toISOString(), place_name: value("place"),
+        description: value("about") || undefined, ...point,
+      });
+      $("#form").hidden = true;
+      $("#done").hidden = false;
+    } catch (err) {
+      error.textContent = errorText(err);
+      send.disabled = false;
+    }
+  });
+</script>

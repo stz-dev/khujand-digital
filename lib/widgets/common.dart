@@ -455,7 +455,9 @@ class _LoadedState extends State<Loaded> {
             text: S.errorText,
             actions: [
               FilledButton(
-                onPressed: () => setState(() => _future = widget.load()),
+                onPressed: () => setState(() {
+                  _future = widget.load();
+                }),
                 child: const Text(S.retry),
               ),
             ],

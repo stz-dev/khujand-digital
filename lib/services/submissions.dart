@@ -1,35 +1,11 @@
 import 'dart:convert';
-import 'dart:math';
 
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config.dart';
 import '../data/models.dart';
-
-enum SubmissionStatus {
-  sent('Отправлено', 'Заявка получена. Ничего делать не нужно.'),
-  pending('На проверке', 'Мы проверяем сведения.'),
-  needsInfo(
-    'Нужны уточнения',
-    'Отправьте новую заявку с недостающими данными.',
-  ),
-  published('Опубликовано', 'Место уже видно на сайте.'),
-  rejected('Отклонено', 'Прочитайте комментарий и исправьте сведения.'),
-  duplicate('Дубликат', 'Такое место уже есть. Найдите его через поиск.');
-
-  const SubmissionStatus(this.label, this.advice);
-  final String label, advice;
-
-  static SubmissionStatus of(String? value) => switch (value) {
-    'pending' => pending,
-    'needs_info' => needsInfo,
-    'published' => published,
-    'rejected' => rejected,
-    'duplicate' => duplicate,
-    _ => sent,
-  };
-}
+import '../l10n/strings.dart';
 
 /// Заявка на новое место.
 class Draft {
@@ -71,38 +47,103 @@ class Draft {
   );
 }
 
-class MyRequest {
-  const MyRequest(
-    this.id,
-    this.name,
-    this.status, {
-    this.note,
-    this.demo = false,
+class CityEvent {
+  const CityEvent({
+    required this.id,
+    required this.title,
+    required this.startsAt,
+    required this.placeName,
+    this.description,
+    this.lat,
+    this.lng,
+    this.publishedAt,
   });
-  final String id, name;
-  final SubmissionStatus status;
-  final String? note;
-  final bool demo;
 
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'name': name,
-    'status': status.name,
-    'note': note,
-    'demo': demo,
-  };
+  final String id, title, placeName;
+  final DateTime startsAt;
+  final String? description, publishedAt;
+  final double? lat, lng;
 
-  factory MyRequest.fromJson(Map<String, dynamic> json) => MyRequest(
-    json['id'] as String,
-    json['name'] as String,
-    SubmissionStatus.values.asNameMap()[json['status']] ??
-        SubmissionStatus.sent,
-    note: json['note'] as String?,
-    demo: json['demo'] == true,
+  factory CityEvent.fromJson(Map<String, dynamic> json) => CityEvent(
+    id: json['id'] as String,
+    title: json['title'] as String,
+    startsAt: DateTime.parse(json['starts_at'] as String),
+    placeName: json['place_name'] as String,
+    description: json['description'] as String?,
+    lat: (json['lat'] as num?)?.toDouble(),
+    lng: (json['lng'] as num?)?.toDouble(),
+    publishedAt: json['published_at'] as String?,
   );
+
+  /// Дата и время по Худжанду.
+  String get when {
+    final t = startsAt.toUtc().add(AppConfig.utcOffset);
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${formatDate(t)}, ${two(t.hour)}:${two(t.minute)}';
+  }
 }
 
-/// Заявки хранятся в Supabase. Права задаются в supabase/schema.sql.
+class ReviewItem {
+  const ReviewItem({
+    required this.kind,
+    required this.id,
+    required this.title,
+    required this.data,
+    required this.mine,
+    required this.myVote,
+    required this.approvals,
+    required this.rejections,
+  });
+
+  final String kind, id, title;
+  final Map<String, dynamic> data;
+  final bool mine;
+  final bool? myVote;
+  final int approvals, rejections;
+
+  factory ReviewItem.fromJson(Map<String, dynamic> json) => ReviewItem(
+    kind: json['kind'] as String,
+    id: json['id'] as String,
+    title: json['title'] as String,
+    data: json['data'] as Map<String, dynamic>,
+    mine: json['mine'] == true,
+    myVote: json['my_vote'] as bool?,
+    approvals: json['approvals'] as int,
+    rejections: json['rejections'] as int,
+  );
+
+  bool get isPlace => kind == 'place';
+}
+
+class ReviewQueue {
+  const ReviewQueue(this.needed, this.items);
+  final int needed;
+  final List<ReviewItem> items;
+}
+
+class BackendError implements Exception {
+  const BackendError(this.code);
+  final String code;
+
+  /// Понятное объяснение для человека.
+  String get message => switch (code) {
+    'offline' => S.serverOff,
+    'own_item' => S.ownItem,
+    'already_voted' => S.alreadyVoted,
+    'closed' => S.voteClosed,
+    'too_many' => S.tooMany,
+    'bad_time' => S.badTime,
+    _ => S.sendFailed,
+  };
+
+  @override
+  String toString() => 'BackendError($code)';
+}
+
+String errorMessage(Object error) =>
+    error is BackendError ? error.message : S.sendFailed;
+
+/// Supabase по REST. Права и голосование проверяет сервер (supabase/schema.sql).
 class SubmissionService {
   SubmissionService({
     this.url = AppConfig.supabaseUrl,
@@ -114,80 +155,99 @@ class SubmissionService {
 
   final String url, key;
   final http.Client _client;
+  Future<String>? _signingIn;
 
   static const _draftKey = 'draft';
-  static const _requestsKey = 'requests';
-  static const _timeout = Duration(seconds: 10);
+  static const _sessionKey = 'session';
+  static const _timeout = Duration(seconds: 12);
 
   bool get connected => url.isNotEmpty && key.isNotEmpty;
 
-  Map<String, String> get _headers => {
-    'apikey': key,
-    // Новые публичные ключи (sb_publishable_…) не являются JWT.
-    if (key.startsWith('eyJ')) 'Authorization': 'Bearer $key',
-    'Content-Type': 'application/json',
-  };
-
-  Uri _uri(String path, [Map<String, String>? query]) =>
-      Uri.parse('$url/rest/v1/$path').replace(queryParameters: query);
-
-  static String _newId() {
-    final random = Random.secure();
-    final bytes = List.generate(16, (_) => random.nextInt(256));
-    bytes[6] = (bytes[6] & 0x0f) | 0x40;
-    bytes[8] = (bytes[8] & 0x3f) | 0x80;
-    final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
-    return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-'
-        '${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
+  Future<dynamic> _call(
+    String method,
+    String path, {
+    Object? body,
+    String? token,
+    bool minimal = false,
+  }) async {
+    if (!connected) throw const BackendError('offline');
+    final request = http.Request(method, Uri.parse('$url$path'))
+      ..headers.addAll({
+        'apikey': key,
+        'Content-Type': 'application/json',
+        if (minimal) 'Prefer': 'return=minimal',
+        // Новые публичные ключи (sb_publishable_…) не являются JWT.
+        if (token != null)
+          'Authorization': 'Bearer $token'
+        else if (key.startsWith('eyJ'))
+          'Authorization': 'Bearer $key',
+      });
+    if (body != null) request.body = jsonEncode(body);
+    final response = await http.Response.fromStream(
+      await _client.send(request).timeout(_timeout),
+    );
+    final text = utf8.decode(response.bodyBytes);
+    final data = text.isEmpty ? null : jsonDecode(text);
+    if (response.statusCode >= 300) {
+      throw BackendError(
+        data is Map && data['message'] is String
+            ? data['message'] as String
+            : '${response.statusCode}',
+      );
+    }
+    return data;
   }
 
-  /// Отправляет заявку. Без подключённого сервера сохраняет только на устройстве.
-  Future<MyRequest> submit(Draft draft) async {
-    final id = _newId();
-    if (connected) {
-      final body = draft.toJson()
-        ..removeWhere((_, v) => v == null || v == '')
-        ..['id'] = id;
-      final response = await _client
-          .post(
-            _uri('submissions'),
-            headers: {..._headers, 'Prefer': 'return=minimal'},
-            body: jsonEncode(body),
-          )
-          .timeout(_timeout);
-      if (response.statusCode != 201) {
-        throw Exception('Supabase: ${response.statusCode}');
+  /// Анонимный вход без почты и пароля: у каждого один голос.
+  Future<String> _signIn() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(_sessionKey);
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    Map<String, dynamic>? data;
+    if (saved != null) {
+      final session = jsonDecode(saved) as Map<String, dynamic>;
+      if ((session['expires_at'] as num) - 60 > now) {
+        return session['access_token'] as String;
+      }
+      try {
+        data = await _call(
+          'POST',
+          '/auth/v1/token?grant_type=refresh_token',
+          body: {'refresh_token': session['refresh_token']},
+        ) as Map<String, dynamic>;
+      } on BackendError {
+        data = null;
       }
     }
-    final request = MyRequest(
-      id,
-      draft.name.trim(),
-      SubmissionStatus.sent,
-      demo: !connected,
+    data ??= await _call(
+      'POST',
+      '/auth/v1/signup',
+      body: <String, dynamic>{},
+    ) as Map<String, dynamic>;
+    await prefs.setString(
+      _sessionKey,
+      jsonEncode({
+        'access_token': data['access_token'],
+        'refresh_token': data['refresh_token'],
+        'expires_at': data['expires_at'] ?? now + (data['expires_in'] as num),
+      }),
     );
-    await _saveRequests([request, ...await requests()]);
-    await saveDraft(null);
-    return request;
+    return data['access_token'] as String;
   }
+
+  Future<String> _token() =>
+      _signingIn ??= _signIn().whenComplete(() => _signingIn = null);
+
+  Future<List<Map<String, dynamic>>> _rows(String path) async =>
+      (await _call('GET', path) as List).cast<Map<String, dynamic>>();
 
   Future<List<Place>> published() async {
     if (!connected) return const [];
-    final response = await _client
-        .get(
-          _uri('submissions', {
-            'select': 'id,name,category,address,lat,lng,phone,instagram,description,published_at',
-            'status': 'eq.published',
-            'limit': '500',
-          }),
-          headers: _headers,
-        )
-        .timeout(_timeout);
-    if (response.statusCode != 200) {
-      throw Exception('Supabase: ${response.statusCode}');
-    }
-    final rows = jsonDecode(utf8.decode(response.bodyBytes)) as List;
+    final rows = await _rows(
+      '/rest/v1/places?select=*&status=eq.published&limit=500',
+    );
     return [
-      for (final row in rows.cast<Map<String, dynamic>>())
+      for (final row in rows)
         if (Category.values.asNameMap()[row['category']] case final category?)
           Place(
             id: 'user-${row['id']}',
@@ -212,53 +272,88 @@ class SubmissionService {
     ];
   }
 
-  Future<List<MyRequest>> requests() async {
-    final prefs = await SharedPreferences.getInstance();
-    return [
-      for (final item in prefs.getStringList(_requestsKey) ?? const <String>[])
-        MyRequest.fromJson(jsonDecode(item) as Map<String, dynamic>),
-    ];
+  Future<List<CityEvent>> events() async {
+    if (!connected) return const [];
+    final since = DateTime.now()
+        .toUtc()
+        .subtract(const Duration(days: 1))
+        .toIso8601String();
+    final rows = await _rows(
+      '/rest/v1/events?select=*&status=eq.published'
+      '&starts_at=gte.$since&order=starts_at&limit=200',
+    );
+    return rows.map(CityEvent.fromJson).toList();
   }
 
-  Future<void> _saveRequests(List<MyRequest> list) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(_requestsKey, [
-      for (final r in list.take(50)) jsonEncode(r.toJson()),
+  Future<List<CityEvent>> newEvents(String since) async {
+    final rows = await _rows(
+      '/rest/v1/events?select=*&status=eq.published'
+      '&published_at=gt.${Uri.encodeQueryComponent(since)}'
+      '&order=published_at&limit=20',
+    );
+    return rows.map(CityEvent.fromJson).toList();
+  }
+
+  Future<void> submit(Draft draft) async {
+    if (!connected) throw const BackendError('offline');
+    await _call(
+      'POST',
+      '/rest/v1/places',
+      body: draft.toJson()..removeWhere((_, v) => v == null || v == ''),
+      token: await _token(),
+      minimal: true,
+    );
+    await saveDraft(null);
+  }
+
+  Future<void> submitEvent({
+    required String title,
+    required DateTime startsAt,
+    required String placeName,
+    String description = '',
+    double? lat,
+    double? lng,
+  }) async {
+    if (!connected) throw const BackendError('offline');
+    await _call(
+      'POST',
+      '/rest/v1/events',
+      body: {
+        'title': title,
+        'starts_at': startsAt.toUtc().toIso8601String(),
+        'place_name': placeName,
+        if (description.isNotEmpty) 'description': description,
+        'lat': ?lat,
+        'lng': ?lng,
+      },
+      token: await _token(),
+      minimal: true,
+    );
+  }
+
+  Future<ReviewQueue> reviewQueue() async {
+    if (!connected) throw const BackendError('offline');
+    final data = await _call(
+      'POST',
+      '/rest/v1/rpc/review_queue',
+      body: <String, dynamic>{},
+      token: await _token(),
+    ) as Map<String, dynamic>;
+    return ReviewQueue(data['approvals_needed'] as int, [
+      for (final item in data['items'] as List)
+        ReviewItem.fromJson(item as Map<String, dynamic>),
     ]);
   }
 
-  /// Спрашивает у сервера статусы заявок этого устройства.
-  Future<List<MyRequest>> refreshStatuses() async {
-    final result = <MyRequest>[];
-    for (final request in await requests()) {
-      if (!connected || request.demo) {
-        result.add(request);
-        continue;
-      }
-      final response = await _client
-          .post(
-            _uri('rpc/submission_status'),
-            headers: _headers,
-            body: jsonEncode({'submission_id': request.id}),
-          )
-          .timeout(_timeout);
-      if (response.statusCode != 200) {
-        throw Exception('Supabase: ${response.statusCode}');
-      }
-      final rows = jsonDecode(utf8.decode(response.bodyBytes)) as List;
-      result.add(
-        rows.isEmpty
-            ? request
-            : MyRequest(
-                request.id,
-                request.name,
-                SubmissionStatus.of(rows.first['status'] as String?),
-                note: rows.first['moderator_note'] as String?,
-              ),
-      );
-    }
-    await _saveRequests(result);
-    return result;
+  /// Возвращает новое состояние заявки: pending, published или rejected.
+  Future<String> vote(ReviewItem item, bool approve) async {
+    final data = await _call(
+      'POST',
+      '/rest/v1/rpc/cast_vote',
+      body: {'p_kind': item.kind, 'p_item': item.id, 'p_approve': approve},
+      token: await _token(),
+    ) as Map<String, dynamic>;
+    return data['status'] as String;
   }
 
   Future<Draft?> loadDraft() async {

@@ -15,6 +15,55 @@ abstract final class S {
   static const showCity = 'Весь город';
   static const details = 'Подробнее';
   static const close = 'Закрыть';
+  static const sentTitle = 'Отправлено на проверку';
+  static const sentText =
+      'Когда другие жители одобрят заявку, она появится у всех.';
+  static const sendFailed =
+      'Не получилось. Проверьте интернет и попробуйте ещё раз.';
+  static const draftSaved = 'Черновик сохраняется на этом устройстве';
+  static const refresh = 'Обновить';
+  static const addAnother = 'Добавить ещё';
+  static const serverOff = 'Сервер ещё не подключён.';
+  static const events = 'Ивенты';
+  static const eventsTitle = 'Ивенты Худжанда';
+  static const addEvent = 'Добавить ивент';
+  static const noEvents = 'Пока нет опубликованных ивентов.';
+  static const newEvent = 'Новый ивент';
+  static const eventPlace = 'Где проходит';
+  static const pickDate = 'Выбрать дату';
+  static const pickTime = 'Выбрать время';
+  static const pickOnMapOptional = 'Точка на карте (по желанию)';
+  static const needEventTitle = 'Напишите название (от 3 букв).';
+  static const needEventTime = 'Укажите дату и время в будущем.';
+  static const needEventPlace = 'Напишите, где проходит ивент.';
+  static const review = 'Проверка';
+  static const reviewTitle = 'На проверке';
+  static const reviewRule =
+      'Заявка публикуется, когда её одобрят другие жители. Свою одобрить нельзя.';
+  static const nothingToReview = 'Сейчас проверять нечего.';
+  static const kindPlace = 'Место';
+  static const kindEvent = 'Ивент';
+  static const seePoint = 'Посмотреть точку на карте';
+  static const approve = 'Всё верно';
+  static const reject = 'Неверно';
+  static const yourItem = 'Это ваша заявка: ждём других людей';
+  static const youApproved = 'Вы одобрили';
+  static const youRejected = 'Вы проголосовали против';
+  static const votePublished = 'Опубликовано. Спасибо!';
+  static const voteRejected = 'Заявка отклонена.';
+  static const voteAccepted = 'Голос принят.';
+  static const ownItem = 'Свою заявку одобрить нельзя.';
+  static const alreadyVoted = 'Вы уже голосовали.';
+  static const voteClosed = 'Проверка этой заявки уже закончена.';
+  static const tooMany = 'Слишком много заявок. Попробуйте позже.';
+  static const badTime = 'Проверьте дату ивента.';
+  static const notifyEvents = 'Уведомления о новых ивентах';
+  static const notifyHint =
+      'Пока приложение открыто — почти сразу, в фоне — примерно раз в 15 минут или реже.';
+  static const notifyAndroidOnly = 'Доступно в приложении для Android.';
+  static const notifyDenied =
+      'Не получилось включить. Разрешите уведомления в настройках телефона.';
+  static const darkTheme = 'Тёмная тема';
   static const showMore = 'Показать ещё';
   static const locationOff =
       'Геолокация выключена. Включите её или выберите место на карте.';
@@ -41,25 +90,12 @@ abstract final class S {
   static const needName = 'Напишите название (от 2 букв)';
   static const needCategory = 'Выберите категорию';
   static const needLocation = 'Поставьте точку или напишите адрес';
-  static const draftSaved = 'Черновик сохраняется на этом устройстве';
   static const duplicateTitle = 'Похожее место уже есть';
   static const duplicateSame = 'Это оно';
   static const duplicateOther = 'Это другое';
-  static const sentTitle = 'Заявка отправлена';
-  static const sentText = 'Место появится на сайте после проверки.';
-  static const demoSentTitle = 'Демо: заявка не отправлена';
-  static const demoSentText =
-      'Сервер заявок не подключён. Заявка сохранена только на этом устройстве.';
-  static const sendFailed =
-      'Не удалось отправить. Черновик сохранён, попробуйте ещё раз.';
-  static const myRequests = 'Мои заявки';
-  static const noRequests = 'Заявок пока нет.';
-  static const refresh = 'Обновить статусы';
-  static const addAnother = 'Добавить ещё';
   static const tjNotReady =
       'Таджикский перевод ещё готовится: его должен проверить носитель языка.';
   static const language = 'Язык';
-  static const themeToggle = 'Сменить тему';
   static const addPlace = 'Добавить место';
   static const add = 'Добавить';
   static const home = 'Главная';
@@ -199,6 +235,9 @@ abstract final class S {
     return '$n отзывов';
   }
 
+  static String cluster(int n) => 'Мест рядом: $n';
+  static String votes(int yes, int needed, int no) =>
+      'Одобрили $yes из $needed · против: $no';
   static String found(int n) => 'Найдено: $n';
   static String km(double v) => '${v.toStringAsFixed(1)} км';
   static String upToKm(int v) => 'до $v км';

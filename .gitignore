@@ -34,3 +34,9 @@ Thumbs.db
 
 # Локальные ключи
 secrets.json
+
+# Сайт
+site/node_modules/
+site/dist/
+site/.astro/
+site/public/data/

@@ -1,0 +1,119 @@
+---
+import Base from "../layouts/Base.astro";
+---
+<Base title="Поиск" tab="search">
+  <h1 class="visually">Поиск</h1>
+  <form id="form" class="search" role="search">
+    <input id="q" type="search" placeholder="Самса, недорогой обед…" aria-label="Поиск мест" />
+    <button class="button">Найти</button>
+  </form>
+  <p id="note" class="muted" role="status" hidden></p>
+  <div id="conditions" class="chips" aria-label="Как понят запрос"></div>
+  <details id="panel">
+    <summary class="chip">Фильтры</summary>
+    <div class="chips" id="filters"></div>
+  </details>
+  <h3 id="count" aria-live="polite">Загрузка…</h3>
+  <div id="results" class="grid"></div>
+  <p><button id="more" class="button button--ghost" type="button" hidden>Показать ещё</button></p>
+</Base>
+
+<style>
+  .visually { position: absolute; left: -9999px; }
+  .search { margin-top: 24px; }
+  summary { width: max-content; margin-top: 12px; }
+</style>
+
+<script>
+  import { askGemini, aiEnabled } from "../scripts/gemini.ts";
+  import { categories, conditionKey, conditionLabel, distanceTo, parseQuery, prices, reasonFor, search, type Condition, type Place, type Point } from "../scripts/search.ts";
+  import { $, card, h, loadPlaces, locate, toast } from "../scripts/ui.ts";
+
+  const params = new URLSearchParams(location.search);
+  const input = $<HTMLInputElement>("#q");
+  const note = $("#note");
+  // На большом экране фильтры сразу открыты.
+  if (matchMedia("(min-width: 900px)").matches) $<HTMLDetailsElement>("#panel").open = true;
+  let places: Place[] = [];
+  let conditions: Condition[] = [];
+  let here: Point | undefined;
+  let shown = 24;
+  let request = 0;
+
+  const has = (c: Condition) => conditions.some((x) => conditionKey(x) === conditionKey(c));
+  function toggle(c: Condition) {
+    request++; // человек поменял фильтры: поздний ответ нейросети не нужен
+    note.hidden = true;
+    if (has(c)) conditions = conditions.filter((x) => conditionKey(x) !== conditionKey(c));
+    else conditions = [...conditions.filter((x) => c.type === "feature" || x.type !== c.type), c];
+    shown = 24;
+    render();
+  }
+  const chip = (label: string, pressed: boolean, onclick: () => void) =>
+    h("button", { class: "chip", type: "button", "aria-pressed": String(pressed), onclick }, label);
+
+  function render() {
+    const found = search(places, conditions, here);
+    $("#conditions").replaceChildren(...conditions.map((c) => chip(`${conditionLabel(c)} ✕`, true, () => toggle(c))));
+    const options: Condition[] = [
+      ...Object.keys(categories).map((value) => ({ type: "category", value }) as Condition),
+      ...Object.keys(prices).map((value) => ({ type: "price", value }) as Condition),
+      { type: "open" },
+    ];
+    $("#filters").replaceChildren(
+      chip("Рядом со мной", !!here, nearby),
+      ...options.map((c) => chip(c.type === "price" ? prices[c.value] : conditionLabel(c), has(c), () => toggle(c))),
+    );
+    $("#count").textContent = found.length ? `Найдено: ${found.length}` : "Ничего не нашлось. Уберите часть условий.";
+    $("#results").replaceChildren(...found.slice(0, shown).map((p) => card(p, { distance: distanceTo(p, here), reason: reasonFor(p, conditions) })));
+    $("#more").hidden = found.length <= shown;
+  }
+
+  async function nearby() {
+    try { here = await locate(); } catch (e) { toast((e as Error).message); }
+    render();
+  }
+
+  /** Сначала сразу обычный разбор, затем его уточняет нейросеть. */
+  async function run(text: string) {
+    const mine = ++request;
+    const local = parseQuery(text);
+    conditions = local.conditions;
+    shown = 24;
+    note.hidden = true;
+    render();
+    if (local.nearby) nearby();
+    if (!aiEnabled || !text.trim()) return;
+    note.hidden = false;
+    note.textContent = "Нейросеть разбирает запрос… Текст отправляется в Google Gemini.";
+    try {
+      const ai = await askGemini(text);
+      if (mine !== request) return;
+      const worse = !ai.conditions.length || (!search(places, ai.conditions).length && search(places, local.conditions).length);
+      if (worse) { note.hidden = true; return; }
+      conditions = ai.conditions;
+      note.textContent = "Запрос разобран нейросетью Gemini.";
+      render();
+      if (ai.nearby && !local.nearby) nearby();
+    } catch {
+      if (mine === request) note.textContent = "Нейросеть недоступна, работает обычный поиск.";
+    }
+  }
+
+  $("#form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    history.replaceState(null, "", `?q=${encodeURIComponent(input.value)}`);
+    run(input.value);
+  });
+  $("#more").addEventListener("click", () => { shown += 24; render(); });
+
+  input.value = params.get("q") ?? "";
+  loadPlaces()
+    .then((list) => {
+      places = list;
+      const category = params.get("category");
+      if (category && category in categories) { conditions = [{ type: "category", value: category as never }]; render(); }
+      else run(input.value);
+    })
+    .catch(() => { $("#count").textContent = "Не удалось загрузить места. Обновите страницу."; });
+</script>

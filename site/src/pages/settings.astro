@@ -1,0 +1,35 @@
+---
+import Base from "../layouts/Base.astro";
+---
+<Base title="Настройки" tab="settings">
+  <div class="form stack">
+    <h2>Настройки</h2>
+    <div class="panel">
+      <label class="switch"><input id="notify" type="checkbox" /> Уведомления о новых ивентах</label>
+      <p id="status" class="muted" role="status">На сайте они приходят, пока он открыт. Чтобы получать их при закрытом приложении, установите Android-приложение.</p>
+    </div>
+    <div class="panel">
+      <label class="switch"><input id="dark" type="checkbox" /> Тёмная тема</label>
+    </div>
+    <p><a href="https://github.com/stz-dev/khujand-digital">О проекте и Android-приложение</a></p>
+  </div>
+</Base>
+
+<script>
+  import { notificationsOn, setNotifications } from "../scripts/notify.ts";
+  import { $ } from "../scripts/ui.ts";
+
+  const notify = $<HTMLInputElement>("#notify");
+  const dark = $<HTMLInputElement>("#dark");
+  notify.checked = notificationsOn() && "Notification" in window && Notification.permission === "granted";
+  notify.addEventListener("change", async () => {
+    $("#status").textContent = await setNotifications(notify.checked);
+    notify.checked = notificationsOn();
+  });
+  dark.checked = document.documentElement.dataset.theme === "dark";
+  dark.addEventListener("change", () => {
+    const theme = dark.checked ? "dark" : "light";
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem("kd-theme", theme);
+  });
+</script>

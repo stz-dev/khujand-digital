@@ -1,0 +1,33 @@
+/* Стили из khujand-blocks-prompt.md */
+:root { --peach:#FFDDCC; --sand:#FFE9B3; --lavender:#E5DEFF; --mint:#D3F2E3; --sky:#D6ECFF; }
+
+.cats { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px; }
+.cat { grid-column:span 2; min-height:160px; display:flex; overflow:hidden; border-radius:32px;
+  container-type:inline-size; color:#14161F; text-decoration:none;
+  transition:border-radius .3s cubic-bezier(.2,.8,.2,1); }
+.cat--wide { grid-column:span 3; min-height:200px; }
+.cat__in { flex:1; display:grid; gap:16px;
+  grid-template-columns:minmax(0,1fr) clamp(96px,32cqw,200px); }
+.cat--wide .cat__in { grid-template-columns:minmax(0,1fr) clamp(120px,38cqw,240px); }
+.cat__text { display:flex; flex-direction:column; justify-content:flex-start; gap:28px; padding:22px 0 20px 20px; }
+.cat__icon { display:block; width:36px; height:36px; }
+.cat__title { font-size:clamp(18px,6.2cqw,24px); font-weight:500; line-height:1.2; }
+.cat__art { align-self:stretch; justify-self:end; width:100%; height:100%; min-height:0;
+  box-sizing:border-box; padding:12px 12px 12px 0; contain:size; overflow:hidden;
+  transform-origin:100% 100%; transition:transform .35s cubic-bezier(.34,1.4,.64,1); }
+
+.cat--eat      { background:var(--peach);    --t1:#FFC2A1; --t2:#F58A5C; --t3:#B84A24; }
+.cat--coffee   { background:var(--sand);     --t1:#F7D06A; --t2:#C98A2E; --t3:#7A4B18; }
+.cat--friends  { background:var(--lavender); --t1:#C6B8FF; --t2:#8E75FF; --t3:#5B3DF5; }
+.cat--shops    { background:var(--mint);     --t1:#A5DFC2; --t2:#55BD8C; --t3:#1F7A55; }
+.cat--services { background:var(--sky);      --t1:#A9D0FA; --t2:#5E9FEB; --t3:#2459B0; }
+
+.cat:hover, .cat:focus-visible { border-radius:24px; }
+.cat:hover .cat__art, .cat:focus-visible .cat__art { transform:scale(1.05); }
+.cat:focus-visible { outline:2px solid #5B3DF5; outline-offset:3px; }
+
+@media (max-width:900px) { .cat, .cat--wide { grid-column:span 6; min-height:136px; } }
+@media (prefers-reduced-motion:reduce) {
+  .cat, .cat__art { transition:none; }
+  .cat:hover .cat__art, .cat:focus-visible .cat__art { transform:none; }
+}

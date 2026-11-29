@@ -9,6 +9,7 @@ import '../l10n/strings.dart';
 import '../search.dart';
 import '../services/location.dart';
 import '../theme.dart';
+import 'clustering.dart';
 import 'common.dart';
 import 'shell.dart';
 
@@ -71,8 +72,8 @@ class _KhujandMapState extends State<KhujandMap> {
   GeoPoint? _me;
   bool _locating = false;
 
-  /// Издалека метки мелкие, чтобы город оставался читаемым.
-  late bool _far = widget.focus == null;
+  /// Целый уровень масштаба: от него зависит, какие метки объединены.
+  late int _level = widget.focus != null ? 16 : 13;
 
   @override
   void dispose() {
@@ -134,8 +135,8 @@ class _KhujandMapState extends State<KhujandMap> {
               : InteractiveFlag.none,
         ),
         onPositionChanged: (camera, _) {
-          final far = camera.zoom < 14.5;
-          if (far != _far) setState(() => _far = far);
+          final zoom = camera.zoom.floor();
+          if (zoom != _level) setState(() => _level = zoom);
         },
         onTap: (_, point) {
           if (widget.onPick != null) {
@@ -161,12 +162,13 @@ class _KhujandMapState extends State<KhujandMap> {
           ),
         MarkerLayer(
           markers: [
+            for (final group in clusterPlaces(widget.places, _level))
+              if (group.places.length > 1)
+                _cluster(group)
+              else if (group.places.single != selected)
+                _marker(group.places.single, false),
             // Выбранная метка рисуется последней, то есть сверху.
-            for (final p in [
-              ...widget.places.where((p) => p != selected),
-              ?selected,
-            ])
-              if (p.lat != null && p.lng != null) _marker(p, p == selected),
+            if (selected != null) _marker(selected, true),
             if (_me != null)
               Marker(
                 point: LatLng(_me!.lat, _me!.lng),
@@ -268,12 +270,51 @@ class _KhujandMapState extends State<KhujandMap> {
     ),
   );
 
+  /// Одна метка с числом вместо нескольких близких.
+  Marker _cluster(PlaceCluster group) {
+    final count = group.places.length;
+    final size = count < 10 ? 40.0 : (count < 50 ? 48.0 : 58.0);
+    final point = LatLng(group.lat, group.lng);
+    return Marker(
+      point: point,
+      width: size,
+      height: size,
+      child: Semantics(
+        button: widget.interactive,
+        label: S.cluster(count),
+        child: GestureDetector(
+          onTap: widget.interactive && widget.onPick == null
+              ? () => _controller.move(
+                  point,
+                  (_controller.camera.zoom + 2).clamp(10, 18),
+                )
+              : null,
+          child: Container(
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: Brand.violet,
+              shape: BoxShape.circle,
+              border: Border.all(color: Brand.lavender, width: 4),
+              boxShadow: const [
+                BoxShadow(color: Color(0x55000000), offset: Offset(0, 2)),
+              ],
+            ),
+            child: Text(
+              '$count',
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Marker _marker(Place p, bool selected) {
     final (fill, icon) = _pinColors(p.category);
-    final small = _far && !selected;
-    final size = selected ? 44.0 : (small ? 14.0 : 30.0);
-    // Область нажатия больше самой точки.
-    final area = selected ? 44.0 : 30.0;
+    final size = selected ? 44.0 : 30.0;
     final dot = Container(
       width: size,
       height: size,
@@ -285,15 +326,13 @@ class _KhujandMapState extends State<KhujandMap> {
           BoxShadow(color: Color(0x55000000), offset: Offset(0, 2)),
         ],
       ),
-      child: small
-          ? null
-          : Icon(categoryIcon(p.category), size: size * 0.55, color: icon),
+      child: Icon(categoryIcon(p.category), size: size * 0.55, color: icon),
     );
     final pin = Center(child: dot);
     return Marker(
       point: LatLng(p.lat!, p.lng!),
-      width: area,
-      height: area,
+      width: size,
+      height: size,
       child: widget.interactive && widget.onPick == null
           ? Semantics(
               button: true,

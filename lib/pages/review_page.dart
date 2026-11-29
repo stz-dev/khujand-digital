@@ -1,0 +1,176 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../data/models.dart';
+import '../l10n/strings.dart';
+import '../services/location.dart';
+import '../services/submissions.dart';
+import '../theme.dart';
+import '../widgets/common.dart';
+import '../widgets/shell.dart';
+
+/// Жители проверяют новые места и ивенты. Своё одобрить нельзя.
+class ReviewPage extends StatefulWidget {
+  const ReviewPage({super.key});
+
+  @override
+  State<ReviewPage> createState() => _ReviewPageState();
+}
+
+class _ReviewPageState extends State<ReviewPage> {
+  final _service = SubmissionService.instance;
+  late Future<ReviewQueue> _future = _service.reviewQueue();
+  bool _busy = false;
+
+  void _reload() => setState(() {
+    _future = _service.reviewQueue();
+  });
+
+  Future<void> _vote(ReviewItem item, bool approve) async {
+    setState(() => _busy = true);
+    try {
+      final status = await _service.vote(item, approve);
+      if (!mounted) return;
+      showMessage(context, switch (status) {
+        'published' => S.votePublished,
+        'rejected' => S.voteRejected,
+        _ => S.voteAccepted,
+      });
+      _reload();
+    } catch (e) {
+      if (mounted) showMessage(context, errorMessage(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _card(BuildContext context, ReviewItem item, int needed) {
+    final d = item.data;
+    final details = <String>[
+      if (item.isPlace) ...[
+        Category.values.asNameMap()[d['category']]?.label ?? '',
+        d['address'] as String? ?? '',
+      ] else ...[
+        CityEvent.fromJson(d).when,
+        d['place_name'] as String,
+      ],
+    ].where((s) => s.isNotEmpty).join(' · ');
+    final lat = (d['lat'] as num?)?.toDouble();
+    final lng = (d['lng'] as num?)?.toDouble();
+
+    return Raised(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              item.isPlace ? S.kindPlace : S.kindEvent,
+              style: context.caption,
+            ),
+            const SizedBox(height: 4),
+            Text(item.title, style: context.h3),
+            Text(details, style: context.caption),
+            for (final key in ['description', 'phone', 'instagram'])
+              if (d[key] != null) ...[
+                const SizedBox(height: 4),
+                Text('${d[key]}', style: context.texts.bodyMedium),
+              ],
+            if (lat != null && lng != null)
+              TextButton.icon(
+                onPressed: () => openLink(context, routeUri(lat, lng)),
+                icon: const Icon(Icons.place_outlined),
+                label: const Text(S.seePoint),
+              ),
+            const SizedBox(height: 8),
+            LinearProgressIndicator(
+              value: (item.approvals / needed).clamp(0, 1),
+              minHeight: 8,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              S.votes(item.approvals, needed, item.rejections),
+              style: context.caption,
+            ),
+            const SizedBox(height: 12),
+            if (item.mine)
+              Text(S.yourItem, style: context.texts.titleMedium)
+            else if (item.myVote != null)
+              Text(
+                item.myVote! ? S.youApproved : S.youRejected,
+                style: context.texts.titleMedium,
+              )
+            else
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  FilledButton(
+                    onPressed: _busy ? null : () => _vote(item, true),
+                    child: const Text(S.approve),
+                  ),
+                  OutlinedButton(
+                    onPressed: _busy ? null : () => _vote(item, false),
+                    child: const Text(S.reject),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PageShell(
+      tab: NavTab.review,
+      children: [
+        Contained(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(S.reviewTitle, style: context.h2),
+                ),
+                const SizedBox(height: 8),
+                Text(S.reviewRule, style: context.body),
+                const SizedBox(height: 12),
+                OutlinedButton(
+                  onPressed: _reload,
+                  child: const Text(S.refresh),
+                ),
+                const SizedBox(height: 20),
+                FutureBuilder(
+                  future: _future,
+                  builder: (context, snapshot) {
+                    if (snapshot.hasError) {
+                      return Text(
+                        errorMessage(snapshot.error!),
+                        style: context.body,
+                      );
+                    }
+                    final queue = snapshot.data;
+                    if (queue == null) return const Skeletons();
+                    if (queue.items.isEmpty) {
+                      return Text(S.nothingToReview, style: context.body);
+                    }
+                    return CardGrid(
+                      children: [
+                        for (final item in queue.items)
+                          _card(context, item, queue.needed),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

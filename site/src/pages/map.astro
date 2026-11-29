@@ -1,0 +1,42 @@
+---
+import Base from "../layouts/Base.astro";
+---
+<Base title="Карта" tab="map" wide>
+  <div class="container map-bar">
+    <strong id="count" aria-live="polite">Загрузка…</strong>
+    <div id="filters" class="chips"></div>
+  </div>
+  <div id="map" class="map map--full" aria-label="Карта Худжанда"></div>
+</Base>
+
+<style>
+  :global(.main) { padding-bottom: 0 !important; }
+</style>
+
+<script>
+  import { addLocateButton, createCluster, createMap, placeMarker } from "../scripts/map.ts";
+  import { categories, matches, type Category } from "../scripts/search.ts";
+  import { $, h, loadPlaces } from "../scripts/ui.ts";
+
+  const map = createMap($("#map"));
+  addLocateButton(map);
+  const cluster = createCluster();
+  map.addLayer(cluster);
+
+  loadPlaces()
+    .then((places) => {
+      const markers = places.filter((p) => p.lat !== undefined).map((p) => [p, placeMarker(p)] as const);
+      let selected: Category | undefined;
+      const render = () => {
+        const visible = markers.filter(([p]) => !selected || matches(p, { type: "category", value: selected }));
+        cluster.clearLayers();
+        cluster.addLayers(visible.map(([, m]) => m));
+        $("#count").textContent = `Мест: ${visible.length}`;
+        $("#filters").replaceChildren(...Object.entries(categories).map(([id, label]) =>
+          h("button", { class: "chip", type: "button", "aria-pressed": String(selected === id),
+            onclick: () => { selected = selected === id ? undefined : (id as Category); render(); } }, label)));
+      };
+      render();
+    })
+    .catch(() => { $("#count").textContent = "Не удалось загрузить места."; });
+</script>

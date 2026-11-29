@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:khujand_digital/services/gemini.dart';
+import 'package:khujand_digital/services/submissions.dart';
 import 'package:khujand_digital/data/models.dart';
 import 'package:khujand_digital/data/repository.dart';
 import 'package:khujand_digital/l10n/strings.dart';
@@ -49,7 +50,10 @@ void main() {
     '/place/demo-5',
     '/place/none',
     '/add',
-    '/requests',
+    '/events',
+    '/events/add',
+    '/review',
+    '/settings',
   ];
 
   for (final width in [360.0, 768.0, 1280.0]) {
@@ -207,7 +211,7 @@ void main() {
     }
   });
 
-  testWidgets('заявка: проверка полей, дубликат и честная демо-отправка', (
+  testWidgets('заявка: проверка полей, дубликат и сервер не подключён', (
     t,
   ) async {
     _size(t, 800, 2000);
@@ -231,9 +235,55 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text(S.sendRequest));
     await t.pumpAndSettle();
-    expect(find.text(S.demoSentTitle), findsOneWidget);
-    await t.tap(find.text(S.myRequests));
+    expect(find.text(S.serverOff), findsOneWidget);
+    expect(find.text(S.sentTitle), findsNothing);
+  });
+
+  testWidgets('проверка: своё не одобрить, чужое можно', (t) async {
+    _size(t, 1280, 900);
+    var votes = 0;
+    Map<String, Object?> item(String id, bool mine) => {
+      'kind': 'place',
+      'id': id,
+      'title': 'Заявка $id',
+      'data': {'category': 'food', 'address': 'у парка'},
+      'mine': mine,
+      'my_vote': null,
+      'approvals': 1,
+      'rejections': 0,
+    };
+    SubmissionService.instance = SubmissionService(
+      url: 'https://example.test',
+      key: 'public',
+      client: MockClient((request) async {
+        final Object body = switch (request.url.path) {
+          '/auth/v1/signup' => {
+            'access_token': 'a',
+            'refresh_token': 'r',
+            'expires_in': 3600,
+          },
+          '/rest/v1/rpc/review_queue' => {
+            'approvals_needed': 3,
+            'items': [item('mine', true), item('other', false)],
+          },
+          _ => {'status': 'pending', 'approvals': ++votes, 'rejections': 0},
+        };
+        return http.Response.bytes(utf8.encode(jsonEncode(body)), 200);
+      }),
+    );
+    addTearDown(() => SubmissionService.instance = SubmissionService());
+    await t.pumpWidget(
+      const KhujandApp(repository: DemoRepository(), initialRoute: '/review'),
+    );
     await t.pumpAndSettle();
-    expect(find.text('Демо-кафе 1'), findsOneWidget);
+    expect(find.text(S.yourItem), findsOneWidget);
+    expect(find.text(S.approve), findsOneWidget);
+    await t.tap(find.text(S.approve));
+    await t.pumpAndSettle();
+    for (var n = 0; n < 5; n++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(votes, 1);
+    expect(find.text(S.voteAccepted), findsOneWidget);
   });
 }

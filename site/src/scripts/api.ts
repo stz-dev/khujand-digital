@@ -1,0 +1,123 @@
+// Supabase по REST без тяжёлой библиотеки. Права проверяет сервер (supabase/schema.sql).
+import type { Category, Place } from "./search.ts";
+
+const url: string = import.meta.env.PUBLIC_SUPABASE_URL ?? "";
+const key: string = import.meta.env.PUBLIC_SUPABASE_ANON_KEY ?? "";
+export const connected = !!url && !!key;
+
+interface Session { access_token: string; refresh_token: string; expires_at: number }
+const sessionKey = "kd-session";
+
+export class ApiError extends Error {
+  readonly code: string;
+  constructor(code: string) {
+    super(code);
+    this.code = code;
+  }
+}
+
+const messages: Record<string, string> = {
+  own_item: "Свою заявку одобрить нельзя: это делают другие люди.",
+  already_voted: "Вы уже голосовали.",
+  closed: "Проверка этой заявки уже закончена.",
+  too_many: "Слишком много заявок. Попробуйте позже.",
+  bad_time: "Проверьте дату: событие должно быть в будущем и не позже чем через год.",
+  sign_in: "Не удалось войти. Обновите страницу.",
+};
+export const errorText = (e: unknown) =>
+  (e instanceof ApiError && messages[e.code]) || "Не получилось. Проверьте интернет и попробуйте ещё раз.";
+
+async function call(path: string, init: RequestInit = {}, token?: string): Promise<any> {
+  const headers: Record<string, string> = { apikey: key, "Content-Type": "application/json", ...(init.headers as object) };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  else if (key.startsWith("eyJ")) headers.Authorization = `Bearer ${key}`;
+  const response = await fetch(url + path, { ...init, headers, signal: AbortSignal.timeout(12000) });
+  const text = await response.text();
+  const body = text ? JSON.parse(text) : null;
+  if (!response.ok) throw new ApiError(body?.message ?? String(response.status));
+  return body;
+}
+
+function readSession(): Session | null {
+  try { return JSON.parse(localStorage.getItem(sessionKey) ?? "null"); } catch { return null; }
+}
+
+let pending: Promise<string> | null = null;
+
+/** Анонимный вход: без почты и пароля, чтобы у каждого был один голос. */
+async function signIn(): Promise<string> {
+  let session = readSession();
+  if (session && session.expires_at - 60 > Date.now() / 1000) return session.access_token;
+  let data: any = null;
+  if (session) {
+    data = await call("/auth/v1/token?grant_type=refresh_token", {
+      method: "POST", body: JSON.stringify({ refresh_token: session.refresh_token }),
+    }).catch(() => null);
+  }
+  data ??= await call("/auth/v1/signup", { method: "POST", body: "{}" });
+  session = {
+    access_token: data.access_token,
+    refresh_token: data.refresh_token,
+    expires_at: data.expires_at ?? Date.now() / 1000 + data.expires_in,
+  };
+  localStorage.setItem(sessionKey, JSON.stringify(session));
+  return session.access_token;
+}
+const token = () => (pending ??= signIn().finally(() => (pending = null)));
+
+export async function publishedPlaces(): Promise<Place[]> {
+  if (!connected) return [];
+  const rows = await call("/rest/v1/places?select=*&status=eq.published&limit=500");
+  return rows.map((r: any): Place => ({
+    id: `user-${r.id}`, name: r.name, category: r.category, typeLabel: "Добавлено жителем",
+    address: r.address ?? undefined, description: r.description ?? undefined,
+    lat: r.lat ?? undefined, lng: r.lng ?? undefined, phone: r.phone ?? undefined,
+    instagram: r.instagram ?? undefined, source: "user",
+  }));
+}
+
+export interface EventItem {
+  id: string; title: string; starts_at: string; place_name: string;
+  description?: string | null; lat?: number | null; lng?: number | null;
+  published_at?: string | null; status: string;
+}
+
+export async function publishedEvents(): Promise<EventItem[]> {
+  if (!connected) return [];
+  const since = new Date(Date.now() - 24 * 3600_000).toISOString();
+  return call(`/rest/v1/events?select=*&status=eq.published&starts_at=gte.${since}&order=starts_at&limit=200`);
+}
+
+export async function newEventsSince(iso: string): Promise<EventItem[]> {
+  if (!connected) return [];
+  return call(`/rest/v1/events?select=*&status=eq.published&published_at=gt.${encodeURIComponent(iso)}&order=published_at&limit=20`);
+}
+
+export interface NewPlace {
+  name: string; category: Category; address?: string; lat?: number; lng?: number;
+  phone?: string; instagram?: string; description?: string;
+}
+export interface NewEvent {
+  title: string; starts_at: string; place_name: string; description?: string; lat?: number; lng?: number;
+}
+
+export async function submit(table: "places", row: NewPlace): Promise<void>;
+export async function submit(table: "events", row: NewEvent): Promise<void>;
+export async function submit(table: string, row: object) {
+  await call(`/rest/v1/${table}`, { method: "POST", body: JSON.stringify(row), headers: { Prefer: "return=minimal" } }, await token());
+}
+
+export interface ReviewItem {
+  kind: "place" | "event"; id: string; title: string; data: any;
+  mine: boolean; my_vote: boolean | null; approvals: number; rejections: number;
+}
+
+export async function reviewQueue(): Promise<{ approvals_needed: number; items: ReviewItem[] }> {
+  return call("/rest/v1/rpc/review_queue", { method: "POST", body: "{}" }, await token());
+}
+
+export async function vote(item: ReviewItem, approve: boolean): Promise<{ status: string; approvals: number }> {
+  return call("/rest/v1/rpc/cast_vote", {
+    method: "POST", body: JSON.stringify({ p_kind: item.kind, p_item: item.id, p_approve: approve }),
+  }, await token());
+}

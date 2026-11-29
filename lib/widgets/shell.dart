@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/strings.dart';
-import '../main.dart';
 import '../theme.dart';
 
 /// Центрирует содержимое и задаёт поля.
@@ -73,7 +72,23 @@ void openAddPlace(BuildContext context) =>
 void goHome(BuildContext context) =>
     Navigator.of(context).popUntil((r) => r.isFirst);
 
-enum NavTab { home, search, map }
+enum NavTab {
+  home(S.home, Icons.home_outlined, '/'),
+  search(S.search, Icons.search, '/search'),
+  map(S.map, Icons.map_outlined, '/search?view=map'),
+  events(S.events, Icons.event_outlined, '/events'),
+  review(S.review, Icons.verified_outlined, '/review');
+
+  const NavTab(this.label, this.icon, this.route);
+  final String label;
+  final IconData icon;
+  final String route;
+}
+
+void openTab(BuildContext context, NavTab tab) {
+  goHome(context);
+  if (tab != NavTab.home) Navigator.of(context).pushNamed(tab.route);
+}
 
 /// Общий каркас: шапка, прокрутка и нижняя панель на телефоне.
 class PageShell extends StatelessWidget {
@@ -94,17 +109,9 @@ class PageShell extends StatelessWidget {
   /// Позволяет странице самой переключить вкладку. Вернуть true, если сделано.
   final bool Function(NavTab)? onTab;
 
-  void _select(BuildContext context, int index) {
-    if (index == 3) {
-      openAddPlace(context);
-      return;
-    }
-    final next = NavTab.values[index];
+  void _select(BuildContext context, NavTab next) {
     if (next == tab || (onTab?.call(next) ?? false)) return;
-    if (next == NavTab.home) return goHome(context);
-    goHome(context);
-    Navigator.of(context)
-        .pushNamed(next == NavTab.map ? '/search?view=map' : '/search');
+    openTab(context, next);
   }
 
   @override
@@ -114,7 +121,7 @@ class PageShell extends StatelessWidget {
         bottom: false,
         child: Column(
           children: [
-            const AppHeader(),
+            AppHeader(tab: tab, onSelect: (t) => _select(context, t)),
             Expanded(
               child:
                   body ??
@@ -126,44 +133,57 @@ class PageShell extends StatelessWidget {
           ],
         ),
       ),
-      bottomNavigationBar: context.isPhone
-          ? NavigationBar(
+      bottomNavigationBar: context.isDesktop
+          ? null
+          : NavigationBar(
               backgroundColor: context.colors.surface,
               selectedIndex: tab?.index ?? 0,
               indicatorColor: tab == null ? Colors.transparent : Brand.lavender,
-              onDestinationSelected: (i) => _select(context, i),
+              onDestinationSelected: (i) => _select(context, NavTab.values[i]),
               destinations: [
-                _destination(context, Icons.home_outlined, S.home, 0),
-                _destination(context, Icons.search, S.search, 1),
-                _destination(context, Icons.map_outlined, S.map, 2),
-                _destination(context, Icons.add_circle_outline, S.add, 3),
+                for (final item in NavTab.values)
+                  NavigationDestination(
+                    icon: Icon(item.icon),
+                    // На лавандовой подложке значок тёмный в обеих темах.
+                    selectedIcon: Icon(
+                      item.icon,
+                      color: tab == item ? Brand.ink : null,
+                    ),
+                    label: item.label,
+                  ),
               ],
-            )
-          : null,
+            ),
     );
   }
-
-  NavigationDestination _destination(
-    BuildContext context,
-    IconData icon,
-    String label,
-    int index,
-  ) => NavigationDestination(
-    icon: Icon(icon),
-    // На лавандовой подложке значок тёмный в обеих темах.
-    selectedIcon: Icon(icon, color: tab?.index == index ? Brand.ink : null),
-    label: label,
-  );
 }
 
 class AppHeader extends StatelessWidget {
-  const AppHeader({super.key});
+  const AppHeader({super.key, this.tab, required this.onSelect});
+  final NavTab? tab;
+  final ValueChanged<NavTab> onSelect;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final phone = context.isPhone;
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final desktop = context.isDesktop;
+    final logo = InkWell(
+      borderRadius: BorderRadius.circular(Radii.s),
+      onTap: () => goHome(context),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            S.appName,
+            style: context.texts.titleMedium!.copyWith(
+              fontWeight: FontWeight.w800,
+              fontSize: phone ? 18 : 22,
+            ),
+          ),
+        ),
+      ),
+    );
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -174,70 +194,58 @@ class AppHeader extends StatelessWidget {
           height: 64,
           child: Row(
             children: [
-              Expanded(
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(Radii.s),
-                    onTap: () => goHome(context),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          S.appName,
-                          style: context.texts.titleMedium!.copyWith(
-                            fontWeight: FontWeight.w800,
-                            fontSize: phone ? 18 : 22,
+              if (desktop) ...[
+                logo,
+                const SizedBox(width: 24),
+                Expanded(
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final item in NavTab.values)
+                          Padding(
+                            padding: const EdgeInsets.only(right: 4),
+                            child: TextButton(
+                              style: TextButton.styleFrom(
+                                backgroundColor: tab == item ? c.text : null,
+                                foregroundColor: tab == item ? c.bg : c.text,
+                              ),
+                              onPressed: () => onSelect(item),
+                              child: Text(
+                                item == NavTab.review
+                                    ? S.reviewTitle
+                                    : item.label,
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
+                      ],
                     ),
                   ),
                 ),
-              ),
-              const _LanguageMenu(),
-              IconButton(
-                tooltip: S.themeToggle,
-                onPressed: () => KhujandApp.of(context).toggleTheme(context),
-                icon: Icon(
-                  dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+              ] else
+                Expanded(
+                  child: Align(alignment: Alignment.centerLeft, child: logo),
                 ),
+              IconButton(
+                tooltip: S.settings,
+                onPressed: () => Navigator.of(context).pushNamed('/settings'),
+                icon: const Icon(Icons.settings_outlined),
               ),
-              if (!phone) ...[
-                const SizedBox(width: 12),
+              if (phone)
+                IconButton.filled(
+                  tooltip: S.addPlace,
+                  onPressed: () => openAddPlace(context),
+                  icon: const Icon(Icons.add),
+                )
+              else
                 FilledButton.icon(
                   onPressed: () => openAddPlace(context),
                   icon: const Icon(Icons.add),
                   label: const Text(S.addPlace),
                 ),
-              ],
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _LanguageMenu extends StatelessWidget {
-  const _LanguageMenu();
-
-  @override
-  Widget build(BuildContext context) {
-    return PopupMenuButton<String>(
-      tooltip: S.language,
-      onSelected: (code) {
-        if (code == 'TJ') showMessage(context, S.tjNotReady);
-      },
-      itemBuilder: (_) => const [
-        PopupMenuItem(value: 'RU', child: Text('RU · Русский')),
-        PopupMenuItem(value: 'TJ', child: Text('TJ · Тоҷикӣ')),
-      ],
-      child: SizedBox(
-        width: 48,
-        height: 44,
-        child: Center(child: Text('RU', style: context.texts.labelLarge)),
       ),
     );
   }

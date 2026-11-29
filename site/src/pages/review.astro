@@ -1,0 +1,60 @@
+---
+import Base from "../layouts/Base.astro";
+---
+<Base title="На проверке" tab="review">
+  <h2>На проверке</h2>
+  <p id="rule">Проверьте новые места и ивенты. Свои заявки одобрить нельзя.</p>
+  <div id="items" class="grid"><p>Загрузка…</p></div>
+</Base>
+
+<script>
+  import { connected, errorText, reviewQueue, vote, type ReviewItem } from "../scripts/api.ts";
+  import { categories, type Category } from "../scripts/search.ts";
+  import { $, formatDateTime, h, routeUrl, toast } from "../scripts/ui.ts";
+
+  const box = $("#items");
+  const say = (text: string) => box.replaceChildren(h("p", {}, text));
+
+  function itemCard(item: ReviewItem, needed: number) {
+    const d = item.data;
+    const act = async (approve: boolean, button: HTMLButtonElement) => {
+      button.disabled = true;
+      try {
+        const result = await vote(item, approve);
+        toast(result.status === "published" ? "Опубликовано. Спасибо!" : result.status === "rejected" ? "Заявка отклонена." : "Голос принят.");
+        await load();
+      } catch (e) {
+        toast(errorText(e));
+        button.disabled = false;
+      }
+    };
+    const button = (label: string, approve: boolean, cls: string) =>
+      h("button", { class: `button button--small ${cls}`, type: "button", onclick: (e: Event) => act(approve, e.currentTarget as HTMLButtonElement) }, label);
+    return h("article", { class: "panel stack" },
+      h("span", { class: "demo" }, item.kind === "place" ? "Место" : "Ивент"),
+      h("h3", {}, item.title),
+      h("span", { class: "muted" }, item.kind === "place"
+        ? [categories[d.category as Category], d.address].filter(Boolean).join(" · ")
+        : `${formatDateTime(d.starts_at)} · ${d.place_name}`),
+      d.description && h("span", {}, d.description),
+      d.phone && h("span", { class: "muted" }, `Телефон: ${d.phone}`),
+      d.instagram && h("span", { class: "muted" }, `Instagram: ${d.instagram}`),
+      d.lat != null && h("a", { target: "_blank", rel: "noopener", href: routeUrl({ lat: d.lat, lng: d.lng }) }, "Посмотреть точку на карте"),
+      h("progress", { max: needed, value: item.approvals, "aria-label": "Одобрения" }),
+      h("span", { class: "muted" }, `Одобрили ${item.approvals} из ${needed} · против: ${item.rejections}`),
+      item.mine ? h("strong", {}, "Это ваша заявка: ждём других людей")
+        : item.my_vote !== null ? h("strong", {}, item.my_vote ? "Вы одобрили" : "Вы проголосовали против")
+        : h("div", { class: "row" }, button("Всё верно", true, ""), button("Неверно", false, "button--ghost")),
+    );
+  }
+
+  async function load() {
+    const { approvals_needed: needed, items } = await reviewQueue();
+    $("#rule").textContent = `Заявка публикуется, когда её одобрят ${needed} человека, кроме автора. Свои заявки одобрить нельзя.`;
+    if (!items.length) return say("Сейчас проверять нечего.");
+    box.replaceChildren(...items.map((i) => itemCard(i, needed)));
+  }
+
+  if (!connected) say("Сервер проверки ещё не подключён.");
+  else load().catch((e) => say(errorText(e)));
+</script>

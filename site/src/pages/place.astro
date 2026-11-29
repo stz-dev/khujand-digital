@@ -1,0 +1,56 @@
+---
+import Base from "../layouts/Base.astro";
+---
+<Base title="Место">
+  <div id="place" class="stack form"><p>Загрузка…</p></div>
+</Base>
+
+<script>
+  import { $, badge, formatDate, h, link, loadPlaces, priceText, rating, routeUrl } from "../scripts/ui.ts";
+
+  const id = new URLSearchParams(location.search).get("id");
+  const box = $("#place");
+
+  loadPlaces().then(async (places) => {
+    const p = places.find((x) => x.id === id);
+    if (!p) return box.replaceChildren(h("h2", {}, "Такого места нет"), h("a", { class: "button", href: link("") }, "На главную"));
+    document.title = `${p.name} · Khujand Digital`;
+    const located = p.lat !== undefined && p.lng !== undefined;
+    const minutes = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+    const instagram = p.instagram?.replace(/^@/, "");
+    const mapBox = h("div", { class: "map map--pick" });
+    const rows = [
+      h("a", { href: link("search/") }, "← К поиску"),
+      p.isDemo && h("span", { class: "demo" }, "Демо-пример"),
+      h("h2", {}, p.name),
+      h("span", { class: "muted" }, `${p.typeLabel} · ${priceText(p)}`),
+      h("span", { class: "muted" }, rating(p)),
+      h("div", {}, badge(p)),
+      h("span", { class: "muted" }, p.checkedAt ? `Информация подтверждена: ${formatDate(p.checkedAt)}` : "Дата подтверждения неизвестна"),
+      h("div", { class: "row" },
+        p.phone && h("a", { class: "button", href: `tel:${p.phone.replace(/[^+\d]/g, "")}` }, "Позвонить"),
+        located && h("a", { class: "button", target: "_blank", rel: "noopener", href: routeUrl({ lat: p.lat!, lng: p.lng! }) }, "Маршрут"),
+        instagram && /^[A-Za-z0-9._]{1,30}$/.test(instagram) && h("a", { class: "button button--ghost", target: "_blank", rel: "noopener", href: `https://www.instagram.com/${instagram}/` }, "Instagram"),
+        h("button", { class: "button button--ghost", type: "button", onclick: async (e: Event) => {
+          await navigator.clipboard.writeText(location.href);
+          (e.target as HTMLElement).textContent = "Ссылка скопирована";
+        } }, "Поделиться"),
+      ),
+      p.description && h("p", {}, p.description),
+      p.address && h("p", {}, p.address),
+      located && mapBox,
+      h("h3", {}, "Часы работы"),
+      h("span", {}, p.hours ? `Ежедневно ${minutes(p.hours[0])}–${minutes(p.hours[1])}` : p.openingHours ? `${p.openingHours} (по данным OpenStreetMap, не подтверждены)` : "Часы не подтверждены"),
+      p.menu && h("h3", {}, "Цены"),
+      ...(p.menu ?? []).map(([name, price]) => h("div", { class: "list-row" }, h("span", {}, name), h("span", {}, `${price} сомони`))),
+      p.reviews && h("h3", {}, "Отзывы"),
+      ...(p.reviews ?? []).map(([stars, text, date]) => h("div", { class: "panel" }, h("span", { class: "muted" }, `Пример · ${stars} из 5 · ${formatDate(date)}`), h("p", {}, text))),
+    ];
+    box.replaceChildren(...(rows.filter(Boolean) as Node[]));
+    if (located) {
+      const { createMap, placeMarker } = await import("../scripts/map.ts");
+      const map = createMap(mapBox, { center: { lat: p.lat!, lng: p.lng! }, zoom: 16, interactive: false });
+      placeMarker(p).addTo(map);
+    }
+  }).catch(() => box.replaceChildren(h("p", {}, "Не удалось загрузить место. Обновите страницу.")));
+</script>

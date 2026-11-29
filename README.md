@@ -6,44 +6,49 @@
 
 **Статус:** прототип. Места из OpenStreetMap настоящие, но редакцией не проверены; записи с пометкой «Демо-пример» вымышлены.
 
+## Две части
+
+| Часть | Папка | Технологии |
+|---|---|---|
+| Сайт | `site/` | Astro, TypeScript, Leaflet |
+| Android-приложение | `lib/`, `android/` | Flutter 3.50.1 |
+
+Общие данные: `assets/data/places_osm.json`, `config/public.json`, `supabase/schema.sql`.
+
 ## Что есть
 
-- Главная с блоками категорий и картой Худжанда
-- Поиск с фильтрами; разбор запроса нейросетью Gemini при локальной сборке с ключом
-- Карта, «Где я», маршрут в приложении карт
-- Добавление места в три шага и «Мои заявки»
-- Светлая и тёмная темы; Flutter: веб и Android
+- Поиск, карта с объединением меток, карточки мест
+- Ивенты и добавление ивентов
+- Добавление мест
+- «На проверке»: жители одобряют чужие заявки (по умолчанию нужно 3 голоса, автор не голосует)
+- Уведомления о новых ивентах: Android (в фоне не чаще раза в 15 минут), сайт — пока открыт
 
-Подробнее о планах — в [PLAN.md](PLAN.md).
+## Запуск сайта
 
-## Запуск
+```
+cd site
+npm install
+npm run dev
+```
 
-Нужен Flutter 3.50.1.
+## Запуск приложения
 
 ```
 flutter pub get
-flutter run -d chrome
-flutter test
+flutter run --dart-define-from-file=config/public.json
 ```
 
 ## Нейросеть (только на своём компьютере)
 
-1. Скопируйте `secrets.example.json` в `secrets.json` (он не попадает в git).
-2. Впишите ключ из [Google AI Studio](https://aistudio.google.com/apikey) в `GEMINI_API_KEY`.
-3. Запустите `.\run_local.ps1`.
+Скопируйте `secrets.example.json` в `secrets.json` и впишите `GEMINI_API_KEY`. Сайт подхватит его при `npm run dev`, приложение — через `.\run_local.ps1`. Не отправляйте такую сборку другим: ключ из неё можно достать. Без ключа работает поиск по словарю.
 
-Ключ вшивается в локальную сборку: не отправляйте её и такой APK другим людям.
-Без ключа, в том числе на публичном сайте, работает поиск по словарю.
+## Сервер (Supabase)
 
-## Заявки (Supabase)
+1. Создайте проект, выполните [supabase/schema.sql](supabase/schema.sql) в SQL Editor.
+2. Включите Authentication → Sign In / Providers → Anonymous sign-ins.
+3. Впишите Project URL и публичный (publishable / anon) ключ в `config/public.json`. **Ключ secret / service_role не использовать нигде.**
 
-1. Создайте проект на [supabase.com](https://supabase.com).
-2. SQL Editor → вставьте [supabase/schema.sql](supabase/schema.sql) → Run.
-3. Возьмите Project URL и публичный ключ (anon / publishable). **Ключ `service_role` / secret не использовать нигде.**
-4. GitHub → Settings → Secrets and variables → Actions → Variables: `SUPABASE_URL`, `SUPABASE_ANON_KEY`. Те же значения впишите в `secrets.json`.
-5. Запустите сборку заново (Actions → build → Run workflow).
-
-Модерация: Table Editor → `submissions` → изменить `status`.
+Число голосов меняется в таблице `app_settings`. Анонимный вход можно обойти новым браузером: для настоящего запуска понадобится вход по телефону или почте и ручной контроль.
 
 ## Обновить заведения
 
@@ -57,7 +62,7 @@ python tools/fetch_osm.py
 
 | Что | Файл |
 |---|---|
-| Демо-примеры и подборки | `lib/data/demo_places.dart` |
+| Демо-примеры приложения | `lib/data/demo_places.dart` |
 | Настоящие места | `assets/data/places_osm.json` |
 | Слова поиска | `lib/data/synonyms.dart` |
 | Тексты | `lib/l10n/strings.dart` |

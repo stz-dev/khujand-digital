@@ -1,0 +1,108 @@
+---
+import Base from "../layouts/Base.astro";
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+---
+<Base title="Добавить место">
+  <form id="form" class="form" novalidate>
+    <h2>Добавить место</h2>
+    <p class="muted">Место появится, когда его одобрят другие жители. Для ивентов есть <a href={`${base}events/add/`}>отдельная форма</a>.</p>
+    <label for="name">Название</label>
+    <input class="field" id="name" maxlength="80" required />
+    <label for="category">Категория</label>
+    <select class="field" id="category">
+      <option value="">Выберите</option>
+      <option value="food">Поесть</option>
+      <option value="coffee">Выпить кофе</option>
+      <option value="friends">Пойти с друзьями</option>
+      <option value="shop">Магазины</option>
+      <option value="service">Услуги</option>
+    </select>
+    <label>Точка на карте: нажмите, чтобы поставить</label>
+    <div id="map" class="map map--pick"></div>
+    <label for="address">Или адрес и ориентир</label>
+    <input class="field" id="address" maxlength="200" placeholder="рядом с …" />
+    <label for="phone">Телефон (по желанию)</label>
+    <input class="field" id="phone" type="tel" maxlength="30" />
+    <label for="instagram">Instagram (по желанию, только имя)</label>
+    <input class="field" id="instagram" maxlength="31" />
+    <label for="about">Описание (по желанию)</label>
+    <textarea class="field" id="about" rows="3" maxlength="500"></textarea>
+    <div id="duplicate" class="panel" hidden></div>
+    <p id="error" class="error" role="alert"></p>
+    <button class="button" id="send">Отправить на проверку</button>
+  </form>
+  <div id="done" class="stack form" hidden>
+    <h2>Заявка отправлена</h2>
+    <p>Когда другие жители одобрят место, оно появится на карте.</p>
+    <a class="button" href={`${base}review/`}>Открыть «На проверке»</a>
+  </div>
+</Base>
+
+<script>
+  import { connected, errorText, submit } from "../scripts/api.ts";
+  import { pickPoint } from "../scripts/map.ts";
+  import { distanceTo, normalize, type Category, type Point } from "../scripts/search.ts";
+  import { $, h, link, loadPlaces } from "../scripts/ui.ts";
+
+  const value = (id: string) => $<HTMLInputElement>(`#${id}`).value.trim();
+  const error = $("#error");
+  const send = $<HTMLButtonElement>("#send");
+  const draftKey = "kd-draft";
+  const fields = ["name", "category", "address", "phone", "instagram", "about"];
+  let point: Point | undefined;
+  let allowedDuplicate = "";
+  pickPoint($("#map"), (p) => (point = p));
+
+  // Черновик сохраняется на устройстве.
+  try {
+    const draft = JSON.parse(localStorage.getItem(draftKey) ?? "{}");
+    for (const id of fields) if (draft[id]) $<HTMLInputElement>(`#${id}`).value = draft[id];
+  } catch {}
+  $("#form").addEventListener("input", () =>
+    localStorage.setItem(draftKey, JSON.stringify(Object.fromEntries(fields.map((id) => [id, value(id)])))));
+  if (!connected) { error.textContent = "Сервер ещё не подключён: отправить заявку пока нельзя."; send.disabled = true; }
+
+  const key = (s: string) => normalize(s).replace(/[^a-zа-яғӣқӯҳҷ0-9]/g, "");
+
+  $("#form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = value("name"), address = value("address"), instagram = value("instagram");
+    error.textContent =
+      name.length < 2 ? "Напишите название (от 2 букв)." :
+      !value("category") ? "Выберите категорию." :
+      !point && address.length < 5 ? "Поставьте точку на карте или напишите адрес." :
+      instagram && !/^@?[A-Za-z0-9._]{1,30}$/.test(instagram) ? "В Instagram укажите только имя страницы." : "";
+    if (error.textContent) return;
+    send.disabled = true;
+    try {
+      const places = await loadPlaces();
+      const same = key(name).length >= 3 && places.find((p) => {
+        const other = key(p.name);
+        const similar = other.length >= 3 && (other.includes(key(name)) || key(name).includes(other));
+        return similar && p.id !== allowedDuplicate && (!point || (distanceTo(p, point) ?? Infinity) < 0.3);
+      });
+      const box = $("#duplicate");
+      box.hidden = !same;
+      if (same) {
+        box.replaceChildren(h("h3", {}, "Похожее место уже есть"), h("p", {}, `${same.name} · ${same.typeLabel}`),
+          h("div", { class: "row" },
+            h("a", { class: "button button--small", href: link(`place/?id=${encodeURIComponent(same.id)}`) }, "Это оно"),
+            h("button", { class: "button button--small button--ghost", type: "button", onclick: () => {
+              allowedDuplicate = same.id; box.hidden = true; $<HTMLFormElement>("#form").requestSubmit();
+            } }, "Это другое")));
+        send.disabled = false;
+        return;
+      }
+      await submit("places", {
+        name, category: value("category") as Category, address: address || undefined, ...point,
+        phone: value("phone") || undefined, instagram: instagram || undefined, description: value("about") || undefined,
+      });
+      localStorage.removeItem(draftKey);
+      $("#form").hidden = true;
+      $("#done").hidden = false;
+    } catch (err) {
+      error.textContent = errorText(err);
+      send.disabled = false;
+    }
+  });
+</script>

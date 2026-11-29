@@ -6,6 +6,7 @@ import 'package:khujand_digital/data/demo_places.dart';
 import 'package:khujand_digital/data/models.dart';
 import 'package:khujand_digital/search.dart';
 import 'package:khujand_digital/services/gemini.dart';
+import 'package:khujand_digital/widgets/clustering.dart';
 
 void main() {
   final now = DateTime.utc(2026, 11, 29, 7); // 12:00 в Худжанде
@@ -111,5 +112,13 @@ void main() {
       const HasFeature(Feature.wifi),
       const HasTag('самса'),
     });
+  });
+
+  test('метки объединяются издалека и расходятся вблизи', () {
+    final far = clusterPlaces(demoPlaces, 10);
+    final near = clusterPlaces(demoPlaces, 17);
+    expect(far.length, lessThan(demoPlaces.length));
+    expect(near.length, demoPlaces.length);
+    expect(far.fold(0, (sum, c) => sum + c.places.length), demoPlaces.length);
   });
 }

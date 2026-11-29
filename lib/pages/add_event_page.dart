@@ -1,0 +1,215 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../config.dart';
+import '../data/models.dart';
+import '../l10n/strings.dart';
+import '../search.dart';
+import '../services/submissions.dart';
+import '../theme.dart';
+import '../widgets/common.dart';
+import '../widgets/khujand_map.dart';
+import '../widgets/shell.dart';
+
+class AddEventPage extends StatefulWidget {
+  const AddEventPage({super.key});
+
+  @override
+  State<AddEventPage> createState() => _AddEventPageState();
+}
+
+class _AddEventPageState extends State<AddEventPage> {
+  final _title = TextEditingController();
+  final _place = TextEditingController();
+  final _about = TextEditingController();
+  DateTime? _date;
+  TimeOfDay? _time;
+  GeoPoint? _point;
+  String? _error;
+  bool _sending = false;
+  bool _sent = false;
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _place.dispose();
+    _about.dispose();
+    super.dispose();
+  }
+
+  /// Выбранные дата и время считаются временем Худжанда.
+  DateTime? get _startsAt {
+    final d = _date, t = _time;
+    if (d == null || t == null) return null;
+    return DateTime.utc(
+      d.year,
+      d.month,
+      d.day,
+      t.hour,
+      t.minute,
+    ).subtract(AppConfig.utcOffset);
+  }
+
+  Future<void> _send() async {
+    final starts = _startsAt;
+    final error = _title.text.trim().length < 3
+        ? S.needEventTitle
+        : starts == null || starts.isBefore(DateTime.now().toUtc())
+        ? S.needEventTime
+        : _place.text.trim().length < 2
+        ? S.needEventPlace
+        : null;
+    setState(() => _error = error);
+    if (error != null) return;
+    setState(() => _sending = true);
+    try {
+      await SubmissionService.instance.submitEvent(
+        title: _title.text.trim(),
+        startsAt: starts!,
+        placeName: _place.text.trim(),
+        description: _about.text.trim(),
+        lat: _point?.lat,
+        lng: _point?.lng,
+      );
+      if (mounted) setState(() => _sent = true);
+    } catch (e) {
+      if (mounted) setState(() => _error = errorMessage(e));
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Widget _field(
+    TextEditingController controller,
+    String label,
+    int max, {
+    int lines = 1,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: TextField(
+      controller: controller,
+      maxLength: max,
+      minLines: lines,
+      maxLines: lines,
+      decoration: InputDecoration(
+        labelText: label,
+        counterText: '',
+        alignLabelWithHint: true,
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return PageShell(
+      tab: NavTab.events,
+      children: [
+        Contained(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 20),
+                child: _sent
+                    ? StateMessage(
+                        icon: Icons.check_circle_outline,
+                        title: S.sentTitle,
+                        text: S.sentText,
+                        actions: [
+                          FilledButton(
+                            onPressed: () => openTab(context, NavTab.review),
+                            child: const Text(S.reviewTitle),
+                          ),
+                        ],
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Semantics(
+                            header: true,
+                            child: Text(S.addEvent, style: context.h2),
+                          ),
+                          const SizedBox(height: 16),
+                          _field(_title, S.fieldName, 100),
+                          Wrap(
+                            spacing: 12,
+                            runSpacing: 12,
+                            children: [
+                              OutlinedButton.icon(
+                                icon: const Icon(Icons.event),
+                                label: Text(
+                                  _date == null
+                                      ? S.pickDate
+                                      : formatDate(_date!),
+                                ),
+                                onPressed: () async {
+                                  final now = DateTime.now();
+                                  final date = await showDatePicker(
+                                    context: context,
+                                    firstDate: now,
+                                    lastDate: now.add(
+                                      const Duration(days: 360),
+                                    ),
+                                    initialDate: _date ?? now,
+                                  );
+                                  if (date != null && mounted) {
+                                    setState(() => _date = date);
+                                  }
+                                },
+                              ),
+                              OutlinedButton.icon(
+                                icon: const Icon(Icons.schedule),
+                                label: Text(
+                                  _time?.format(context) ?? S.pickTime,
+                                ),
+                                onPressed: () async {
+                                  final time = await showTimePicker(
+                                    context: context,
+                                    initialTime:
+                                        _time ??
+                                        const TimeOfDay(hour: 18, minute: 0),
+                                  );
+                                  if (time != null && mounted) {
+                                    setState(() => _time = time);
+                                  }
+                                },
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          _field(_place, S.eventPlace, 120),
+                          _field(_about, S.fieldDescription, 800, lines: 3),
+                          Text(S.pickOnMapOptional, style: context.body),
+                          const SizedBox(height: 8),
+                          Raised(
+                            child: SizedBox(
+                              height: 300,
+                              child: KhujandMap(
+                                picked: _point,
+                                onPick: (p) => setState(() => _point = p),
+                              ),
+                            ),
+                          ),
+                          if (_error != null) ...[
+                            const SizedBox(height: 12),
+                            Text(
+                              _error!,
+                              style: context.body.copyWith(
+                                color: Theme.of(context).colorScheme.error,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 16),
+                          FilledButton(
+                            onPressed: _sending ? null : _send,
+                            child: const Text(S.sendRequest),
+                          ),
+                        ],
+                      ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

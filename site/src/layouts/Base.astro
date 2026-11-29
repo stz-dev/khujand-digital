@@ -1,0 +1,62 @@
+---
+import "@fontsource-variable/onest";
+import "../styles/global.css";
+import house from "lucide-static/icons/house.svg?raw";
+import search from "lucide-static/icons/search.svg?raw";
+import map from "lucide-static/icons/map.svg?raw";
+import calendar from "lucide-static/icons/calendar-days.svg?raw";
+import check from "lucide-static/icons/badge-check.svg?raw";
+import settings from "lucide-static/icons/settings.svg?raw";
+
+interface Props { title: string; tab?: string; wide?: boolean }
+const { title, tab, wide = false } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+const tabs = [
+  { id: "home", href: "", label: "Главная", icon: house },
+  { id: "search", href: "search/", label: "Поиск", icon: search },
+  { id: "map", href: "map/", label: "Карта", icon: map },
+  { id: "events", href: "events/", label: "Ивенты", icon: calendar },
+  { id: "review", href: "review/", label: "На проверке", short: "Проверка", icon: check },
+  { id: "settings", href: "settings/", label: "Настройки", icon: settings },
+];
+// На телефоне пять мест: настройки открываются значком в шапке.
+const bottom = tabs.filter((t) => t.id !== "settings");
+---
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Места и ивенты Худжанда: напишите, чего хотите." />
+    <link rel="icon" href={`${base}favicon.svg`} />
+    <title>{title === "Khujand Digital" ? title : `${title} · Khujand Digital`}</title>
+    <script is:inline>
+      try { const t = localStorage.getItem("kd-theme"); if (t) document.documentElement.dataset.theme = t;
+        else if (matchMedia("(prefers-color-scheme: dark)").matches) document.documentElement.dataset.theme = "dark"; } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">К содержимому</a>
+    <header class="header">
+      <div class="container header__in">
+        <a class="logo" href={base}>Khujand Digital</a>
+        <nav class="tabs" aria-label="Разделы">
+          {tabs.map((t) => <a href={base + t.href} aria-current={tab === t.id ? "page" : undefined}>{t.label}</a>)}
+        </nav>
+        <a class="icon-button only-phone" href={`${base}settings/`} aria-label="Настройки"><Fragment set:html={settings} /></a>
+        <a class="button header__add" href={`${base}add/`}>+ Добавить</a>
+      </div>
+    </header>
+    <main id="main" class:list={[{ container: !wide }, "main"]}><slot /></main>
+    <nav class="bottom" aria-label="Разделы">
+      {bottom.map((t) => (
+        <a href={base + t.href} aria-current={tab === t.id ? "page" : undefined}><span set:html={t.icon} /><span>{t.short ?? t.label}</span></a>
+      ))}
+    </nav>
+    <div id="toast" class="toast" role="status"></div>
+    <script>
+      import { watchEvents } from "../scripts/notify.ts";
+      watchEvents();
+    </script>
+  </body>
+</html>
