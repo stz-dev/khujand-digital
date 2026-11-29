@@ -256,15 +256,13 @@ class _EditButtonState extends State<_EditButton> {
     future: _me,
     builder: (context, snapshot) {
       final p = widget.place;
-      final mine = p.rowId != null && snapshot.data == p.authorId;
+      // Опубликованную карточку меняют только заявкой на проверку.
       return OutlinedButton.icon(
-        onPressed: () => Navigator.of(context).pushNamed(
-          mine
-              ? '/add?edit=${p.rowId}'
-              : '/add?replace=${Uri.encodeQueryComponent(p.id)}',
-        ),
+        onPressed: () =>
+            Navigator.of(context)
+                .pushNamed('/add?replace=${Uri.encodeQueryComponent(p.id)}'),
         icon: const Icon(Icons.edit_outlined),
-        label: Text(mine ? S.edit : S.suggestEdit),
+        label: const Text(S.suggestEdit),
       );
     },
   );

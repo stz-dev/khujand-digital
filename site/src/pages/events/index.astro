@@ -16,7 +16,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 </Base>
 
 <script>
-  import { connected, errorText, publishedEvents } from "../../scripts/api.ts";
+  import { connected, errorText, isAdmin, publishedEvents } from "../../scripts/api.ts";
   import { eventCard } from "../../scripts/events.ts";
   import { notificationsOn, setNotifications } from "../../scripts/notify.ts";
   import { $, h } from "../../scripts/ui.ts";
@@ -39,7 +39,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
   const box = $("#events");
   const say = (text: string) => box.replaceChildren(h("p", {}, text));
   if (!connected) say("Сервер ивентов ещё не подключён.");
-  else publishedEvents()
-    .then((list) => list.length ? box.replaceChildren(...list.map(eventCard)) : say("Пока нет опубликованных ивентов. Добавьте первый."))
+  else Promise.all([publishedEvents(), isAdmin()])
+    .then(([list, yes]) => list.length ? box.replaceChildren(...list.map((e) => eventCard(e, yes))) : say("Пока нет опубликованных ивентов. Добавьте первый."))
     .catch((e) => say(errorText(e)));
 </script>

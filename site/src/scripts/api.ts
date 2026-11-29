@@ -31,7 +31,12 @@ const messages: Record<string, string> = {
   confirm_email: "Регистрация ещё не настроена на сервере: отключите Confirm email в Supabase.",
   slow_down: "Слишком много попыток. Подождите немного.",
   not_yours: "Изменить может только автор с того же устройства.",
-  big_photo: "Не получилось загрузить фото. Выберите картинку JPG, PNG или WebP.",
+  big_photo: "Не получилось прочитать картинку. Выберите JPG, PNG или WebP.",
+  no_storage: "Загрузка фото ещё не настроена на сервере. Опубликуйте без фото или попробуйте позже.",
+  upload_denied: "Сервер не принял фото. Войдите в аккаунт ещё раз.",
+  not_admin: "Это может только администратор.",
+  bad_model: "Проверьте название модели.",
+  not_ready: "База данных ещё не обновлена: выполните supabase/update_now.sql.",
 };
 export const errorText = (e: unknown) =>
   (e instanceof ApiError && messages[e.code]) || "Не получилось. Проверьте интернет и попробуйте ещё раз.";
@@ -43,7 +48,11 @@ async function call(path: string, init: RequestInit = {}, token?: string): Promi
   const response = await fetch(url + path, { ...init, headers, signal: AbortSignal.timeout(12000) });
   const text = await response.text();
   const body = text ? JSON.parse(text) : null;
-  if (!response.ok) throw new ApiError(body?.message ?? body?.error_code ?? body?.msg ?? String(response.status));
+  if (!response.ok) {
+    // PGRST202/204 и 42703: функции или столбца ещё нет.
+    const missing = ["PGRST202", "PGRST204", "42703"].includes(body?.code);
+    throw new ApiError(missing ? "not_ready" : body?.message ?? body?.error_code ?? body?.msg ?? String(response.status));
+  }
   return body;
 }
 
@@ -133,22 +142,77 @@ export async function uploadPhoto(file: File): Promise<string> {
     method: "POST", body: blob, signal: AbortSignal.timeout(30000),
     headers: { apikey: key, Authorization: `Bearer ${access}`, "Content-Type": "image/jpeg" },
   });
-  if (!response.ok) throw new ApiError("big_photo");
+  if (!response.ok) {
+    const reason = await response.text().catch(() => "");
+    throw new ApiError(/bucket not found/i.test(reason) ? "no_storage" : "upload_denied");
+  }
   return path;
 }
 
-export const toPlace = (r: any): Place & { replaces?: string } => ({
+export type UserPlace = Place & { replaces?: string; clearPhoto?: boolean };
+
+export const toPlace = (r: any): UserPlace => ({
   id: `user-${r.id}`, rowId: r.id, mine: !!r.author && r.author === myId(), replaces: r.replaces ?? undefined,
+  clearPhoto: !!r.clear_photo,
   name: r.name, category: r.category, typeLabel: "Добавлено жителем",
   address: r.address ?? undefined, description: r.description ?? undefined,
   lat: r.lat ?? undefined, lng: r.lng ?? undefined, phone: r.phone ?? undefined,
-  instagram: r.instagram ?? undefined, photo: photoUrl(r.photo), source: "user",
+  instagram: r.instagram ?? undefined, photo: photoUrl(r.photo), photoPath: r.photo ?? undefined, source: "user",
 });
 
-export async function publishedPlaces() {
+export async function publishedPlaces(): Promise<UserPlace[]> {
   if (!connected) return [];
   const rows = await call("/rest/v1/places?select=*&status=eq.published&order=published_at&limit=500");
-  return rows.map(toPlace);
+  // Одобренные заявки на удаление карточками не являются.
+  return rows.filter((r: any) => r.action !== "delete").map(toPlace);
+}
+
+/** Карточки, удалённые администратором или голосами жителей. */
+export async function hiddenCards(): Promise<string[]> {
+  if (!connected) return [];
+  return (await call("/rest/v1/hidden_cards?select=card_id&limit=2000")).map((r: any) => r.card_id);
+}
+
+async function rpc(name: string, body: object = {}, signed = true): Promise<any> {
+  const access = signed ? await token() : undefined;
+  return call(`/rest/v1/rpc/${name}`, { method: "POST", body: JSON.stringify(body) }, access);
+}
+
+export async function isAdmin(): Promise<boolean> {
+  if (!connected || !readSession()) return false;
+  return rpc("is_admin").then((v) => v === true).catch(() => false);
+}
+
+export const admin = {
+  places: () => rpc("admin_places"),
+  savePlace: (id: string | null, p: object) => rpc("admin_save_place", { p_id: id, p }),
+  setStatus: (id: string, status: string) => rpc("admin_set_status", { p_id: id, p_status: status }),
+  removeCard: (card: string) => rpc("admin_remove_card", { p_card: card }),
+  restoreCard: (card: string) => rpc("admin_restore_card", { p_card: card }),
+  deletePlace: (id: string) => rpc("admin_delete_place", { p_id: id }),
+  saveEvent: (id: string, p: object) => rpc("admin_save_event", { p_id: id, p }),
+  deleteEvent: (id: string) => rpc("admin_delete_event", { p_id: id }),
+  setSetting: (key: string, value: number) => rpc("admin_set_setting", { p_key: key, p_value: value }),
+  setGemini: (key: string | null, model: string) => rpc("admin_set_gemini", { p_key: key, p_model: model }),
+};
+
+export const geminiStatus = (): Promise<{ enabled: boolean; model: string }> => rpc("gemini_status", {}, false);
+
+export interface AiCard { id: string; name: string; type: string; about?: string; tags?: string[] }
+/** Ключ Gemini остаётся на сервере: сюда приходит только выбор. */
+export async function aiRecommend(query: string, cards: AiCard[], lang: string): Promise<{ id: string; reason: string }[]> {
+  if (!connected) return [];
+  const answer = await call("/rest/v1/rpc/ai_recommend", {
+    method: "POST", body: JSON.stringify({ p_query: query.slice(0, 200), p_cards: cards.slice(0, 40), p_lang: lang }),
+  });
+  return answer?.picks ?? [];
+}
+
+/** Строка события для администратора: автор может быть другим. */
+export async function eventRow(id: string): Promise<any> {
+  const rows = await call(`/rest/v1/events?select=*&id=eq.${encodeURIComponent(id)}`);
+  if (!rows.length) throw new ApiError("not_found");
+  return rows[0];
 }
 
 /** Своя заявка: автор видит её и до публикации. */
@@ -185,6 +249,7 @@ export async function newEventsSince(iso: string): Promise<EventItem[]> {
 export interface NewPlace {
   name: string; category: Category; address?: string; lat?: number; lng?: number;
   phone?: string; instagram?: string; description?: string; photo?: string; replaces?: string;
+  action?: "delete"; clear_photo?: boolean;
 }
 export interface NewEvent {
   title: string; starts_at: string; place_name: string; description?: string; lat?: number; lng?: number; photo?: string;

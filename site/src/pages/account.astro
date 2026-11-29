@@ -6,6 +6,7 @@ import Base from "../layouts/Base.astro";
     <h1 class="page">Аккаунт</h1>
     <div id="signed" class="panel stack" hidden>
       <p>Вы вошли как <strong id="name"></strong></p>
+      <a id="admin-link" class="button" hidden>Админ-панель</a>
       <button id="out" class="button button--ghost" type="button">Выйти</button>
     </div>
     <form id="form" class="panel" novalidate hidden>
@@ -26,7 +27,7 @@ import Base from "../layouts/Base.astro";
 </Base>
 
 <script>
-  import { connected, currentUser, errorText, signIn, signOut, signUp, usernameRule } from "../scripts/api.ts";
+  import { connected, currentUser, errorText, isAdmin, signIn, signOut, signUp, usernameRule } from "../scripts/api.ts";
   import { $, base } from "../scripts/ui.ts";
 
   const login = $<HTMLInputElement>("#login");
@@ -38,6 +39,11 @@ import Base from "../layouts/Base.astro";
   const name = currentUser();
   $(name ? "#signed" : "#form").hidden = false;
   if (name) $("#name").textContent = name;
+  isAdmin().then((yes) => {
+    if (!yes) return;
+    $<HTMLAnchorElement>("#admin-link").href = `${base}admin/`;
+    $("#admin-link").hidden = false;
+  });
   $("#out").addEventListener("click", () => { signOut(); location.reload(); });
 
   function mode(value: boolean) {

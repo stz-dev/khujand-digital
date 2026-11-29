@@ -31,18 +31,20 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 </Base>
 
 <script>
-  import { connected, currentUser, errorText, row, submit, update, uploadPhoto } from "../../scripts/api.ts";
+  import { admin, connected, currentUser, errorText, eventRow, photoUrl, row, submit, update, uploadPhoto } from "../../scripts/api.ts";
   import { pickPoint } from "../../scripts/map.ts";
   import type { Point } from "../../scripts/search.ts";
-  import { $, loginNotice } from "../../scripts/ui.ts";
+  import { $, link, loginNotice, photoField } from "../../scripts/ui.ts";
 
   const value = (id: string) => $<HTMLInputElement>(`#${id}`).value.trim();
   const error = $("#error");
   const send = $<HTMLButtonElement>("#send");
   let point: Point | undefined;
   const map = pickPoint($("#map"), (p) => (point = p));
-  const editId = new URLSearchParams(location.search).get("edit");
-  let photo: string | undefined;
+  const params = new URLSearchParams(location.search);
+  const adminId = params.get("admin");
+  const editId = params.get("edit") ?? adminId;
+  const photo = photoField($<HTMLInputElement>("#photo"));
   if (!connected) { error.textContent = "Сервер ещё не подключён: отправить ивент пока нельзя."; send.disabled = true; }
 
   // Черновик нового ивента вместе с точкой на карте.
@@ -70,11 +72,11 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
     send.textContent = "Сохранить";
     send.disabled = true;
     const set = (id: string, v?: string | null) => ($<HTMLInputElement>(`#${id}`).value = v ?? "");
-    row("events", editId).then((d) => {
+    (adminId ? eventRow(adminId) : row("events", editId)).then((d) => {
       set("title", d.title); set("place", d.place_name); set("about", d.description);
       // Показываем время Худжанда (UTC+5).
       set("when", new Date(Date.parse(d.starts_at) + 5 * 3600_000).toISOString().slice(0, 16));
-      photo = d.photo ?? undefined;
+      photo.set(d.photo ?? undefined, photoUrl(d.photo));
       if (d.lat != null) { map.fire("click", { latlng: { lat: d.lat, lng: d.lng } }); map.setView([d.lat, d.lng], 15); }
       send.disabled = false;
     }).catch((e) => (error.textContent = errorText(e)));
@@ -92,12 +94,12 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
     if (error.textContent) return;
     send.disabled = true;
     try {
-      const file = $<HTMLInputElement>("#photo").files?.[0];
-      if (file) photo = await uploadPhoto(file);
+      const path = photo.file ? await uploadPhoto(photo.file) : photo.path;
       const values = {
         title: value("title"), starts_at: starts.toISOString(), place_name: value("place"),
-        description: value("about") || undefined, ...point, photo,
+        description: value("about") || undefined, ...point, photo: path,
       };
+      if (adminId) { await admin.saveEvent(adminId, values); location.href = link("events/"); return; }
       if (editId) await update("events", editId, values);
       else await submit("events", values);
       localStorage.removeItem(draftKey);

@@ -77,3 +77,17 @@ test("похожие названия и снятое условие", () => {
   assert.equal(similarName("Coffee Moose", "Coffee Moose Khujand"), true);
   assert.equal(withoutCondition("кофе рядом", "category:coffee"), "рядом");
 });
+
+test("запросы на английском и таджикском", () => {
+  assert.deepEqual(parseQuery("coffee near me"), parseQuery("қаҳва наздик"));
+  assert.deepEqual(parseQuery("pharmacy").conditions, parseQuery("дорухона").conditions);
+  assert.deepEqual(parseQuery("open now").conditions, [{ type: "open" }]);
+  assert.ok(count("pharmacy") > 3 && count("мағоза") > 100);
+});
+test("правки и удаление карточек", () => {
+  const edit = { id: "user-1", replaces: "org-samo-coworking", name: "SAMO", category: "space" as const, typeLabel: "x", clearPhoto: true, source: "user" as const };
+  const withPhoto = curated.map((p: object) => ({ ...p, photo: "x.jpg" }));
+  assert.equal(merge(withPhoto, [edit]).find((p) => p.id === "org-samo-coworking")!.photo, undefined);
+  assert.equal(merge(curated, [], ["org-samo-coworking"]).length, 5);
+  assert.equal(merge(curated, [{ ...edit, replaces: "osm-missing" }]).length, 6);
+});

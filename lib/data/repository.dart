@@ -55,7 +55,13 @@ class PlaceRepository {
     final approved = await SubmissionService.instance.published().catchError(
       (Object _) => <Place>[],
     );
-    return mergePlaces(bundled, approved);
+    final hidden = await SubmissionService.instance.hidden().catchError(
+      (Object _) => <String>{},
+    );
+    return [
+      for (final p in mergePlaces(bundled, approved))
+        if (!hidden.contains(p.id)) p,
+    ];
   }
 }
 

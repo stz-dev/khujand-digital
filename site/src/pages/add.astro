@@ -32,7 +32,6 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
     <textarea class="field" id="about" rows="3" maxlength="500"></textarea>
     <label for="photo">Фото (по желанию)</label>
     <input class="field" id="photo" type="file" accept="image/jpeg,image/png,image/webp" />
-    <img id="preview" class="preview" alt="Выбранное фото" hidden />
     <p class="muted">Загружайте только свои снимки. Фото видно всем.</p>
     <div id="duplicate" class="panel" hidden></div>
     <p id="error" class="error" role="alert"></p>
@@ -46,10 +45,10 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 </Base>
 
 <script>
-  import { connected, currentUser, errorText, photoUrl, row, submit, update, uploadPhoto } from "../scripts/api.ts";
+  import { admin, connected, currentUser, errorText, photoUrl, row, submit, update, uploadPhoto } from "../scripts/api.ts";
   import { pickPoint } from "../scripts/map.ts";
   import { distanceTo, similarName, type Category, type Point } from "../scripts/search.ts";
-  import { $, h, link, loadPlaces, loginNotice } from "../scripts/ui.ts";
+  import { $, h, link, loadPlaces, loginNotice, photoField } from "../scripts/ui.ts";
 
   const value = (id: string) => $<HTMLInputElement>(`#${id}`).value.trim();
   const error = $("#error");
@@ -62,42 +61,47 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
   const params = new URLSearchParams(location.search);
   const editId = params.get("edit");
   const replaceId = params.get("replace") ?? undefined;
+  const adminId = params.get("admin") ?? undefined; // администратор меняет без голосования
   const set = (id: string, v?: string | null) => ($<HTMLInputElement>(`#${id}`).value = v ?? "");
-  let photo: string | undefined; // уже загруженное фото при редактировании
-  let replaces = replaceId;
+  let adminRow: string | null = null;
 
   const map = pickPoint($("#map"), (p) => (point = p));
   const showPoint = (lat: number, lng: number) => { map.fire("click", { latlng: { lat, lng } }); map.setView([lat, lng], 15); };
-  const preview = $<HTMLImageElement>("#preview");
-  const showPreview = (src?: string) => { preview.hidden = !src; if (src) preview.src = src; };
-  $("#photo").addEventListener("change", () => {
-    const file = $<HTMLInputElement>("#photo").files?.[0];
-    showPreview(file ? URL.createObjectURL(file) : photoUrl(photo));
-  });
-  const setMode = (title: string, note: string) => {
+  const photo = photoField($<HTMLInputElement>("#photo"));
+  const setMode = (title: string, note: string, action = "Сохранить и отправить на проверку") => {
     $("#heading").textContent = title;
     $("#mode").textContent = note;
     $("#mode").hidden = false;
-    send.textContent = "Сохранить и отправить на проверку";
+    send.textContent = action;
   };
   const fill = (d: any) => {
     set("name", d.name); set("category", d.category); set("address", d.address);
     set("phone", d.phone); set("instagram", d.instagram); set("about", d.description);
     if (d.lat != null) showPoint(d.lat, d.lng);
   };
+  /** Заполняет форму существующей карточкой. */
+  const fillCard = async (id: string) => {
+    const p = (await loadPlaces()).find((x) => x.id === id);
+    if (!p) throw new Error("not_found");
+    fill(p);
+    photo.set(p.photoPath, p.photo);
+    return p;
+  };
 
   if (editId) {
     setMode("Изменить заявку", "После сохранения заявка снова пойдёт на проверку, а прежние голоса сбросятся.");
     send.disabled = true;
     row("places", editId).then((d) => {
-      fill(d); photo = d.photo ?? undefined; showPreview(photoUrl(photo)); send.disabled = false;
+      fill(d); photo.set(d.photo ?? undefined, photoUrl(d.photo)); send.disabled = false;
     }).catch((e) => (error.textContent = errorText(e)));
+  } else if (adminId) {
+    setMode("Изменить карточку", "Режим администратора: изменения видны всем сразу.", "Сохранить");
+    send.disabled = true;
+    fillCard(adminId).then((p) => { adminRow = p.rowId && adminId.startsWith("user-") ? p.rowId : null; send.disabled = false; })
+      .catch((e) => (error.textContent = errorText(e)));
   } else if (replaceId) {
-    setMode("Предложить изменение", "Исправьте сведения. Когда правку одобрят жители, она заменит прежнюю карточку.");
-    loadPlaces().then((places) => {
-      const p = places.find((x) => x.id === replaceId);
-      if (p) fill(p);
-    });
+    setMode("Предложить изменение", "Исправьте сведения. Правка заменит карточку, когда её одобрят другие жители.");
+    fillCard(replaceId).catch((e) => (error.textContent = errorText(e)));
   } else {
     // Черновик новой заявки сохраняется на устройстве.
     try {
@@ -119,14 +123,14 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
     error.textContent =
       name.length < 2 ? "Напишите название (от 2 букв)." :
       !value("category") ? "Выберите категорию." :
-      !point && address.length < 5 ? "Поставьте точку на карте или напишите адрес." :
+      !point && address.length < 5 && !replaceId && !adminId ? "Поставьте точку на карте или напишите адрес." :
       instagram && !/^@?[A-Za-z0-9._]{1,30}$/.test(instagram) ? "В Instagram укажите только имя страницы." :
       value("phone") && !/^\+?[0-9 ()-]{5,25}$/.test(value("phone")) ? "В телефоне только цифры, пробелы, скобки, + и -." : "";
     if (error.textContent) return;
     send.disabled = true;
     try {
       const places = await loadPlaces();
-      const same = !editId && !replaceId && notDuplicate !== name && places.filter((p) =>
+      const same = !editId && !replaceId && !adminId && notDuplicate !== name && places.filter((p) =>
         similarName(p.name, name) && (!point || (distanceTo(p, point) ?? Infinity) < 0.3)).slice(0, 5);
       const matches = same || [];
       const box = $("#duplicate");
@@ -142,15 +146,18 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
         send.disabled = false;
         return;
       }
-      const file = $<HTMLInputElement>("#photo").files?.[0];
-      if (file) photo = await uploadPhoto(file);
+      const path = photo.file ? await uploadPhoto(photo.file) : photo.path;
       const values = {
         name, category: value("category") as Category, address: address || undefined, ...point,
         phone: value("phone") || undefined, instagram: instagram || undefined, description: value("about") || undefined,
-        photo,
+        photo: path, clear_photo: !path && photo.removed,
       };
       if (editId) await update("places", editId, values);
-      else await submit("places", { ...values, replaces });
+      else if (adminId) {
+        await admin.savePlace(adminRow, { ...values, replaces: adminRow ? undefined : adminId });
+        location.href = link(`place/?id=${encodeURIComponent(adminId)}`);
+        return;
+      } else await submit("places", { ...values, replaces: replaceId });
       if (!editId && !replaceId) localStorage.removeItem(draftKey);
       $("#form").hidden = true;
       $("#done").hidden = false;

@@ -22,6 +22,8 @@ export function createMap(element: HTMLElement, options: { interactive?: boolean
     boxZoom: interactive,
     keyboard: interactive,
   });
+  // Без приставки Leaflet с флагом: остаётся только обязательная подпись OSM.
+  map.attributionControl.setPrefix(false);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
     attribution: '© участники <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
@@ -53,7 +55,7 @@ export function placeMarker(p: Place) {
   const marker = L.marker([p.lat!, p.lng!], { icon: pin(p), title: p.name, alt: p.name });
   marker.bindPopup(() =>
     h("div", { class: "popup" },
-      h("strong", {}, p.name),
+      h("strong", { "data-no-i18n": true }, p.name),
       h("span", { class: "muted" }, `${p.typeLabel} · ${categories[p.category]}${p.isDemo ? " · Демо-пример" : ""}`),
       h("span", { class: "popup__actions" },
         h("a", { class: "button button--small", href: link(`place/?id=${encodeURIComponent(p.id)}`) }, "Подробнее"),

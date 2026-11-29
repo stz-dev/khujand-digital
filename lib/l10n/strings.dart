@@ -88,6 +88,7 @@ abstract final class S {
   static const notYours = 'Изменить может только автор с того же устройства.';
   static const kindNew = 'Новое место';
   static const kindEdit = 'Правка карточки';
+  static const kindDelete = 'Удаление карточки';
   static const priceUnknownNote =
       'Цены мест пока неизвестны, поэтому условие цены не применяется.';
   static const badPhone = 'Только цифры, пробелы, скобки, + и -.';

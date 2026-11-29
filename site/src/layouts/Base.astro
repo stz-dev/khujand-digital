@@ -42,6 +42,8 @@ const bottom = tabs.filter((t) => t.id !== "settings");
     <meta name="theme-color" content="#5B3DF5" />
     <title>{fullTitle}</title>
     <script is:inline>
+      // Пока переводится, текст скрыт; страховка снимает это через 1,5 секунды.
+      try { if (["tg", "en"].includes(localStorage.getItem("kd-lang"))) { document.documentElement.classList.add("i18n-wait"); setTimeout(() => document.documentElement.classList.remove("i18n-wait"), 1500); } } catch {}
       try { const t = localStorage.getItem("kd-theme"); if (t) document.documentElement.dataset.theme = t;
         else if (matchMedia("(prefers-color-scheme: dark)").matches) document.documentElement.dataset.theme = "dark"; } catch {}
     </script>
@@ -55,6 +57,11 @@ const bottom = tabs.filter((t) => t.id !== "settings");
           {tabs.map((t) => <a href={base + t.href} aria-current={tab === t.id ? "page" : undefined}>{t.label}</a>)}
         </nav>
         <a class="icon-button only-phone" href={`${base}settings/`} aria-label="Настройки"><Fragment set:html={settings} /></a>
+        <select id="lang" class="lang" aria-label="Язык" data-no-i18n>
+          <option value="ru">RU</option>
+          <option value="tg">TJ</option>
+          <option value="en">EN</option>
+        </select>
         <a class="account" href={`${base}account/`} aria-label="Аккаунт"><Fragment set:html={userIcon} /><span id="who">Войти</span></a>
         <a class="button header__add" href={`${base}add/`}>+ Добавить</a>
       </div>
@@ -68,9 +75,20 @@ const bottom = tabs.filter((t) => t.id !== "settings");
     <div id="toast" class="toast" role="status"></div>
     <script>
       import { currentUser } from "../scripts/api.ts";
+      import { lang, setLang, startTranslation, type Lang } from "../scripts/i18n.ts";
+      import { startReveal } from "../scripts/motion.ts";
       import { watchEvents } from "../scripts/notify.ts";
       const name = currentUser();
-      if (name) document.getElementById("who")!.textContent = name;
+      if (name) {
+        const who = document.getElementById("who")!;
+        who.textContent = name;
+        who.setAttribute("data-no-i18n", "");
+      }
+      const select = document.getElementById("lang") as HTMLSelectElement;
+      select.value = lang;
+      select.addEventListener("change", () => setLang(select.value as Lang));
+      startTranslation();
+      startReveal();
       watchEvents();
     </script>
   </body>

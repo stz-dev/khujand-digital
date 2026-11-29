@@ -4,7 +4,7 @@ import Base from "../layouts/Base.astro";
 <Base title="На проверке" tab="review">
   <h1 class="page">На проверке</h1>
   <div id="need-login"></div>
-  <p id="rule">Проверьте новые места и правки. Свои заявки одобрить нельзя.</p>
+  <p id="rule">Проверьте новые места, правки и удаления. Свои заявки одобрить нельзя.</p>
   <div id="items" class="grid"><p>Загрузка…</p></div>
 </Base>
 
@@ -35,18 +35,18 @@ import Base from "../layouts/Base.astro";
       h("button", { class: `button button--small ${cls}`, type: "button", onclick: (e: Event) => act(approve, e.currentTarget as HTMLButtonElement) }, label);
     return h("article", { class: "panel stack" },
       cover({ photo: photoUrl(d.photo), category: d.category }, "cover cover--event"),
-      h("span", { class: "demo" }, d.replaces ? "Правка карточки" : "Новое место"),
-      h("h3", {}, item.title),
+      h("span", { class: d.action === "delete" ? "demo demo--danger" : "demo" }, d.action === "delete" ? "Удаление карточки" : d.replaces ? "Правка карточки" : "Новое место"),
+      h("h3", { "data-no-i18n": true }, item.title),
       h("span", { class: "muted" }, [categories[d.category as Category], d.address].filter(Boolean).join(" · ")),
       d.replaces && h("a", { href: link(`place/?id=${encodeURIComponent(d.replaces)}`) }, "Посмотреть прежнюю карточку"),
-      d.description && h("span", {}, d.description),
+      d.description && h("span", { "data-no-i18n": true }, d.description),
       d.phone && h("span", { class: "muted" }, `Телефон: ${d.phone}`),
       d.instagram && h("span", { class: "muted" }, `Instagram: ${d.instagram}`),
       d.lat != null && h("a", { target: "_blank", rel: "noopener", href: routeUrl({ lat: d.lat, lng: d.lng }) }, "Посмотреть точку на карте"),
       h("progress", { max: needed, value: item.approvals, "aria-label": "Одобрения" }),
       h("span", { class: "muted" }, `Одобрили ${item.approvals} из ${needed} · против: ${item.rejections}`),
       item.mine ? h("div", { class: "stack" }, h("strong", {}, "Это ваша заявка: ждём других людей"),
-          h("a", { class: "button button--small button--ghost", href: link(`add/?edit=${item.id}`) }, "Изменить"))
+          d.action !== "delete" && h("a", { class: "button button--small button--ghost", href: link(`add/?edit=${item.id}`) }, "Изменить"))
         : item.my_vote !== null ? h("strong", {}, item.my_vote ? "Вы одобрили" : "Вы проголосовали против")
         : currentUser() ? h("div", { class: "row" }, button("Всё верно", true, ""), button("Неверно", false, "button--ghost")) : null,
     );

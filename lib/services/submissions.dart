@@ -382,7 +382,7 @@ class SubmissionService {
       '&order=published_at&limit=500',
     );
     return [
-      for (final row in rows)
+      for (final row in rows.where((r) => r['action'] != 'delete'))
         if (Category.values.asNameMap()[row['category']] case final category?)
           Place(
             id: 'user-${row['id']}',
@@ -409,6 +409,13 @@ class SubmissionService {
             addedAt: DateTime.tryParse(row['published_at'] as String? ?? ''),
           ),
     ];
+  }
+
+  /// Карточки, удалённые администратором или голосами жителей.
+  Future<Set<String>> hidden() async {
+    if (!connected) return const {};
+    final rows = await _rows('/rest/v1/hidden_cards?select=card_id&limit=2000');
+    return {for (final r in rows) r['card_id'] as String};
   }
 
   Future<List<CityEvent>> events() async {

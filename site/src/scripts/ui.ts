@@ -1,5 +1,5 @@
 // Общие помощники страниц. Пользовательский текст вставляется только как текст.
-import { publishedPlaces } from "./api.ts";
+import { hiddenCards, publishedPlaces } from "./api.ts";
 import { merge } from "./merge.ts";
 import { staleAfterDays, type Place, type Point } from "./search.ts";
 
@@ -32,13 +32,14 @@ const json = (path: string) =>
   });
 
 export async function loadPlaces(): Promise<Place[]> {
-  const [curated, osm, users] = await Promise.all([
+  const [curated, osm, users, hidden] = await Promise.all([
     json("data/curated.json"),
     json("data/places.json"),
     // Недоступный сервер заявок не должен прятать остальные места.
     publishedPlaces().catch(() => []),
+    hiddenCards().catch(() => []),
   ]);
-  return merge([...curated.places, ...osm.places.map((p: Place) => ({ ...p, source: "osm" }))], users);
+  return merge([...curated.places, ...osm.places.map((p: Place) => ({ ...p, source: "osm" }))], users, hidden);
 }
 
 const artFor = { food: "food", coffee: "coffee", friends: "cafe", shop: "shop", service: "service", space: "cowork" };
@@ -79,12 +80,12 @@ export function rating(p: Place): string {
   return `★ ${average.toFixed(1)}, отзывов: ${list.length}${list.length < 3 ? " (мало оценок)" : ""}`;
 }
 
-export function card(p: Place, extra: { distance?: number; reason?: string } = {}): HTMLElement {
-  return h("a", { class: "card", href: link(`place/?id=${encodeURIComponent(p.id)}`) },
+export function card(p: Place, extra: { distance?: number; reason?: string; ai?: boolean; index?: number } = {}): HTMLElement {
+  return h("a", { class: extra.ai ? "card card--ai reveal" : "card reveal", style: `--i:${Math.min(extra.index ?? 0, 8)}`, href: link(`place/?id=${encodeURIComponent(p.id)}`) },
     cover(p),
     h("span", { class: "card__body" },
-      p.isDemo && h("span", { class: "demo" }, "Демо-пример"),
-      h("strong", { class: "card__title" }, p.name),
+      extra.ai && h("span", { class: "ai-badge" }, "✨ Рекомендует ИИ"),
+      h("strong", { class: "card__title", "data-no-i18n": true }, p.name),
       h("span", { class: "muted" }, [p.typeLabel, priceText(p), extra.distance !== undefined ? `${extra.distance.toFixed(1)} км` : ""].filter(Boolean).join(" · ")),
       p.description && h("span", { class: "two-lines" }, p.description),
       h("span", { class: "muted" }, p.address ? `${p.address}${p.addressNote ? " (уточняется)" : ""}` : "Адрес неизвестен"),
@@ -121,4 +122,31 @@ export function toast(text: string) {
 export function loginNotice(): HTMLElement {
   return h("p", { class: "panel" }, "Чтобы добавлять и голосовать, ",
     h("a", { href: link(`account/?next=${encodeURIComponent(location.pathname + location.search)}`) }, "войдите или создайте аккаунт"), ".");
+}
+
+/** Поле фото с предпросмотром и отменой: выбранное или уже загруженное можно убрать. */
+export function photoField(input: HTMLInputElement) {
+  const preview = h("img", { class: "preview", alt: "Выбранное фото", hidden: true });
+  const remove = h("button", { class: "button button--small button--ghost", type: "button", hidden: true }, "✕ Убрать фото");
+  input.after(preview, remove);
+  let saved: { path: string; url: string } | undefined;
+  let removed = false;
+  const paint = () => {
+    const file = input.files?.[0];
+    const src = file ? URL.createObjectURL(file) : saved?.url;
+    preview.hidden = remove.hidden = !src;
+    if (src) preview.src = src;
+  };
+  input.addEventListener("change", paint);
+  remove.addEventListener("click", () => {
+    if (input.files?.length) input.value = "";
+    else { saved = undefined; removed = true; }
+    paint();
+  });
+  return {
+    set(path: string | undefined, url: string | undefined) { saved = path && url ? { path, url } : undefined; paint(); },
+    get file() { return input.files?.[0]; },
+    get path() { return saved?.path; },
+    get removed() { return removed; },
+  };
 }

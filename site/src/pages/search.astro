@@ -15,6 +15,14 @@ import Base from "../layouts/Base.astro";
     <div class="chips" id="filters"></div>
   </details>
   <h2 id="count" class="count" aria-live="polite">Загрузка…</h2>
+  <div id="empty" class="empty panel stack" hidden>
+    <span class="empty__icon" aria-hidden="true">🔍</span>
+    <p>Попробуйте более короткий запрос, другое слово или снимите фильтры.</p>
+    <div class="row">
+      <button id="reset" class="button button--small" type="button">Показать все места</button>
+      <a class="button button--small button--ghost" id="add-missing">Добавить место</a>
+    </div>
+  </div>
   <div id="results" class="grid"></div>
   <p><button id="more" class="button button--ghost" type="button" hidden>Показать ещё</button></p>
 </Base>
@@ -26,9 +34,10 @@ import Base from "../layouts/Base.astro";
 </style>
 
 <script>
-  import { askGemini, aiEnabled } from "../scripts/gemini.ts";
-  import { categories, conditionKey, conditionLabel, distanceTo, parseQuery, prices, reasonFor, search, usable, withoutCondition, type Condition, type Place, type Point } from "../scripts/search.ts";
-  import { $, card, h, loadPlaces, locate, toast } from "../scripts/ui.ts";
+  import { aiRecommend, geminiStatus } from "../scripts/api.ts";
+  import { categories, conditionKey, conditionLabel, distanceTo, parseQuery, prices, reasonFor, search, usable, withoutCondition, matches, type Condition, type Place, type Point } from "../scripts/search.ts";
+  import { lang } from "../scripts/i18n.ts";
+  import { $, card, h, link, loadPlaces, locate, toast } from "../scripts/ui.ts";
 
   const input = $<HTMLInputElement>("#q");
   const note = $("#note");
@@ -39,6 +48,9 @@ import Base from "../layouts/Base.astro";
   let here: Point | undefined;
   let shown = 24;
   let request = 0;
+  /** Выбор нейросети: id карточки → причина. Такие карточки идут первыми. */
+  let picks = new Map<string, string>();
+  const ai = geminiStatus().then((s) => s.enabled).catch(() => false);
 
   /** Запрос, фильтры и длина списка живут в адресе: «Назад» всё возвращает. */
   function save() {
@@ -62,6 +74,7 @@ import Base from "../layouts/Base.astro";
   const has = (c: Condition) => conditions.some((x) => conditionKey(x) === conditionKey(c));
   function toggle(c: Condition) {
     request++; // человек поменял фильтры: поздний ответ нейросети не нужен
+    picks = new Map();
     note.hidden = true;
     if (has(c)) {
       conditions = conditions.filter((x) => conditionKey(x) !== conditionKey(c));
@@ -76,7 +89,11 @@ import Base from "../layouts/Base.astro";
 
   function render() {
     const applied = usable(places, conditions);
-    const found = search(places, applied, here);
+    let found = search(places, applied, here);
+    if (picks.size) {
+      const chosen = [...picks.keys()].flatMap((id) => places.find((p) => p.id === id) ?? []);
+      found = [...chosen, ...found.filter((p) => !picks.has(p.id))];
+    }
     $("#price-note").hidden = applied.length === conditions.length;
     $("#conditions").replaceChildren(...conditions.map((c) => chip(`${conditionLabel(c)} ✕`, true, () => toggle(c))));
     const priced = places.some((p) => p.avgPrice !== undefined);
@@ -90,7 +107,9 @@ import Base from "../layouts/Base.astro";
       ...options.map((c) => chip(c.type === "price" ? prices[c.value] : conditionLabel(c), has(c), () => toggle(c))),
     );
     $("#count").textContent = found.length ? `Найдено: ${found.length}` : "Ничего не нашлось. Уберите часть условий.";
-    $("#results").replaceChildren(...found.slice(0, shown).map((p) => card(p, { distance: distanceTo(p, here), reason: reasonFor(p, applied) })));
+    $("#empty").hidden = !!found.length;
+    $("#results").replaceChildren(...found.slice(0, shown).map((p, i) =>
+      card(p, { distance: distanceTo(p, here), reason: picks.get(p.id) ?? reasonFor(p, applied), ai: picks.has(p.id), index: i })));
     $("#more").hidden = found.length <= shown;
   }
 
@@ -99,32 +118,36 @@ import Base from "../layouts/Base.astro";
     render();
   }
 
-  /** Сначала сразу обычный разбор, затем его уточняет нейросеть. */
+  /** Сначала сразу обычный поиск, затем нейросеть поднимает лучшее наверх. */
   async function run(text: string) {
     const mine = ++request;
     const local = parseQuery(text);
     conditions = local.conditions;
+    picks = new Map();
     shown = 24;
     note.hidden = true;
     render();
     save();
-    if (local.nearby) nearby();
-    if (!aiEnabled || !text.trim()) return;
+    if (local.nearby) await nearby();
+    if (!text.trim() || !(await ai) || mine !== request) return;
+    // Нейросети отдаются подходящие карточки, а если их нет — похожие по любому условию.
+    const applied = usable(places, conditions);
+    let candidates = search(places, applied, here);
+    if (!candidates.length) candidates = search(places, [], here).filter((p) => applied.some((c) => matches(p, c)));
+    if (!candidates.length) candidates = search(places, [], here);
     note.hidden = false;
-    note.textContent = "Нейросеть разбирает запрос… Текст отправляется в Google Gemini.";
+    note.textContent = "✨ Нейросеть подбирает лучшее… Запрос отправляется в Google Gemini.";
     try {
-      const ai = await askGemini(text);
+      const answer = await aiRecommend(text, candidates.slice(0, 40).map((p) => ({
+        id: p.id, name: p.name, type: p.typeLabel, about: p.description?.slice(0, 80), tags: p.tags?.slice(0, 5),
+      })), lang);
       if (mine !== request) return;
-      const count = (c: Condition[]) => search(places, usable(places, c)).length;
-      const worse = !ai.conditions.length || (!count(ai.conditions) && count(local.conditions));
-      if (worse) { note.hidden = true; return; }
-      conditions = ai.conditions;
-      note.textContent = "Запрос разобран нейросетью Gemini.";
+      const known = new Set(candidates.map((p) => p.id));
+      picks = new Map(answer.filter((a) => known.has(a.id)).slice(0, 5).map((a) => [a.id, a.reason.slice(0, 160)]));
+      note.textContent = picks.size ? "✨ Первыми показаны рекомендации ИИ." : "Нейросеть не выбрала подходящих, показан обычный поиск.";
       render();
-      save();
-      if (ai.nearby && !local.nearby) nearby();
     } catch {
-      if (mine === request) note.textContent = "Нейросеть недоступна, работает обычный поиск.";
+      if (mine === request) note.textContent = "Нейросеть сейчас недоступна, показан обычный поиск.";
     }
   }
 
@@ -132,6 +155,8 @@ import Base from "../layouts/Base.astro";
     e.preventDefault();
     run(input.value);
   });
+  $<HTMLAnchorElement>("#add-missing").href = link("add/");
+  $("#reset").addEventListener("click", () => { input.value = ""; run(""); });
   $("#more").addEventListener("click", () => { shown += 24; render(); save(); });
   // Место прокрутки запоминается перед уходом на карточку.
   addEventListener("pagehide", () => history.replaceState({ y: scrollY }, ""));

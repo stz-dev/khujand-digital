@@ -22,7 +22,9 @@ const blocks = [
 ---
 <Base title="Khujand Digital" tab="home">
   <section class="hero">
+    <div>
     <h1>Что ищем в Худжанде?</h1>
+    <p class="hero__lead">Все места города в одном поиске: еда, кофе, учёба, магазины и услуги.</p>
     <form class="search" action={`${base}search/`} role="search">
       <input name="q" type="search" placeholder="Кафе, аптека, коворкинг…" aria-label="Поиск мест" />
       <button class="button">Найти</button>
@@ -30,12 +32,14 @@ const blocks = [
     <div class="chips">
       {quick.map((q) => <a class="chip" href={`${base}search/?q=${encodeURIComponent(q)}`}>{q}</a>)}
     </div>
+    </div>
+    <img class="hero__art" src={`${base}art/hero.svg`} alt="" width="640" height="520" fetchpriority="high" />
   </section>
 
   <h2>Чего хочется?</h2>
   <div class="cats">
     {blocks.map((b) => (
-      <a class:list={["cat", `cat--${b.css}`, { "cat--wide": b.wide, "cat--full": b.full }]} href={`${base}search/?category=${b.id}`}>
+      <a class:list={["cat", "reveal", `cat--${b.css}`, { "cat--wide": b.wide, "cat--full": b.full }]} href={`${base}search/?category=${b.id}`}>
         <span class="cat__in">
           <span class="cat__text">
             <span class="cat__icon" set:html={b.icon} />
@@ -58,7 +62,7 @@ const blocks = [
   <div id="map" class="map" aria-label="Карта Худжанда"></div>
   <p><a class="button" href={`${base}map/`}>Открыть карту</a></p>
 
-  <section class="cta">
+  <section class="cta reveal">
     <h2>Знаете место, которого здесь нет?</h2>
     <p>Расскажите о нём. Жители проверят, и оно появится на сайте.</p>
     <a class="button" href={`${base}add/`}>Добавить место</a>
@@ -88,7 +92,7 @@ const blocks = [
 
   publishedEvents()
     .then((list) => $("#events").replaceChildren(
-      ...(list.length ? list.slice(0, 3).map(eventCard) : [h("p", { class: "muted" }, "Пока нет опубликованных ивентов.")]),
+      ...(list.length ? list.slice(0, 3).map((e) => eventCard(e)) : [h("p", { class: "muted" }, "Пока нет опубликованных ивентов.")]),
     ))
     .catch(() => $("#events").replaceChildren(h("p", { class: "muted" }, "Не удалось загрузить ивенты.")));
 

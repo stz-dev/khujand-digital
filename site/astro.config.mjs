@@ -1,13 +1,13 @@
 import { existsSync, readFileSync } from "node:fs";
 import { defineConfig } from "astro/config";
 
-// config/public.json — открытые значения (в git).
-// secrets.json — ключ Gemini только на этом компьютере (не в git).
-for (const file of ["../config/public.json", "../secrets.json"]) {
+// config/public.json — открытые значения (в git). Ключ Gemini хранится на сервере
+// и задаётся в админ-панели.
+for (const file of ["../config/public.json"]) {
   const url = new URL(file, import.meta.url);
   if (!existsSync(url)) continue;
   const values = JSON.parse(readFileSync(url, "utf8"));
-  for (const name of ["SUPABASE_URL", "SUPABASE_ANON_KEY", "GEMINI_API_KEY", "GEMINI_MODEL"]) {
+  for (const name of ["SUPABASE_URL", "SUPABASE_ANON_KEY"]) {
     if (values[name]) process.env[`PUBLIC_${name}`] = values[name];
   }
 }

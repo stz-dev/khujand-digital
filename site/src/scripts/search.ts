@@ -47,8 +47,9 @@ export interface Place {
   source: "owner" | "editor" | "partial" | "unverified" | "user" | "osm";
   /** Имя тематической иллюстрации из assets/art. */
   art?: string;
-  /** Адрес загруженного пользователем фото. */
+  /** Адрес загруженного пользователем фото и путь в хранилище. */
   photo?: string;
+  photoPath?: string;
   sources?: string[];
   addressNote?: string;
   phoneNote?: string;
@@ -102,7 +103,7 @@ export const tagStems: Record<string, string> = {
 };
 const nearbyStems = ["рядом", "поблизости", "близко"];
 const stopWords = new Set(
-  "с со в во на и а где куда что мне хочу можно пойти сходить вкусно вкусную вкусная вкусный но бы по для мной нами место места найти к сейчас до сомони".split(" "),
+  "с со в во на и а где куда что мне хочу можно пойти сходить вкусно вкусную вкусная вкусный но бы по для мной нами место места найти к сейчас до сомони the a an me i want where now to find in of дар ба ман куҷо ҳозир".split(" "),
 );
 
 export const normalize = (text: string) => text.toLowerCase().replaceAll("ё", "е");
@@ -114,8 +115,17 @@ const strictStems: Record<string, RegExp> = {
   банк: /^банк(а|у|и|е|ом|ов|ам|ами|ах|омат|оматы)?$/,
 };
 
+const exactCategories: Record<string, Category> = {
+  қаҳва: "coffee", кахва: "coffee", қаҳвахона: "coffee", coffee: "coffee",
+  food: "food", eat: "food", хӯрок: "food", ошхона: "food",
+  shop: "shop", shops: "shop", мағоза: "shop", мағозаҳо: "shop",
+  services: "service", хизматрасонӣ: "service", study: "space", таҳсил: "space",
+};
+
 /** Слова, которые понимаются только целиком. */
 const exactTags: Record<string, string> = {
+  cafe: "кафе", pharmacy: "аптека", дорухона: "аптека", bank: "банк", бонк: "банк", coworking: "коворкинг", bread: "хлеб",
+  clothes: "одежда", либос: "одежда", books: "книги", китоб: "книги", pizza: "пицца", burger: "бургер",
   samsa: "самса", somsa: "самса", сомса: "самса", сомсу: "самса", сомсаи: "самса", нон: "хлеб", хлеб: "хлеб", хлеба: "хлеб",
 };
 
@@ -129,11 +139,16 @@ export function parseQuery(text: string): Parsed {
   const found = new Map<string, Condition>();
   let nearby = false;
   const add = (c: Condition) => found.set(conditionKey(c), c);
+  // Латинское «coffee» рядом с другими латинскими словами — часть названия.
+  const brand = words.some((w) => w === "moose");
   for (const word of words) {
     if (nearbyStems.some((s) => word.startsWith(s))) { nearby = true; continue; }
     if (stopWords.has(word) || /^\d+$/.test(word)) continue;
     if (word.startsWith("открыт")) { add({ type: "open" }); continue; }
-    if (word === "қаҳва" || word === "кахва") { add({ type: "category", value: "coffee" }); continue; }
+    if (brand && word === "coffee") { add({ type: "word", value: word }); continue; }
+    if (Object.hasOwn(exactCategories, word)) { add({ type: "category", value: exactCategories[word] }); continue; }
+    if (word === "open" || word === "кушода") { add({ type: "open" }); continue; }
+    if (word === "near" || word === "наздик" || word === "наздикӣ") { nearby = true; continue; }
     if (Object.hasOwn(exactTags, word)) { add({ type: "tag", value: exactTags[word] }); continue; }
     const price = byStem(priceStems, word), tag = byStem(tagStems, word);
     const category = byStem(categoryStems, word), feature = byStem(featureStems, word);

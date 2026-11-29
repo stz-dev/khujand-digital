@@ -6,7 +6,8 @@ import Base from "../layouts/Base.astro";
 </Base>
 
 <script>
-  import { $, badge, cover, formatDate, h, link, loadPlaces, priceText, rating, routeUrl } from "../scripts/ui.ts";
+  import { admin, currentUser, errorText, isAdmin, submit } from "../scripts/api.ts";
+  import { $, badge, cover, formatDate, h, link, loadPlaces, priceText, rating, routeUrl, toast } from "../scripts/ui.ts";
 
   const id = new URLSearchParams(location.search).get("id");
   const box = $("#place");
@@ -19,6 +20,24 @@ import Base from "../layouts/Base.astro";
     const minutes = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
     const instagram = p.instagram?.replace(/^@/, "");
     const mapBox = h("div", { class: "map map--pick" });
+    async function proposeRemoval(button: HTMLButtonElement) {
+      if (!currentUser()) { location.href = link(`account/?next=${encodeURIComponent(location.pathname + location.search)}`); return; }
+      if (!confirm("Предложить удалить эту карточку? Её скроют, когда это подтвердят другие жители.")) return;
+      button.disabled = true;
+      try {
+        await submit("places", { name: p!.name.slice(0, 80), category: p!.category, address: p!.address, replaces: p!.id, action: "delete" });
+        button.textContent = "Заявка на удаление отправлена";
+        toast("Другие жители должны подтвердить удаление.");
+      } catch (e) {
+        toast(errorText(e));
+        button.disabled = false;
+      }
+    }
+    async function removeNow() {
+      if (!confirm(`Удалить «${p!.name}» без голосования? Вернуть можно в админ-панели.`)) return;
+      try { await admin.removeCard(p!.id); location.href = link("search/"); }
+      catch (e) { toast(errorText(e)); }
+    }
     const unknown = (text: string) => h("span", { class: "muted" }, text);
     const rows = [
       h("a", { class: "back", href: link("search/"), onclick: (e: Event) => {
@@ -26,7 +45,7 @@ import Base from "../layouts/Base.astro";
       } }, "← К поиску"),
       cover(p, "cover cover--big"),
       p.isDemo && h("span", { class: "demo" }, "Демо-пример"),
-      h("h1", { class: "page" }, p.name),
+      h("h1", { class: "page", "data-no-i18n": true }, p.name),
       h("span", { class: "muted" }, p.typeLabel),
       h("span", { class: "muted" }, `${priceText(p)} · ${rating(p)}`),
       h("div", {}, badge(p)),
@@ -48,9 +67,13 @@ import Base from "../layouts/Base.astro";
             field.select();
           }
         } }, "Поделиться"),
-        p.mine && p.rowId
-          ? h("a", { class: "button button--ghost", href: link(`add/?edit=${p.rowId}`) }, "Изменить")
-          : h("a", { class: "button button--ghost", href: link(`add/?replace=${encodeURIComponent(p.id)}`) }, "Предложить изменение"),
+        h("a", { class: "button button--ghost", href: link(`add/?replace=${encodeURIComponent(p.id)}`) }, "Предложить изменение"),
+        h("button", { class: "button button--ghost", type: "button", onclick: (e: Event) => proposeRemoval(e.currentTarget as HTMLButtonElement) }, "Предложить удалить"),
+      ),
+      h("div", { id: "admin-tools", class: "panel row", hidden: true },
+        h("strong", {}, "Администратор:"),
+        h("a", { class: "button button--small", href: link(`add/?admin=${encodeURIComponent(p.id)}`) }, "Изменить сразу"),
+        h("button", { class: "button button--small button--danger", type: "button", onclick: removeNow }, "Удалить сразу"),
       ),
       p.description && h("p", {}, p.description),
       h("h3", {}, "Адрес"),
@@ -68,6 +91,7 @@ import Base from "../layouts/Base.astro";
       ...(p.reviews ?? []).map(([stars, text, date]) => h("div", { class: "panel" }, h("span", { class: "muted" }, `Пример · ${stars} из 5 · ${formatDate(date)}`), h("p", {}, text))),
     ];
     box.replaceChildren(...(rows.filter(Boolean) as Node[]));
+    isAdmin().then((yes) => { if (yes) $("#admin-tools").hidden = false; });
     if (located) {
       const { createMap, placeMarker } = await import("../scripts/map.ts");
       const map = createMap(mapBox, { center: { lat: p.lat!, lng: p.lng! }, zoom: 16, interactive: false });

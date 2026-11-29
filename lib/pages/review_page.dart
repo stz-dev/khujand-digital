@@ -73,7 +73,11 @@ class _ReviewPageState extends State<ReviewPage> {
             ),
             const SizedBox(height: 12),
             Text(
-              d['replaces'] == null ? S.kindNew : S.kindEdit,
+              d['action'] == 'delete'
+                  ? S.kindDelete
+                  : d['replaces'] == null
+                  ? S.kindNew
+                  : S.kindEdit,
               style: context.caption,
             ),
             const SizedBox(height: 4),

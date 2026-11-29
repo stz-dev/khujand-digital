@@ -1,0 +1,168 @@
+---
+import Base from "../layouts/Base.astro";
+---
+<Base title="Админ-панель" description="Управление карточками, заявками, ивентами и настройками Khujand Digital.">
+  <h1 class="page">Админ-панель</h1>
+  <p id="gate" role="status">Проверяем права…</p>
+  <div id="panel" hidden>
+    <div class="chips" role="tablist">
+      <button class="chip" type="button" data-tab="cards" aria-pressed="true">Карточки</button>
+      <button class="chip" type="button" data-tab="requests" aria-pressed="false">Заявки</button>
+      <button class="chip" type="button" data-tab="events" aria-pressed="false">Ивенты</button>
+      <button class="chip" type="button" data-tab="settings" aria-pressed="false">Настройки</button>
+    </div>
+
+    <section id="cards" class="stack">
+      <div class="row">
+        <input id="find" class="field admin-find" type="search" placeholder="Название или адрес" aria-label="Найти карточку" />
+        <a class="button button--small" id="new-card">+ Новая карточка</a>
+      </div>
+      <div id="card-list" class="stack"></div>
+      <h3>Удалённые карточки</h3>
+      <div id="hidden-list" class="stack"></div>
+    </section>
+
+    <section id="requests" class="stack" hidden></section>
+    <section id="events" class="grid" hidden></section>
+
+    <section id="settings" class="form stack" hidden>
+      <form id="votes" class="panel">
+        <h3>Голосование</h3>
+        <label for="approve">Сколько одобрений нужно</label>
+        <input class="field" id="approve" type="number" min="1" max="50" value="3" />
+        <label for="reject">Сколько голосов против отклоняют</label>
+        <input class="field" id="reject" type="number" min="1" max="50" value="3" />
+        <p><button class="button button--small">Сохранить</button></p>
+      </form>
+      <form id="gemini" class="panel">
+        <h3>Нейросеть Gemini</h3>
+        <p id="ai-state" class="muted"></p>
+        <label for="ai-key">Новый API-ключ</label>
+        <input class="field" id="ai-key" type="password" autocomplete="off" spellcheck="false" />
+        <p class="muted">Ключ уходит только на ваш сервер и обратно не показывается. Пустое поле оставляет прежний.</p>
+        <label for="ai-model">Модель</label>
+        <input class="field" id="ai-model" maxlength="60" />
+        <p class="row">
+          <button class="button button--small">Сохранить</button>
+          <button class="button button--small button--ghost" type="button" id="ai-test">Проверить</button>
+          <button class="button button--small button--danger" type="button" id="ai-off">Удалить ключ</button>
+        </p>
+      </form>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .admin-find { flex: 1; min-width: 200px; }
+  :global(.admin-row) { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+</style>
+
+<script>
+  import { admin, aiRecommend, connected, currentUser, errorText, geminiStatus, hiddenCards, isAdmin, publishedEvents, publishedPlaces } from "../scripts/api.ts";
+  import { eventCard } from "../scripts/events.ts";
+  import { merge } from "../scripts/merge.ts";
+  import { categories, normalize, type Place } from "../scripts/search.ts";
+  import { $, h, link, toast } from "../scripts/ui.ts";
+
+  const statuses: Record<string, string> = { pending: "На проверке", published: "Опубликовано", rejected: "Отклонено" };
+  let all: Place[] = [];
+  let hidden: string[] = [];
+
+  /** Действие администратора: сообщение об ошибке и обновление списка. */
+  async function act(work: () => Promise<unknown>, done: string) {
+    try { await work(); toast(done); await load(); }
+    catch (e) { toast(errorText(e)); }
+  }
+  const button = (label: string, onclick: () => void, cls = "button--ghost") =>
+    h("button", { class: `button button--small ${cls}`, type: "button", onclick }, label);
+
+  function renderCards() {
+    const needle = normalize($<HTMLInputElement>("#find").value.trim());
+    const found = all.filter((p) => !needle || normalize(`${p.name} ${p.address ?? ""}`).includes(needle));
+    const row = (p: Place, removed: boolean) => h("div", { class: "panel admin-row" },
+      h("div", {}, h("strong", {}, p.name), h("div", { class: "muted" }, [categories[p.category], p.address].filter(Boolean).join(" · "))),
+      h("div", { class: "row" }, ...(removed
+        ? [button("Вернуть", () => act(() => admin.restoreCard(p.id), "Карточка возвращена."), "")]
+        : [h("a", { class: "button button--small button--ghost", href: link(`place/?id=${encodeURIComponent(p.id)}`) }, "Открыть"),
+           h("a", { class: "button button--small", href: link(`add/?admin=${encodeURIComponent(p.id)}`) }, "Изменить"),
+           button("Удалить", () => { if (confirm(`Удалить «${p.name}»? Вернуть можно ниже.`)) act(() => admin.removeCard(p.id), "Карточка удалена."); }, "button--danger")])));
+    const visible = found.filter((p) => !hidden.includes(p.id));
+    $("#card-list").replaceChildren(h("p", { class: "muted" }, `Найдено: ${visible.length}`), ...visible.slice(0, 40).map((p) => row(p, false)));
+    const gone = all.filter((p) => hidden.includes(p.id));
+    $("#hidden-list").replaceChildren(...(gone.length ? gone.map((p) => row(p, true)) : [h("p", { class: "muted" }, "Пусто")]));
+  }
+
+  function renderRequests(rows: any[]) {
+    $("#requests").replaceChildren(...(rows.length ? rows.map((r) => h("div", { class: "panel admin-row" },
+      h("div", {},
+        h("strong", {}, r.name),
+        h("div", { class: "muted" }, [r.action === "delete" ? "Удаление карточки" : r.replaces ? "Правка карточки" : "Новое место", statuses[r.status], r.address].filter(Boolean).join(" · ")),
+        r.description ? h("div", {}, r.description) : null),
+      h("div", { class: "row" },
+        r.status !== "published" ? button("Опубликовать", () => act(() => admin.setStatus(r.id, "published"), "Опубликовано."), "") : null,
+        r.status !== "rejected" ? button("Отклонить", () => act(() => admin.setStatus(r.id, "rejected"), "Отклонено.")) : null,
+        button("Удалить заявку", () => { if (confirm(`Удалить заявку «${r.name}» навсегда?`)) act(() => admin.deletePlace(r.id), "Заявка удалена."); }, "button--danger"))))
+      : [h("p", {}, "Заявок нет.")]));
+  }
+
+  async function load() {
+    const [curated, osm, users, gone, requests, events, ai] = await Promise.all([
+      fetch(link("data/curated.json")).then((r) => r.json()),
+      fetch(link("data/places.json")).then((r) => r.json()),
+      publishedPlaces(), hiddenCards(), admin.places(), publishedEvents(), geminiStatus(),
+    ]);
+    // Список включает и удалённые карточки, чтобы их можно было вернуть.
+    all = merge([...curated.places, ...osm.places.map((p: Place) => ({ ...p, source: "osm" }))], users);
+    hidden = gone;
+    renderCards();
+    renderRequests(requests);
+    $("#events").replaceChildren(...(events.length ? events.map((e) => eventCard(e, true)) : [h("p", {}, "Опубликованных ивентов нет.")]));
+    $("#ai-state").textContent = ai.enabled ? "Ключ задан. Рекомендации включены." : "Ключ не задан. Работает обычный поиск.";
+    $<HTMLInputElement>("#ai-model").value = ai.model;
+  }
+
+  document.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((tab) => tab.addEventListener("click", () => {
+    document.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((t) => {
+      t.setAttribute("aria-pressed", String(t === tab));
+      $(`#${t.dataset.tab}`).hidden = t !== tab;
+    });
+  }));
+  $("#find").addEventListener("input", renderCards);
+  $<HTMLAnchorElement>("#new-card").href = link("add/");
+  $("#votes").addEventListener("submit", (e) => {
+    e.preventDefault();
+    act(async () => {
+      await admin.setSetting("approvals_needed", Number($<HTMLInputElement>("#approve").value));
+      await admin.setSetting("rejections_needed", Number($<HTMLInputElement>("#reject").value));
+    }, "Сохранено.");
+  });
+  const key = $<HTMLInputElement>("#ai-key");
+  $("#gemini").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const entered = key.value.trim();
+    act(async () => { await admin.setGemini(entered || null, $<HTMLInputElement>("#ai-model").value); key.value = ""; }, "Сохранено.");
+  });
+  $("#ai-off").addEventListener("click", () => {
+    if (confirm("Удалить ключ Gemini с сервера?")) act(() => admin.setGemini("", ""), "Ключ удалён.");
+  });
+  $("#ai-test").addEventListener("click", async () => {
+    $("#ai-state").textContent = "Проверяем…";
+    try {
+      const picks = await aiRecommend("кофе", [{ id: "test", name: "Кофейня", type: "Кофе" }], "ru");
+      $("#ai-state").textContent = picks.length ? "Нейросеть отвечает." : "Ключ не задан или нейросеть ничего не выбрала.";
+    } catch (e) {
+      $("#ai-state").textContent = `Нейросеть не отвечает: ${(e as Error).message}`;
+    }
+  });
+
+  const gate = $("#gate");
+  if (!connected) gate.textContent = "Сервер не подключён.";
+  else if (!currentUser()) gate.replaceChildren(h("a", { class: "button", href: link(`account/?next=${encodeURIComponent(location.pathname)}`) }, "Войти"));
+  else isAdmin().then(async (yes) => {
+    // Права всё равно проверяет сервер при каждом действии.
+    if (!yes) { gate.textContent = "У этого аккаунта нет прав администратора."; return; }
+    await load();
+    gate.hidden = true;
+    $("#panel").hidden = false;
+  }).catch((e) => (gate.textContent = errorText(e)));
+</script>
