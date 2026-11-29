@@ -1,0 +1,410 @@
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../config.dart';
+import '../data/models.dart';
+import '../l10n/strings.dart';
+import '../search.dart';
+import '../services/location.dart';
+import '../theme.dart';
+import 'common.dart';
+import 'shell.dart';
+
+const _city = LatLng(AppConfig.cityLat, AppConfig.cityLng);
+
+/// Фильтры перекрашивают плитки OpenStreetMap в цвета сайта.
+const _lightTiles = ColorFilter.matrix(<double>[
+  0.46, 0.46, 0.06, 0, 8, //
+  0.24, 0.70, 0.06, 0, 6, //
+  0.24, 0.46, 0.30, 0, 10, //
+  0, 0, 0, 1, 0, //
+]);
+const _darkTiles = ColorFilter.matrix(<double>[
+  -0.18, -0.60, -0.06, 0, 224, //
+  -0.18, -0.60, -0.06, 0, 227, //
+  -0.18, -0.62, -0.06, 0, 240, //
+  0, 0, 0, 1, 0, //
+]);
+
+(Color, Color) _pinColors(Category c) => switch (c) {
+  Category.food => (const Color(0xFFB84A24), Brand.peach),
+  Category.coffee => (const Color(0xFF7A4B18), Brand.sand),
+  Category.friends => (Brand.violet, Brand.lavender),
+  Category.shop => (const Color(0xFF1F7A55), Brand.mint),
+  Category.service => (const Color(0xFF2459B0), Brand.sky),
+};
+
+class KhujandMap extends StatefulWidget {
+  const KhujandMap({
+    super.key,
+    this.places = const [],
+    this.interactive = true,
+    this.focus,
+    this.onPick,
+    this.picked,
+  });
+
+  /// Плитки грузятся из сети; в тестах выключены.
+  static bool tilesEnabled = true;
+
+  final List<Place> places;
+
+  /// false — неподвижная превью-карта, не мешает прокрутке.
+  final bool interactive;
+
+  /// Место, на котором нужно открыть карту. Иначе весь Худжанд.
+  final Place? focus;
+
+  /// Выбор точки нажатием.
+  final ValueChanged<GeoPoint>? onPick;
+  final GeoPoint? picked;
+
+  @override
+  State<KhujandMap> createState() => _KhujandMapState();
+}
+
+class _KhujandMapState extends State<KhujandMap> {
+  final _controller = MapController();
+  Place? _selected;
+  GeoPoint? _me;
+  bool _locating = false;
+
+  /// Издалека метки мелкие, чтобы город оставался читаемым.
+  late bool _far = widget.focus == null;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _locate() async {
+    setState(() => _locating = true);
+    final result = await locate();
+    if (!mounted) return;
+    setState(() {
+      _locating = false;
+      _me = result.point ?? _me;
+    });
+    final point = result.point;
+    if (point != null) {
+      _controller.move(LatLng(point.lat, point.lng), 15);
+      widget.onPick?.call(point);
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(result.problem!),
+          action: result.openSettings == null
+              ? null
+              : SnackBarAction(
+                  label: S.settings,
+                  onPressed: () => result.openSettings!(),
+                ),
+        ),
+      );
+    }
+  }
+
+  void _zoom(double delta) {
+    final camera = _controller.camera;
+    _controller.move(camera.center, (camera.zoom + delta).clamp(10, 18));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final focus = widget.focus;
+    final selected = widget.places.contains(_selected) ? _selected : null;
+
+    final map = FlutterMap(
+      mapController: _controller,
+      options: MapOptions(
+        initialCenter: focus?.lat != null
+            ? LatLng(focus!.lat!, focus.lng!)
+            : _city,
+        initialZoom: focus != null ? 16 : 13,
+        minZoom: 10,
+        maxZoom: 18,
+        backgroundColor: context.colors.surface,
+        interactionOptions: InteractionOptions(
+          flags: widget.interactive
+              ? InteractiveFlag.all & ~InteractiveFlag.rotate
+              : InteractiveFlag.none,
+        ),
+        onPositionChanged: (camera, _) {
+          final far = camera.zoom < 14.5;
+          if (far != _far) setState(() => _far = far);
+        },
+        onTap: (_, point) {
+          if (widget.onPick != null) {
+            widget.onPick!(GeoPoint(point.latitude, point.longitude));
+          } else {
+            setState(() => _selected = null);
+          }
+        },
+      ),
+      children: [
+        if (KhujandMap.tilesEnabled)
+          TileLayer(
+            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+            userAgentPackageName: 'tj.khujanddigital.khujand_digital',
+            maxNativeZoom: 19,
+            // Фильтр на каждой плитке: общий фильтр слоя в вебе иногда
+            // не перерисовывался до первого движения карты.
+            tileDisplay: const TileDisplay.instantaneous(),
+            tileBuilder: (_, tile, _) => ColorFiltered(
+              colorFilter: dark ? _darkTiles : _lightTiles,
+              child: tile,
+            ),
+          ),
+        MarkerLayer(
+          markers: [
+            // Выбранная метка рисуется последней, то есть сверху.
+            for (final p in [
+              ...widget.places.where((p) => p != selected),
+              ?selected,
+            ])
+              if (p.lat != null && p.lng != null) _marker(p, p == selected),
+            if (_me != null)
+              Marker(
+                point: LatLng(_me!.lat, _me!.lng),
+                width: 28,
+                height: 28,
+                child: Semantics(
+                  label: S.myLocation,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Brand.violet,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 4),
+                      boxShadow: const [
+                        BoxShadow(color: Color(0x665B3DF5), blurRadius: 12),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            if (widget.picked != null)
+              Marker(
+                point: LatLng(widget.picked!.lat, widget.picked!.lng),
+                width: 48,
+                height: 48,
+                alignment: Alignment.topCenter,
+                child: const Icon(
+                  Icons.location_on,
+                  size: 48,
+                  color: Brand.violet,
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+
+    return Stack(
+      children: [
+        Positioned.fill(child: map),
+        Positioned(
+          left: 8,
+          bottom: 8,
+          child: _Credit(interactive: widget.interactive),
+        ),
+        if (widget.interactive)
+          Positioned(
+            right: 12,
+            top: 12,
+            child: Column(
+              children: [
+                _control(Icons.add, S.zoomIn, () => _zoom(1)),
+                _control(Icons.remove, S.zoomOut, () => _zoom(-1)),
+                _control(
+                  Icons.location_city,
+                  S.showCity,
+                  () => _controller.move(_city, 13),
+                ),
+                _control(
+                  _locating ? Icons.hourglass_top : Icons.my_location,
+                  S.myLocation,
+                  _locating ? null : _locate,
+                ),
+              ],
+            ),
+          ),
+        if (selected != null)
+          Positioned(
+            left: 12,
+            right: 12,
+            bottom: 40,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: _Preview(
+                  place: selected,
+                  distance: distanceTo(selected, _me),
+                  onClose: () => setState(() => _selected = null),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _control(IconData icon, String label, VoidCallback? onTap) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: IconButton(
+      tooltip: label,
+      onPressed: onTap,
+      icon: Icon(icon),
+      style: IconButton.styleFrom(
+        backgroundColor: context.colors.surface,
+        foregroundColor: context.colors.text,
+        elevation: 3,
+        shadowColor: context.shadowColor,
+        minimumSize: const Size(44, 44),
+      ),
+    ),
+  );
+
+  Marker _marker(Place p, bool selected) {
+    final (fill, icon) = _pinColors(p.category);
+    final small = _far && !selected;
+    final size = selected ? 44.0 : (small ? 14.0 : 30.0);
+    // Область нажатия больше самой точки.
+    final area = selected ? 44.0 : 30.0;
+    final dot = Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: fill,
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white, width: 2),
+        boxShadow: const [
+          BoxShadow(color: Color(0x55000000), offset: Offset(0, 2)),
+        ],
+      ),
+      child: small
+          ? null
+          : Icon(categoryIcon(p.category), size: size * 0.55, color: icon),
+    );
+    final pin = Center(child: dot);
+    return Marker(
+      point: LatLng(p.lat!, p.lng!),
+      width: area,
+      height: area,
+      child: widget.interactive && widget.onPick == null
+          ? Semantics(
+              button: true,
+              label: p.name,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => setState(() => _selected = p),
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: pin,
+                ),
+              ),
+            )
+          : pin,
+    );
+  }
+}
+
+class _Credit extends StatelessWidget {
+  const _Credit({required this.interactive});
+  final bool interactive;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: Text(S.osmCredit, style: context.caption.copyWith(fontSize: 12)),
+    );
+    return Material(
+      color: context.colors.surface,
+      borderRadius: BorderRadius.circular(Radii.s),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(Radii.s),
+        onTap: () => launchUrl(
+          Uri.https('www.openstreetmap.org', '/copyright'),
+          mode: LaunchMode.externalApplication,
+        ),
+        child: label,
+      ),
+    );
+  }
+}
+
+class _Preview extends StatelessWidget {
+  const _Preview({required this.place, required this.onClose, this.distance});
+  final Place place;
+  final double? distance;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    return Raised(
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        place.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.texts.titleMedium,
+                      ),
+                      Text(
+                        [
+                          place.typeLabel,
+                          if (place.avgPrice != null) priceText(place),
+                          if (distance != null) S.km(distance!),
+                          if (place.isDemo) S.demoExample,
+                        ].join(' · '),
+                        style: context.caption,
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: S.close,
+                  onPressed: onClose,
+                  icon: const Icon(Icons.close),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton(
+                  onPressed: () =>
+                      Navigator.of(context).pushNamed('/place/${place.id}'),
+                  child: const Text(S.details),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () =>
+                      openLink(context, routeUri(place.lat!, place.lng!)),
+                  icon: const Icon(Icons.directions_outlined),
+                  label: const Text(S.route),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

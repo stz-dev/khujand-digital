@@ -1,7 +1,11 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:khujand_digital/data/demo_places.dart';
 import 'package:khujand_digital/data/models.dart';
 import 'package:khujand_digital/search.dart';
+import 'package:khujand_digital/services/gemini.dart';
 
 void main() {
   final now = DateTime.utc(2026, 11, 29, 7); // 12:00 в Худжанде
@@ -73,5 +77,39 @@ void main() {
     const night = Hours(18 * 60, 2 * 60);
     expect(night.isOpenAt(DateTime(2026, 1, 1, 1)), isTrue);
     expect(night.isOpenAt(DateTime(2026, 1, 1, 12)), isFalse);
+  });
+
+  test('все места из OpenStreetMap читаются и лежат в Худжанде', () {
+    final data = jsonDecode(
+      File('assets/data/places_osm.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
+    final places = [
+      for (final p in data['places'] as List)
+        Place.fromOsm(p as Map<String, dynamic>),
+    ];
+    expect(places.length, greaterThan(100));
+    expect(places.map((p) => p.id).toSet().length, places.length);
+    expect(
+      places.every((p) => p.lat! > 40.2 && p.lat! < 40.4 && p.avgPrice == null),
+      isTrue,
+    );
+  });
+
+  test('ответ нейросети: незнакомые значения отбрасываются', () {
+    final parsed = GeminiSearch.conditionsFrom({
+      'category': 'casino',
+      'price': 'low',
+      'features': ['wifi', 'pool'],
+      'tags': ['самса', 'drop table'],
+      'words': <String>[],
+      'nearby': true,
+      'openNow': false,
+    });
+    expect(parsed.nearby, isTrue);
+    expect(parsed.conditions, {
+      const PriceIs(PriceLevel.low),
+      const HasFeature(Feature.wifi),
+      const HasTag('самса'),
+    });
   });
 }

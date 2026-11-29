@@ -1,11 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../config.dart';
 import '../data/demo_places.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 import '../l10n/strings.dart';
 import '../theme.dart';
+import '../widgets/category_blocks.dart';
 import '../widgets/common.dart';
+import '../widgets/khujand_map.dart';
 import '../widgets/search_field.dart';
 import '../widgets/shell.dart';
 
@@ -62,8 +65,10 @@ class _HomeContent extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(height: context.fluid(20, 72)),
-        const _DemoBadge(),
-        const SizedBox(height: 12),
+        if (AppConfig.showDemo) ...[
+          const _DemoBadge(),
+          const SizedBox(height: 12),
+        ],
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 840),
           child: Column(
@@ -99,7 +104,23 @@ class _HomeContent extends StatelessWidget {
           ),
         ),
         const SectionTitle(S.wishes),
-        const _Bento(),
+        CategoryBlocks(
+          onSelect: (c) => _openSearch(context, {'category': c.name}),
+        ),
+        const SectionTitle(S.mapTitle),
+        Raised(
+          radius: Radii.l,
+          child: SizedBox(
+            height: context.isPhone ? 260 : 360,
+            child: KhujandMap(places: places, interactive: false),
+          ),
+        ),
+        const SizedBox(height: 16),
+        FilledButton.icon(
+          onPressed: () => _openSearch(context, {'view': 'map'}),
+          icon: const Icon(Icons.map_outlined),
+          label: const Text(S.openMap),
+        ),
         if (collections.isNotEmpty) ...[
           const SectionTitle(S.collections),
           for (final (collection, items) in collections) ...[
@@ -191,79 +212,6 @@ class _DemoBadge extends StatelessWidget {
   }
 }
 
-class _Bento extends StatelessWidget {
-  const _Bento();
-
-  @override
-  Widget build(BuildContext context) {
-    const fills = [
-      Brand.peach,
-      Brand.sand,
-      Brand.lavender,
-      Brand.mint,
-      Brand.sky,
-    ];
-    return LayoutBuilder(
-      builder: (context, box) {
-        const gap = 12.0;
-        final wide = box.maxWidth >= 720;
-        double width(int i) {
-          // ПК: ряд из 2 крупных и ряд из 3. Телефон: первая во всю ширину.
-          if (wide) {
-            return i < 2
-                ? (box.maxWidth - gap) / 2
-                : (box.maxWidth - gap * 2) / 3;
-          }
-          return i == 0 ? box.maxWidth : (box.maxWidth - gap) / 2;
-        }
-
-        return Wrap(
-          spacing: gap,
-          runSpacing: gap,
-          children: [
-            for (final (i, category) in Category.values.indexed)
-              SizedBox(
-                width: width(i).floorToDouble(),
-                child: Material(
-                  color: fills[i],
-                  borderRadius: BorderRadius.circular(Radii.l),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () =>
-                        _openSearch(context, {'category': category.name}),
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        minHeight: wide ? (i < 2 ? 200 : 160) : 132,
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(
-                              categoryIcon(category),
-                              size: 36,
-                              color: Brand.ink,
-                            ),
-                            const SizedBox(height: 24),
-                            Text(
-                              category.label,
-                              style: context.h3.copyWith(color: Brand.ink),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        );
-      },
-    );
-  }
-}
-
 class _AddCta extends StatelessWidget {
   const _AddCta();
 
@@ -275,6 +223,9 @@ class _AddCta extends StatelessWidget {
       decoration: BoxDecoration(
         color: Brand.violet,
         borderRadius: BorderRadius.circular(Radii.l),
+        boxShadow: const [
+          BoxShadow(color: Color(0xFF3D24C4), offset: Offset(0, 5)),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -294,7 +245,7 @@ class _AddCta extends StatelessWidget {
               backgroundColor: Brand.lime,
               foregroundColor: Brand.ink,
             ),
-            onPressed: () => showSoon(context, S.soonAdd),
+            onPressed: () => openAddPlace(context),
             icon: const Icon(Icons.add),
             label: const Text(S.addPlace),
           ),
@@ -316,6 +267,7 @@ class _OwnersCta extends StatelessWidget {
         color: context.colors.surface,
         border: Border.all(color: context.colors.line),
         borderRadius: BorderRadius.circular(Radii.l),
+        boxShadow: context.volume,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -343,6 +295,7 @@ class _Footer extends StatelessWidget {
       (S.aboutTitle, S.aboutText),
       (S.checkTitle, S.checkText),
       (S.contactsTitle, S.contactsText),
+      ('OpenStreetMap', S.osmCredit),
     ];
     return DecoratedBox(
       decoration: BoxDecoration(

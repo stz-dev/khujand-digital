@@ -5,9 +5,12 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data/repository.dart';
 import 'l10n/strings.dart';
+import 'pages/add_place_page.dart';
 import 'pages/home_page.dart';
 import 'pages/place_page.dart';
+import 'pages/requests_page.dart';
 import 'pages/search_page.dart';
+import 'services/gemini.dart';
 import 'theme.dart';
 
 void main() {
@@ -24,6 +27,7 @@ class KhujandApp extends StatefulWidget {
     this.initialRoute,
     this.initialDark,
     this.repository = const PlaceRepository(),
+    this.ai,
   });
 
   /// Подключает шрифт Onest. В тестах не передаётся, чтобы не ходить в сеть.
@@ -31,6 +35,7 @@ class KhujandApp extends StatefulWidget {
   final String? initialRoute;
   final bool? initialDark;
   final PlaceRepository repository;
+  final GeminiSearch? ai;
 
   static KhujandAppState of(BuildContext context) =>
       context.findAncestorStateOfType<KhujandAppState>()!;
@@ -46,6 +51,8 @@ class KhujandAppState extends State<KhujandApp> {
     null => ThemeMode.system,
   };
 
+  late final GeminiSearch _ai = widget.ai ?? GeminiSearch();
+
   void toggleTheme(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     setState(() => _mode = dark ? ThemeMode.light : ThemeMode.dark);
@@ -58,6 +65,7 @@ class KhujandAppState extends State<KhujandApp> {
     if (segments.isNotEmpty && segments.first == 'search') {
       page = SearchPage(
         repository: widget.repository,
+        ai: _ai,
         initialQuery: uri.queryParameters['q'] ?? '',
         initialCategory: uri.queryParameters['category'],
         smallOnly: uri.queryParameters['small'] == '1',
@@ -65,6 +73,10 @@ class KhujandAppState extends State<KhujandApp> {
       );
     } else if (segments.length == 2 && segments.first == 'place') {
       page = PlacePage(repository: widget.repository, id: segments[1]);
+    } else if (uri.path == '/add') {
+      page = AddPlacePage(repository: widget.repository);
+    } else if (uri.path == '/requests') {
+      page = const RequestsPage();
     } else {
       page = HomePage(repository: widget.repository);
     }

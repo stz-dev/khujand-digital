@@ -1,4 +1,3 @@
-import 'package:geolocator/geolocator.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../config.dart';
@@ -7,8 +6,11 @@ import '../data/models.dart';
 import '../data/repository.dart';
 import '../l10n/strings.dart';
 import '../search.dart';
+import '../services/gemini.dart';
+import '../services/location.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/khujand_map.dart';
 import '../widgets/search_field.dart';
 import '../widgets/shell.dart';
 
@@ -16,6 +18,7 @@ class SearchPage extends StatefulWidget {
   const SearchPage({
     super.key,
     required this.repository,
+    required this.ai,
     this.initialQuery = '',
     this.initialCategory,
     this.smallOnly = false,
@@ -23,6 +26,7 @@ class SearchPage extends StatefulWidget {
   });
 
   final PlaceRepository repository;
+  final GeminiSearch ai;
   final String initialQuery;
   final String? initialCategory;
   final bool smallOnly, mapView;
@@ -41,7 +45,10 @@ class _SearchPageState extends State<SearchPage> {
     if (widget.smallOnly) const SmallOnly(),
   };
   GeoPoint? _location;
-  bool _locationFailed = false;
+  LocationResult? _failure;
+  _AiState _ai = _AiState.off;
+  int _request = 0;
+  int _shown = AppConfig.pageSize;
 
   /// Фильтры слушают это значение, чтобы лист снизу обновлялся сразу.
   final _revision = ValueNotifier(0);
@@ -53,6 +60,7 @@ class _SearchPageState extends State<SearchPage> {
     super.initState();
     // Место спрашиваем только потому, что человек сам попросил «рядом».
     if (parseQuery(_query).nearby) _locate();
+    _askAi(_query);
   }
 
   @override
@@ -62,7 +70,10 @@ class _SearchPageState extends State<SearchPage> {
   }
 
   void _update(VoidCallback change) {
-    setState(change);
+    setState(() {
+      change();
+      _shown = AppConfig.pageSize;
+    });
     _revision.value++;
   }
 
@@ -73,37 +84,52 @@ class _SearchPageState extends State<SearchPage> {
       _parsed = parsed.conditions;
     });
     if (parsed.nearby) _locate();
+    _askAi(text);
+  }
+
+  /// Сначала сразу показывается обычный разбор, затем его уточняет нейросеть.
+  Future<void> _askAi(String text) async {
+    final request = ++_request;
+    final local = parseQuery(text);
+    if (!widget.ai.enabled || text.trim().isEmpty) {
+      _ai = _AiState.off;
+      return;
+    }
+    setState(() => _ai = _AiState.working);
+    try {
+      final parsed = await widget.ai.parse(text);
+      final places = await widget.repository.load();
+      // Пока ждали ответ, человек мог изменить запрос.
+      if (!mounted || request != _request) return;
+      bool empty(Set<Condition> c) =>
+          search(places, c, from: _location, now: DateTime.now()).isEmpty;
+      final worse =
+          parsed.conditions.isEmpty ||
+          (empty(parsed.conditions) && !empty(local.conditions));
+      _update(() {
+        if (!worse) _parsed = {...parsed.conditions};
+        _ai = worse ? _AiState.off : _AiState.done;
+      });
+      if (parsed.nearby && !local.nearby) _locate();
+    } catch (_) {
+      if (mounted && request == _request) {
+        setState(() => _ai = _AiState.failed);
+      }
+    }
   }
 
   Future<void> _locate() async {
-    GeoPoint? point;
-    try {
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (permission == LocationPermission.always ||
-          permission == LocationPermission.whileInUse) {
-        final position = await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(
-            accuracy: LocationAccuracy.medium,
-            timeLimit: Duration(seconds: 10),
-          ),
-        );
-        point = GeoPoint(position.latitude, position.longitude);
-      }
-    } catch (_) {
-      // Отказ или недоступность: ниже предложим выбрать район.
-    }
+    final result = await locate();
     if (!mounted) return;
     _update(() {
-      _location = point;
-      _locationFailed = point == null;
-      if (point == null) _manual.removeWhere((c) => c is WithinKm);
+      _location = result.point ?? _location;
+      _failure = result.point == null ? result : null;
+      if (_location == null) _manual.removeWhere((c) => c is WithinKm);
     });
   }
 
   void _remove(Condition c) => _update(() {
+    _cancelAi();
     _parsed.remove(c);
     _manual.remove(c);
   });
@@ -112,6 +138,7 @@ class _SearchPageState extends State<SearchPage> {
   void _toggle(Condition c, {bool single = true}) {
     final active = _conditions.contains(c);
     _update(() {
+      _cancelAi();
       if (active) {
         _parsed.remove(c);
         _manual.remove(c);
@@ -126,7 +153,14 @@ class _SearchPageState extends State<SearchPage> {
     if (!active && c is WithinKm && _location == null) _locate();
   }
 
+  void _cancelAi() {
+    _request++;
+    if (_ai == _AiState.working) _ai = _AiState.off;
+  }
+
   void _reset() => _update(() {
+    _cancelAi();
+    _ai = _AiState.off;
     _query = '';
     _parsed = {};
     _manual.clear();
@@ -213,7 +247,8 @@ class _SearchPageState extends State<SearchPage> {
         group(S.distance, [
           for (final v in AppConfig.distanceOptionsKm) WithinKm(v),
         ]),
-        group(S.district, [for (final v in demoDistricts) DistrictIs(v)]),
+        if (AppConfig.showDemo)
+          group(S.district, [for (final v in demoDistricts) DistrictIs(v)]),
         group(S.features, [
           for (final v in Feature.values) HasFeature(v),
           const SmallOnly(),
@@ -221,6 +256,120 @@ class _SearchPageState extends State<SearchPage> {
         group(S.openNow, const [OpenNow()], single: false, note: S.openNowNote),
         TextButton(onPressed: _reset, child: const Text(S.reset)),
         const SizedBox(height: 16),
+      ],
+    );
+  }
+
+  List<Widget> _notes(BuildContext context) {
+    final failure = _failure;
+    final conditions = _conditions;
+    return [
+      if (_ai != _AiState.off) ...[
+        Semantics(
+          liveRegion: true,
+          child: Row(
+            children: [
+              if (_ai == _AiState.working)
+                const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              else
+                const Icon(Icons.auto_awesome, size: 18),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(switch (_ai) {
+                  _AiState.working => '${S.aiWorking} ${S.aiPrivacy}',
+                  _AiState.failed => S.aiFailed,
+                  _ => '${S.aiDone}. ${S.aiPrivacy}',
+                }, style: context.caption),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+      ],
+      if (conditions.isNotEmpty) ...[
+        Text(S.understood, style: context.caption),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final c in conditions)
+              AppChip(
+                label: c.label,
+                active: true,
+                removable: true,
+                onTap: () => _remove(c),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+      ],
+      if (failure != null) ...[
+        Text(failure.problem!, style: context.body),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            if (failure.openSettings != null)
+              AppChip(
+                label: S.settings,
+                icon: Icons.settings_outlined,
+                onTap: () => failure.openSettings!(),
+              ),
+            if (AppConfig.showDemo)
+              for (final d in demoDistricts)
+                AppChip(
+                  label: d,
+                  active: conditions.contains(DistrictIs(d)),
+                  onTap: () => _toggle(DistrictIs(d)),
+                ),
+          ],
+        ),
+        const SizedBox(height: 12),
+      ],
+      if (_location != null) ...[
+        Text(S.locationOn, style: context.caption),
+        const SizedBox(height: 8),
+      ],
+    ];
+  }
+
+  Widget _toolbar(BuildContext context, int count, {required bool filters}) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Semantics(
+          liveRegion: true,
+          child: Text(S.found(count), style: context.h3),
+        ),
+        AppChip(
+          label: S.list,
+          icon: Icons.view_agenda_outlined,
+          active: !_map,
+          onTap: () => setState(() => _map = false),
+        ),
+        AppChip(
+          label: S.map,
+          icon: Icons.map_outlined,
+          active: _map,
+          onTap: () => setState(() => _map = true),
+        ),
+        if (!_map)
+          AppChip(
+            label: S.nearMe,
+            icon: Icons.near_me_outlined,
+            active: _location != null,
+            onTap: _locate,
+          ),
+        if (filters)
+          AppChip(label: S.filters, icon: Icons.tune, onTap: _openFilters),
       ],
     );
   }
@@ -240,76 +389,8 @@ class _SearchPageState extends State<SearchPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (conditions.isNotEmpty) ...[
-          Text(S.understood, style: context.caption),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final c in conditions)
-                AppChip(
-                  label: c.label,
-                  active: true,
-                  removable: true,
-                  onTap: () => _remove(c),
-                ),
-            ],
-          ),
-          const SizedBox(height: 16),
-        ],
-        if (_locationFailed) ...[
-          Text(S.locationDenied, style: context.body),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final d in demoDistricts)
-                AppChip(
-                  label: d,
-                  active: conditions.contains(DistrictIs(d)),
-                  onTap: () => _toggle(DistrictIs(d)),
-                ),
-            ],
-          ),
-          const SizedBox(height: 16),
-        ],
-        if (_location != null) ...[
-          Text(S.locationOn, style: context.caption),
-          const SizedBox(height: 8),
-        ],
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Semantics(
-              liveRegion: true,
-              child: Text(S.found(found.length), style: context.h3),
-            ),
-            AppChip(
-              label: S.list,
-              icon: Icons.view_agenda_outlined,
-              active: !_map,
-              onTap: () => setState(() => _map = false),
-            ),
-            AppChip(
-              label: S.map,
-              icon: Icons.map_outlined,
-              active: _map,
-              onTap: () => setState(() => _map = true),
-            ),
-            AppChip(
-              label: S.nearMe,
-              icon: Icons.near_me_outlined,
-              active: _location != null,
-              onTap: _locate,
-            ),
-            if (!context.isDesktop)
-              AppChip(label: S.filters, icon: Icons.tune, onTap: _openFilters),
-          ],
-        ),
+        ..._notes(context),
+        _toolbar(context, found.length, filters: !context.isDesktop),
         const SizedBox(height: 16),
         if (found.isEmpty) ...[
           StateMessage(
@@ -319,7 +400,7 @@ class _SearchPageState extends State<SearchPage> {
             actions: [
               FilledButton(onPressed: _reset, child: const Text(S.reset)),
               OutlinedButton(
-                onPressed: () => showSoon(context, S.soonAdd),
+                onPressed: () => openAddPlace(context),
                 child: const Text(S.addPlace),
               ),
             ],
@@ -337,23 +418,95 @@ class _SearchPageState extends State<SearchPage> {
                 PlaceCard(p),
             ],
           ),
-        ] else if (_map)
-          MapStub(places: found, height: 440)
-        else
-          CardGrid(children: [for (final p in found) card(p)]),
+        ] else ...[
+          CardGrid(children: [for (final p in found.take(_shown)) card(p)]),
+          if (found.length > _shown) ...[
+            const SizedBox(height: 20),
+            Center(
+              child: OutlinedButton(
+                onPressed: () => setState(() => _shown += AppConfig.pageSize),
+                child: const Text(S.showMore),
+              ),
+            ),
+          ],
+        ],
+      ],
+    );
+  }
+
+  Widget _searchRow(BuildContext context, List<Place> places) => Row(
+    children: [
+      IconButton(
+        tooltip: S.toHome,
+        onPressed: () => goHome(context),
+        icon: const Icon(Icons.arrow_back),
+      ),
+      const SizedBox(width: 4),
+      Expanded(
+        child: SearchField(places: places, initial: _query, onSubmit: _submit),
+      ),
+    ],
+  );
+
+  /// Карта на весь экран; подсказки и чипы занимают не больше трети.
+  Widget _mapBody(BuildContext context, List<Place> places) {
+    final found = search(
+      places,
+      _conditions,
+      from: _location,
+      now: DateTime.now(),
+    );
+    return Column(
+      children: [
+        Contained(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _searchRow(context, places),
+                const SizedBox(height: 12),
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.sizeOf(context).height * 0.25,
+                  ),
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ..._notes(context),
+                        _toolbar(context, found.length, filters: true),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Expanded(child: KhujandMap(places: found)),
       ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    bool onTab(NavTab next) {
+      if (next == NavTab.home) return false;
+      setState(() => _map = next == NavTab.map);
+      return true;
+    }
+
+    if (_map) {
+      return PageShell(
+        tab: NavTab.map,
+        onTab: onTab,
+        body: Loaded(load: widget.repository.load, builder: _mapBody),
+      );
+    }
     return PageShell(
-      tab: _map ? NavTab.map : NavTab.search,
-      onTab: (next) {
-        if (next == NavTab.home) return false;
-        setState(() => _map = next == NavTab.map);
-        return true;
-      },
+      tab: NavTab.search,
+      onTab: onTab,
       children: [
         Contained(
           child: Loaded(
@@ -363,23 +516,7 @@ class _SearchPageState extends State<SearchPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      IconButton(
-                        tooltip: S.toHome,
-                        onPressed: () => goHome(context),
-                        icon: const Icon(Icons.arrow_back),
-                      ),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: SearchField(
-                          places: places,
-                          initial: _query,
-                          onSubmit: _submit,
-                        ),
-                      ),
-                    ],
-                  ),
+                  _searchRow(context, places),
                   const SizedBox(height: 20),
                   if (context.isDesktop)
                     Row(
@@ -401,3 +538,5 @@ class _SearchPageState extends State<SearchPage> {
     );
   }
 }
+
+enum _AiState { off, working, done, failed }

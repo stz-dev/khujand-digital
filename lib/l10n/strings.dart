@@ -2,7 +2,60 @@
 /// перевод должен проверить носитель языка.
 abstract final class S {
   static const appName = 'Khujand Digital';
-  static const demoBadge = 'Демо-данные';
+  static const demoBadge = 'Есть демо-примеры';
+  static const demoExample = 'Демо-пример';
+  static const statusOsm = 'Из OpenStreetMap, редакцией не проверено';
+  static const osmCredit = '© участники OpenStreetMap';
+  static const osmHours = 'По данным OpenStreetMap, не подтверждены';
+  static const mapTitle = 'Худжанд на карте';
+  static const openMap = 'Открыть карту';
+  static const myLocation = 'Где я';
+  static const zoomIn = 'Приблизить';
+  static const zoomOut = 'Отдалить';
+  static const showCity = 'Весь город';
+  static const details = 'Подробнее';
+  static const close = 'Закрыть';
+  static const showMore = 'Показать ещё';
+  static const locationOff =
+      'Геолокация выключена. Включите её или выберите место на карте.';
+  static const locationBlocked =
+      'Доступ к местоположению запрещён. Разрешите его в настройках.';
+  static const locationError = 'Не получилось определить, где вы.';
+  static const settings = 'Настройки';
+  static const aiWorking = 'Нейросеть разбирает запрос…';
+  static const aiDone = 'Запрос разобран нейросетью Gemini';
+  static const aiFailed = 'Нейросеть недоступна, работает обычный поиск.';
+  static const aiPrivacy = 'Текст запроса отправляется в Google Gemini.';
+  static const stepName = 'Название';
+  static const stepPlace = 'Где находится';
+  static const stepMore = 'Дополнительно';
+  static const fieldName = 'Название';
+  static const fieldAddress = 'Адрес и ориентир («рядом с …»)';
+  static const fieldPhone = 'Телефон';
+  static const fieldInstagram = 'Instagram';
+  static const fieldDescription = 'Короткое описание';
+  static const pickOnMap = 'Нажмите на карту, чтобы поставить точку';
+  static const pointSet = 'Точка поставлена';
+  static const next = 'Дальше';
+  static const sendRequest = 'Отправить на проверку';
+  static const needName = 'Напишите название (от 2 букв)';
+  static const needCategory = 'Выберите категорию';
+  static const needLocation = 'Поставьте точку или напишите адрес';
+  static const draftSaved = 'Черновик сохраняется на этом устройстве';
+  static const duplicateTitle = 'Похожее место уже есть';
+  static const duplicateSame = 'Это оно';
+  static const duplicateOther = 'Это другое';
+  static const sentTitle = 'Заявка отправлена';
+  static const sentText = 'Место появится на сайте после проверки.';
+  static const demoSentTitle = 'Демо: заявка не отправлена';
+  static const demoSentText =
+      'Сервер заявок не подключён. Заявка сохранена только на этом устройстве.';
+  static const sendFailed =
+      'Не удалось отправить. Черновик сохранён, попробуйте ещё раз.';
+  static const myRequests = 'Мои заявки';
+  static const noRequests = 'Заявок пока нет.';
+  static const refresh = 'Обновить статусы';
+  static const addAnother = 'Добавить ещё';
   static const tjNotReady =
       'Таджикский перевод ещё готовится: его должен проверить носитель языка.';
   static const language = 'Язык';

@@ -63,6 +63,8 @@ class AppChip extends StatelessWidget {
       selected: active,
       child: Material(
         color: active ? c.text : c.surface,
+        elevation: 2,
+        shadowColor: context.shadowColor,
         shape: StadiumBorder(side: BorderSide(color: active ? c.text : c.line)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -119,6 +121,7 @@ class StatusBadge extends StatelessWidget {
       TrustBadge.editor => (Brand.sky, Icons.shield_outlined, S.statusEditor),
       TrustBadge.user => (null, Icons.help_outline, S.statusUser),
       TrustBadge.stale => (Brand.sand, Icons.schedule, S.statusStale),
+      TrustBadge.osm => (null, Icons.public, S.statusOsm),
     };
     final fg = fill == null ? c.text2 : Brand.ink;
     return Container(
@@ -240,13 +243,8 @@ class PlaceCard extends StatelessWidget {
     final c = context.colors;
     final checked = place.checkedAt;
     return Appear(
-      child: Material(
-        color: c.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Radii.m),
-          side: BorderSide(color: c.line),
-        ),
-        clipBehavior: Clip.antiAlias,
+      child: Raised(
+        radius: Radii.m,
         child: InkWell(
           onTap: () => Navigator.of(context).pushNamed('/place/${place.id}'),
           child: Column(
@@ -258,6 +256,10 @@ class PlaceCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (place.isDemo) ...[
+                      const DemoTag(),
+                      const SizedBox(height: 8),
+                    ],
                     Text(place.name, style: context.h3),
                     const SizedBox(height: 4),
                     Text(
@@ -268,13 +270,18 @@ class PlaceCard extends StatelessWidget {
                       ].join(' · '),
                       style: context.caption,
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      place.description,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.texts.bodyMedium,
-                    ),
+                    if (place.description.isNotEmpty ||
+                        place.address.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        place.description.isNotEmpty
+                            ? place.description
+                            : place.address,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.texts.bodyMedium,
+                      ),
+                    ],
                     if (reason != null) ...[
                       const SizedBox(height: 8),
                       Text(
@@ -461,90 +468,46 @@ class _LoadedState extends State<Loaded> {
   }
 }
 
-/// Схематичная карта с метками. Позже заменяется настоящей.
-class MapStub extends StatelessWidget {
-  const MapStub({super.key, required this.places, this.height = 360});
-  final List<Place> places;
-  final double height;
+/// Лёгкий объём: твёрдая нижняя грань и одна мягкая тень.
+class Raised extends StatelessWidget {
+  const Raised({super.key, required this.child, this.radius = Radii.m});
+  final Widget child;
+  final double radius;
 
   @override
   Widget build(BuildContext context) {
-    final located = places
-        .where((p) => p.lat != null && p.lng != null)
-        .toList();
-    double norm(double v, Iterable<double> all) {
-      final min = all.reduce((a, b) => a < b ? a : b);
-      final max = all.reduce((a, b) => a > b ? a : b);
-      return max == min ? 0.5 : (v - min) / (max - min);
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(Radii.m),
-          child: SizedBox(
-            height: height,
-            width: double.infinity,
-            child: LayoutBuilder(
-              builder: (context, box) => Stack(
-                children: [
-                  Positioned.fill(
-                    child: CustomPaint(
-                      painter: _StreetsPainter(
-                        context.colors.surface,
-                        context.colors.line,
-                      ),
-                    ),
-                  ),
-                  for (final p in located)
-                    Positioned(
-                      left:
-                          16 +
-                          norm(p.lng!, located.map((e) => e.lng!)) *
-                              (box.maxWidth - 80),
-                      top:
-                          16 +
-                          (1 - norm(p.lat!, located.map((e) => e.lat!))) *
-                              (height - 80),
-                      child: IconButton.filled(
-                        tooltip: p.name,
-                        onPressed: () =>
-                            Navigator.of(context).pushNamed('/place/${p.id}'),
-                        icon: Icon(categoryIcon(p.category)),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
+    final c = context.colors;
+    final shape = BorderRadius.circular(radius);
+    return DecoratedBox(
+      decoration: BoxDecoration(borderRadius: shape, boxShadow: context.volume),
+      child: Material(
+        color: c.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: shape,
+          side: BorderSide(color: c.line),
         ),
-        const SizedBox(height: 8),
-        Text(S.mapStub, style: context.caption),
-      ],
+        clipBehavior: Clip.antiAlias,
+        child: child,
+      ),
     );
   }
 }
 
-class _StreetsPainter extends CustomPainter {
-  _StreetsPainter(this.background, this.line);
-  final Color background, line;
+class DemoTag extends StatelessWidget {
+  const DemoTag({super.key});
 
   @override
-  void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, Paint()..color = background);
-    final street = Paint()
-      ..color = line
-      ..strokeWidth = 6;
-    for (var x = 40.0; x < size.width; x += 96) {
-      canvas.drawLine(Offset(x, 0), Offset(x + 30, size.height), street);
-    }
-    for (var y = 36.0; y < size.height; y += 80) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y - 18), street);
-    }
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: const ShapeDecoration(
+        color: Brand.lime,
+        shape: StadiumBorder(),
+      ),
+      child: Text(
+        S.demoExample,
+        style: context.caption.copyWith(color: Brand.ink),
+      ),
+    );
   }
-
-  @override
-  bool shouldRepaint(_StreetsPainter old) =>
-      old.background != background || old.line != line;
 }

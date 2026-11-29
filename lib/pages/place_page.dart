@@ -1,12 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../data/models.dart';
 import '../data/repository.dart';
 import '../l10n/strings.dart';
+import '../services/location.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/khujand_map.dart';
 import '../widgets/shell.dart';
 
 class PlacePage extends StatelessWidget {
@@ -49,16 +50,6 @@ class PlacePage extends StatelessWidget {
   }
 }
 
-Future<void> _open(BuildContext context, Uri uri) async {
-  var opened = false;
-  try {
-    opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-  } catch (_) {
-    opened = false;
-  }
-  if (!opened && context.mounted) showMessage(context, S.linkFailed);
-}
-
 class _PlaceContent extends StatelessWidget {
   const _PlaceContent(this.place);
   final Place place;
@@ -80,10 +71,11 @@ class _PlaceContent extends StatelessWidget {
         const SizedBox(height: 8),
         _Gallery(place),
         const SizedBox(height: 20),
+        if (place.isDemo) ...[const DemoTag(), const SizedBox(height: 8)],
         Semantics(header: true, child: Text(place.name, style: context.h2)),
         const SizedBox(height: 8),
         Text(
-          '${place.typeLabel} · ${priceText(place)} · ${S.demoBadge}',
+          '${place.typeLabel} · ${priceText(place)}',
           style: context.caption,
         ),
         const SizedBox(height: 8),
@@ -105,25 +97,20 @@ class _PlaceContent extends StatelessWidget {
             if (place.phone != null)
               FilledButton.icon(
                 onPressed: () =>
-                    _open(context, Uri(scheme: 'tel', path: place.phone)),
+                    openLink(context, Uri(scheme: 'tel', path: place.phone)),
                 icon: const Icon(Icons.call_outlined),
                 label: const Text(S.call),
               ),
             if (located)
               FilledButton.icon(
-                onPressed: () => _open(
-                  context,
-                  Uri.https('www.openstreetmap.org', '/', {
-                    'mlat': '${place.lat}',
-                    'mlon': '${place.lng}',
-                  }),
-                ),
+                onPressed: () =>
+                    openLink(context, routeUri(place.lat!, place.lng!)),
                 icon: const Icon(Icons.directions_outlined),
                 label: const Text(S.route),
               ),
             if (place.instagram != null)
               OutlinedButton.icon(
-                onPressed: () => _open(
+                onPressed: () => openLink(
                   context,
                   Uri.https('www.instagram.com', '/${place.instagram}'),
                 ),
@@ -137,7 +124,10 @@ class _PlaceContent extends StatelessWidget {
                     ? Uri.base
                           .replace(fragment: '/place/${place.id}')
                           .toString()
-                    : '${place.name}, ${place.address}';
+                    : [
+                        place.name,
+                        place.address,
+                      ].where((s) => s.isNotEmpty).join(', ');
                 await Clipboard.setData(ClipboardData(text: link));
                 if (context.mounted) showMessage(context, S.linkCopied);
               },
@@ -146,22 +136,46 @@ class _PlaceContent extends StatelessWidget {
             ),
           ],
         ),
-        const SectionTitle(S.about, small: true),
-        Text(place.description, style: context.body),
-        const SectionTitle(S.address, small: true),
-        Text('${place.district}. ${place.address}', style: context.body),
+        if (place.description.isNotEmpty) ...[
+          const SectionTitle(S.about, small: true),
+          Text(place.description, style: context.body),
+        ],
+        if (place.address.isNotEmpty || located) ...[
+          const SectionTitle(S.address, small: true),
+          if (place.address.isNotEmpty)
+            Text(
+              [
+                place.district,
+                place.address,
+              ].where((s) => s.isNotEmpty).join('. '),
+              style: context.body,
+            ),
+        ],
         if (located) ...[
           const SizedBox(height: 12),
-          MapStub(places: [place], height: 200),
-          Text(S.demoCoords, style: context.caption),
+          Raised(
+            child: SizedBox(
+              height: 220,
+              child: KhujandMap(
+                places: [place],
+                focus: place,
+                interactive: false,
+              ),
+            ),
+          ),
+          if (place.isDemo) ...[
+            const SizedBox(height: 8),
+            Text(S.demoCoords, style: context.caption),
+          ],
         ],
         const SectionTitle(S.hours, small: true),
-        Text(
-          place.hours == null
-              ? S.hoursUnknown
-              : '${S.daily} ${place.hours!.label}',
-          style: context.body,
-        ),
+        if (place.hours != null)
+          Text('${S.daily} ${place.hours!.label}', style: context.body)
+        else if (place.openingHours != null) ...[
+          Text(place.openingHours!, style: context.body),
+          Text(S.osmHours, style: context.caption),
+        ] else
+          Text(S.hoursUnknown, style: context.body),
         if (place.menu.isNotEmpty) ...[
           const SectionTitle(S.menu, small: true),
           for (final item in place.menu)
@@ -338,7 +352,7 @@ class _ReviewsState extends State<_Reviews> {
                   Text(S.sourceSoon, style: context.caption)
                 else
                   TextButton(
-                    onPressed: () => _open(context, Uri.parse(note.url!)),
+                    onPressed: () => openLink(context, Uri.parse(note.url!)),
                     child: Text(note.sourceName),
                   ),
               ],

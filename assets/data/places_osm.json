@@ -1,0 +1,6307 @@
+{
+ "source": "OpenStreetMap",
+ "license": "ODbL 1.0",
+ "fetchedAt": "2026-11-29",
+ "places": [
+  {
+   "id": "osm-n5828663486",
+   "name": "'Kurutob Cafe Camilla",
+   "category": "coffee",
+   "alsoIn": [
+    "food"
+   ],
+   "kind": "food",
+   "typeLabel": "Кофейня",
+   "address": "хиёбони Исмоили Сомонӣ",
+   "lat": 40.282003,
+   "lng": 69.624201,
+   "openingHours": "Mo-Su 09:00-23:00",
+   "tags": [
+    "кофе",
+    "обед",
+    "пицца",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n910355554",
+   "name": "Tcell Cafe",
+   "category": "coffee",
+   "alsoIn": [
+    "food"
+   ],
+   "kind": "food",
+   "typeLabel": "Кофейня",
+   "lat": 40.282543,
+   "lng": 69.627496,
+   "tags": [
+    "бургер",
+    "кофе",
+    "обед",
+    "чай"
+   ],
+   "features": [
+    "wifi"
+   ]
+  },
+  {
+   "id": "osm-n5828638291",
+   "name": "Кафе 'Печелка'",
+   "category": "coffee",
+   "alsoIn": [
+    "food"
+   ],
+   "kind": "food",
+   "typeLabel": "Кофейня",
+   "lat": 40.273224,
+   "lng": 69.639171,
+   "tags": [
+    "cafe 'pechelka'",
+    "кофе",
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n11556061063",
+   "name": "Шаҳди Хуҷанд",
+   "category": "coffee",
+   "alsoIn": [
+    "food"
+   ],
+   "kind": "food",
+   "typeLabel": "Кофейня",
+   "lat": 40.295083,
+   "lng": 69.603224,
+   "openingHours": "Mo-Su 10:00-21:00",
+   "tags": [
+    "кофе",
+    "обед",
+    "пицца",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n4794842419",
+   "name": "4 плюс",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "address": "Рифъат Хочиев",
+   "lat": 40.295383,
+   "lng": 69.609104,
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-n4794842420",
+   "name": "777",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "address": "Рифъат Хочиев",
+   "lat": 40.295906,
+   "lng": 69.610623,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n5828726586",
+   "name": "Adibon",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.285357,
+   "lng": 69.621162,
+   "tags": [
+    "обед",
+    "чай"
+   ],
+   "features": [
+    "outdoor",
+    "wifi"
+   ]
+  },
+  {
+   "id": "osm-n2950782956",
+   "name": "Cafe Visol",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.284577,
+   "lng": 69.618418,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-w945337593",
+   "name": "Chicken Fry",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Быстрое питание",
+   "lat": 40.304581,
+   "lng": 69.634086,
+   "tags": [
+    "обед"
+   ]
+  },
+  {
+   "id": "osm-n13095715937",
+   "name": "Coffee Moose",
+   "category": "food",
+   "alsoIn": [
+    "coffee"
+   ],
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.282651,
+   "lng": 69.61904,
+   "tags": [
+    "кофе",
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n9789542791",
+   "name": "Dondurma Cikolata",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.284307,
+   "lng": 69.624194,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n13982769201",
+   "name": "Forel",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.294886,
+   "lng": 69.639154,
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-w1109902107",
+   "name": "HotDoggers",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "address": "хиёбони Исмоили Сомонӣ",
+   "lat": 40.278755,
+   "lng": 69.62918,
+   "openingHours": "08:00-23:00",
+   "tags": [
+    "обед",
+    "чай"
+   ],
+   "features": [
+    "takeaway"
+   ]
+  },
+  {
+   "id": "osm-n5828750785",
+   "name": "Ice cream Pochta",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Мороженое",
+   "lat": 40.285379,
+   "lng": 69.620364,
+   "tags": [
+    "десерт",
+    "мороженое"
+   ]
+  },
+  {
+   "id": "osm-n5828701586",
+   "name": "Khujand Star",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "address": "Рачабовхо",
+   "lat": 40.285541,
+   "lng": 69.620401,
+   "tags": [
+    "кофе",
+    "курица",
+    "обед",
+    "ужин",
+    "шашлык"
+   ]
+  },
+  {
+   "id": "osm-n13972232609",
+   "name": "MAG Food",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Быстрое питание",
+   "lat": 40.28345,
+   "lng": 69.618895,
+   "tags": [
+    "обед"
+   ]
+  },
+  {
+   "id": "osm-n4666632702",
+   "name": "Omar Khayyam",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.284423,
+   "lng": 69.618063,
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-w593616964",
+   "name": "Restaurant \"Tajikistan\"",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.307973,
+   "lng": 69.636282,
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-n10000926233",
+   "name": "Sambusa Azizon",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Быстрое питание",
+   "address": "хиёбони Камоли Хучанди, 83-Б",
+   "lat": 40.277357,
+   "lng": 69.611698,
+   "openingHours": "Mo-Sa 08:00-18:00",
+   "tags": [
+    "обед",
+    "самбӯсахонаи \"азизон\""
+   ]
+  },
+  {
+   "id": "osm-n7093650694",
+   "name": "TFC",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Быстрое питание",
+   "address": "хиёбони Камоли Хуҷандӣ, 160",
+   "lat": 40.281967,
+   "lng": 69.625511,
+   "phone": "+992927758282",
+   "openingHours": "Mo-Su 09:00-21:00",
+   "tags": [
+    "бургер",
+    "курица",
+    "обед",
+    "пицца"
+   ],
+   "features": [
+    "takeaway"
+   ]
+  },
+  {
+   "id": "osm-n7041238796",
+   "name": "TFC - Taj Fried Chicken",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Быстрое питание",
+   "address": "хиёбони Камоли Хучанди, 108",
+   "lat": 40.280536,
+   "lng": 69.617325,
+   "phone": "+992927758282",
+   "openingHours": "Mo-Su 09:00-21:00",
+   "tags": [
+    "бургер",
+    "курица",
+    "обед",
+    "пицца"
+   ],
+   "features": [
+    "takeaway"
+   ]
+  },
+  {
+   "id": "osm-n4231939491",
+   "name": "Taj Burger",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Быстрое питание",
+   "lat": 40.292363,
+   "lng": 69.619584,
+   "tags": [
+    "обед"
+   ]
+  },
+  {
+   "id": "osm-n4740381828",
+   "name": "TajBurger",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Быстрое питание",
+   "address": "хиёбони Исмоили Сомонӣ, 49",
+   "lat": 40.279841,
+   "lng": 69.627215,
+   "openingHours": "Mo-Su 07:00-23:00",
+   "tags": [
+    "tajburger",
+    "бургер",
+    "обед",
+    "пицца"
+   ],
+   "features": [
+    "wifi"
+   ]
+  },
+  {
+   "id": "osm-n5160260521",
+   "name": "TajBurger",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Быстрое питание",
+   "address": "ул. Хаким Кари, 52а",
+   "lat": 40.281033,
+   "lng": 69.616818,
+   "openingHours": "Mo-Su 08:00-23:00",
+   "tags": [
+    "бургер",
+    "обед",
+    "пицца"
+   ],
+   "features": [
+    "wifi"
+   ]
+  },
+  {
+   "id": "osm-n4231935799",
+   "name": "Visol",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.299007,
+   "lng": 69.616117,
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-n4794816654",
+   "name": "АНГУБИН",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.294726,
+   "lng": 69.606225,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n5991238918",
+   "name": "Абдуло",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.268168,
+   "lng": 69.637305,
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-n5992985186",
+   "name": "Азамхон",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.264912,
+   "lng": 69.60704,
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-w288374523",
+   "name": "Азизон",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.276532,
+   "lng": 69.631438,
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-n5991238922",
+   "name": "Амири",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.268147,
+   "lng": 69.623266,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n5991228358",
+   "name": "Анора",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.268626,
+   "lng": 69.637237,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n5531807421",
+   "name": "Анситу",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.281945,
+   "lng": 69.641582,
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-n6712181415",
+   "name": "Ачоиб",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "address": "Рифъат Хочиев, Ачоиб",
+   "lat": 40.297615,
+   "lng": 69.614393,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n4807728125",
+   "name": "Аюбҷон",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.279372,
+   "lng": 69.615344,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n4794816651",
+   "name": "БУХОРО",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.295094,
+   "lng": 69.60299,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n4794861306",
+   "name": "Барбароса",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.303336,
+   "lng": 69.652603,
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-n4860170321",
+   "name": "Барги Сабз",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "address": "хиёбони Камоли Хуҷандӣ, 153а",
+   "lat": 40.281015,
+   "lng": 69.619649,
+   "openingHours": "Mo-Su 07:00-18:00",
+   "tags": [
+    "bargi sabz",
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-n4773953023",
+   "name": "Барги Саьз",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Быстрое питание",
+   "lat": 40.281014,
+   "lng": 69.619583,
+   "openingHours": "Mo-Su 07:00-18:00",
+   "tags": [
+    "bargi sabs (green leaf)",
+    "обед"
+   ]
+  },
+  {
+   "id": "osm-w486948721",
+   "name": "Барс Бург",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.313686,
+   "lng": 69.661058,
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-n4794989522",
+   "name": "Бахтиёр",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.270071,
+   "lng": 69.635797,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n2919995136",
+   "name": "Буратино",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Мороженое",
+   "lat": 40.266501,
+   "lng": 69.649269,
+   "tags": [
+    "buratino",
+    "десерт",
+    "мороженое"
+   ]
+  },
+  {
+   "id": "osm-n3573996273",
+   "name": "Гулбахор",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.274196,
+   "lng": 69.639031,
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-n6712181412",
+   "name": "Гулшан",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "address": "Рифъат Хочиев, Гулшан",
+   "lat": 40.296757,
+   "lng": 69.612749,
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-n9787343108",
+   "name": "Донер",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Быстрое питание",
+   "lat": 40.285152,
+   "lng": 69.622157,
+   "tags": [
+    "обед"
+   ]
+  },
+  {
+   "id": "osm-n1534910749",
+   "name": "Дусти",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.281807,
+   "lng": 69.625729,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n911490084",
+   "name": "Дустмухаммад",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.277434,
+   "lng": 69.630031,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n4231935492",
+   "name": "Зайтун",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.299188,
+   "lng": 69.637887,
+   "tags": [
+    "zaytun",
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-n4794813293",
+   "name": "Золотой Мяч",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "address": "хиёбони Исмоили Сомонӣ",
+   "lat": 40.284974,
+   "lng": 69.624048,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n4231971489",
+   "name": "ИстиРохат",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.299012,
+   "lng": 69.61168,
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-n4744075950",
+   "name": "Истиклол",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.299312,
+   "lng": 69.644535,
+   "openingHours": "Mo-Su 08:00-24:00",
+   "tags": [
+    "istiqlol",
+    "обед",
+    "ужин"
+   ],
+   "features": [
+    "wifi"
+   ]
+  },
+  {
+   "id": "osm-n4807732922",
+   "name": "Калъаи Хучанд",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.280976,
+   "lng": 69.619108,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n9789542762",
+   "name": "Канноди",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кондитерская",
+   "lat": 40.283657,
+   "lng": 69.624658,
+   "tags": [
+    "десерт",
+    "сладости"
+   ]
+  },
+  {
+   "id": "osm-w331076312",
+   "name": "Кафе \"Суман\"",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.302345,
+   "lng": 69.636674,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-w1319612778",
+   "name": "Кафе Азизи Дил",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.25503,
+   "lng": 69.643425,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n4902978424",
+   "name": "Кафе Ачоиб",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.297534,
+   "lng": 69.613829,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-w464706938",
+   "name": "Кафе Дустмухаммад",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "address": "кучаи Чукурак, 56А",
+   "lat": 40.277591,
+   "lng": 69.630143,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n6712014977",
+   "name": "Кафе Комрон",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "address": "18мкр, Кафе Комрон",
+   "lat": 40.294968,
+   "lng": 69.602011,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n3585565947",
+   "name": "Кафе Райхон, Саффрон, Лимпопо",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "address": "Рифъат Хочиев, Кафе Райхон, Саффрон, Лимпопо",
+   "lat": 40.296507,
+   "lng": 69.6124,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-w500050726",
+   "name": "Кафе Райхон, Саффрон, Лимпопо",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "address": "Рифъат Хочиев",
+   "lat": 40.29643,
+   "lng": 69.612347,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n6711977591",
+   "name": "Кафе Сахо",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "address": "13 мкр, Кафе Сахо",
+   "lat": 40.294625,
+   "lng": 69.588118,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n9959362818",
+   "name": "Кафе Ханиф",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.272962,
+   "lng": 69.639648,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-w331018477",
+   "name": "Кафе Хони Хучанд",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "address": "проезд Мавлонбекова",
+   "lat": 40.28468,
+   "lng": 69.620197,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-w1268574549",
+   "name": "Кафе Шаршара",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.25627,
+   "lng": 69.644396,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-w266169681",
+   "name": "Кахвахона Сарой/Сарай",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "address": "20 мкр",
+   "lat": 40.298829,
+   "lng": 69.616248,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n4270035998",
+   "name": "Кондитерская \"Наргиз\"",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кондитерская",
+   "address": "хиёбони Исмоили Сомонӣ",
+   "lat": 40.269757,
+   "lng": 69.645471,
+   "tags": [
+    "десерт",
+    "сладости"
+   ]
+  },
+  {
+   "id": "osm-n9789542798",
+   "name": "Кофе шоп",
+   "category": "food",
+   "alsoIn": [
+    "coffee"
+   ],
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.284569,
+   "lng": 69.623979,
+   "tags": [
+    "кофе",
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-w1493777154",
+   "name": "Кушхавз Чойхона",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.28643,
+   "lng": 69.62823,
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-n13687689814",
+   "name": "Лаззати Нотакрор",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.26881,
+   "lng": 69.647997,
+   "tags": [
+    "курица",
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-n5992985485",
+   "name": "Максуди дилхо",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.26532,
+   "lng": 69.608654,
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-w487457612",
+   "name": "Маърифат",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.284612,
+   "lng": 69.618158,
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-n9789542760",
+   "name": "Милано",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.283708,
+   "lng": 69.624678,
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-n4516698289",
+   "name": "Минутка",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кондитерская",
+   "address": "куч.М.Танбури",
+   "lat": 40.282533,
+   "lng": 69.618454,
+   "tags": [
+    "десерт",
+    "сладости"
+   ]
+  },
+  {
+   "id": "osm-w620534268",
+   "name": "Мирзовали",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.263224,
+   "lng": 69.660825,
+   "openingHours": "08:00-22:00",
+   "tags": [
+    "обед",
+    "ужин",
+    "шашлык"
+   ],
+   "features": [
+    "takeaway"
+   ]
+  },
+  {
+   "id": "osm-n4533609136",
+   "name": "Мороженное 12",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.291632,
+   "lng": 69.587044,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n4533609149",
+   "name": "Мороженное 12",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.291697,
+   "lng": 69.58684,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n5830042185",
+   "name": "Мороженое Абдулло",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Мороженое",
+   "address": "20мкр",
+   "lat": 40.298716,
+   "lng": 69.615923,
+   "tags": [
+    "ice cream abdullo",
+    "десерт",
+    "мороженое"
+   ]
+  },
+  {
+   "id": "osm-n14251298693",
+   "name": "Мохибарени Амон",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "address": "кучаи Гагарин",
+   "lat": 40.286035,
+   "lng": 69.642122,
+   "openingHours": "10:00-23:59",
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n4533609154",
+   "name": "Насиба",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.294567,
+   "lng": 69.599499,
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-n9785241649",
+   "name": "Насиба",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.299005,
+   "lng": 69.618305,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n9789542812",
+   "name": "Насиба",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.2828,
+   "lng": 69.626474,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-w331035658",
+   "name": "Насиба",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.298467,
+   "lng": 69.616701,
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-n4231922595",
+   "name": "Насими Баҳор",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.29741,
+   "lng": 69.613475,
+   "openingHours": "Mo-Su 09:00-22:00",
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-n621324495",
+   "name": "Национальное кафе \"Зайтун\"",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.281699,
+   "lng": 69.618723,
+   "tags": [
+    "обед",
+    "плов",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n4794989523",
+   "name": "Нематчон",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.266977,
+   "lng": 69.637958,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n9785241617",
+   "name": "Нилюфар",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.296024,
+   "lng": 69.615611,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n4749009121",
+   "name": "Нури Аджам",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.29373,
+   "lng": 69.624246,
+   "tags": [
+    "nuri ajam",
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-n14332606880",
+   "name": "Нури Самарканд",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "address": "кучаи Якубова, 48",
+   "lat": 40.276218,
+   "lng": 69.609837,
+   "phone": "+992 92 944 11 14",
+   "tags": [
+    "обед",
+    "чай"
+   ],
+   "features": [
+    "wifi"
+   ]
+  },
+  {
+   "id": "osm-n3573990064",
+   "name": "Орзуи Ширин",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.279553,
+   "lng": 69.62773,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n6712181410",
+   "name": "Орузи Ширин (19 мкр)",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "address": "Рифъат Хочиев, Орузи Ширин (19 мкр)",
+   "lat": 40.295865,
+   "lng": 69.609224,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-w331033954",
+   "name": "Очил",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.307948,
+   "lng": 69.638327,
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-w331030723",
+   "name": "Ошхона",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.30646,
+   "lng": 69.633808,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n7438702790",
+   "name": "Панҷ дарё моҳӣ",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.294988,
+   "lng": 69.676655,
+   "tags": [
+    "panj daryo (five river) seafood",
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-n9787343095",
+   "name": "Паприка",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.287804,
+   "lng": 69.61893,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-w490251680",
+   "name": "Пирожки Ленин",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.281233,
+   "lng": 69.620986,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n6712181413",
+   "name": "Пиццерия Истиклол",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Быстрое питание",
+   "address": "Рифъат Хочиев, Пиццерия Истиклол",
+   "lat": 40.297025,
+   "lng": 69.613543,
+   "tags": [
+    "обед"
+   ]
+  },
+  {
+   "id": "osm-n4231935393",
+   "name": "Пончики-Орзу",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.291853,
+   "lng": 69.618643,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n5992986185",
+   "name": "Прес для Карова",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.265889,
+   "lng": 69.600713,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-w1252742092",
+   "name": "Равшан",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.284067,
+   "lng": 69.618105,
+   "tags": [
+    "ravshan",
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n4231922700",
+   "name": "Рахими",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.297984,
+   "lng": 69.615124,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n3576607462",
+   "name": "Сабза",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.280026,
+   "lng": 69.632589,
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-n3574336194",
+   "name": "Савр",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.276877,
+   "lng": 69.610726,
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-n9789542806",
+   "name": "Садбарг",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.286291,
+   "lng": 69.624,
+   "tags": [
+    "golden fish restaurant",
+    "обед",
+    "ужин"
+   ],
+   "features": [
+    "outdoor"
+   ]
+  },
+  {
+   "id": "osm-w288283179",
+   "name": "Самарканд",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.267847,
+   "lng": 69.65031,
+   "openingHours": "08:00-22:00",
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-w607240367",
+   "name": "Самбусахонаи \"Алкувейт\"",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Быстрое питание",
+   "address": "Гагарина",
+   "lat": 40.28934,
+   "lng": 69.64188,
+   "phone": "+992928757570",
+   "openingHours": "Mo-Sa 07:00-15:00",
+   "tags": [
+    "обед"
+   ],
+   "features": [
+    "outdoor"
+   ]
+  },
+  {
+   "id": "osm-n4503675890",
+   "name": "Самбусахонаи \"Дилписанд\" 33",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Быстрое питание",
+   "lat": 40.275538,
+   "lng": 69.610052,
+   "tags": [
+    "обед"
+   ]
+  },
+  {
+   "id": "osm-n6745280189",
+   "name": "Самбусахонаи 33 Дилписанд",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Быстрое питание",
+   "address": "кучаи Гагарин",
+   "lat": 40.273387,
+   "lng": 69.641933,
+   "tags": [
+    "обед"
+   ]
+  },
+  {
+   "id": "osm-n13459896820",
+   "name": "Самбусахонаи Гижда",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "address": "хиёбони Камоли Хучанди",
+   "lat": 40.276335,
+   "lng": 69.609882,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n6165552390",
+   "name": "Самбусная \"Дилписанд\"",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.307713,
+   "lng": 69.645656,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-w289149169",
+   "name": "Самса Анбарой",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Быстрое питание",
+   "lat": 40.27991,
+   "lng": 69.631044,
+   "openingHours": "07:00-19:00",
+   "tags": [
+    "обед",
+    "самса"
+   ]
+  },
+  {
+   "id": "osm-n4794890685",
+   "name": "Сафия",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.283128,
+   "lng": 69.641367,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-w486948724",
+   "name": "Сенатор \"Шоми Ором\"",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.313054,
+   "lng": 69.684114,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n9785226212",
+   "name": "Сихкабоби Рустамчон",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.295964,
+   "lng": 69.621012,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-w288378048",
+   "name": "Столовая ИЭТ ТГУК",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "address": "хиёбони Исмоили Сомонӣ, 169",
+   "lat": 40.273795,
+   "lng": 69.640649,
+   "openingHours": "08:00-17:00",
+   "tags": [
+    "обед",
+    "чай"
+   ],
+   "features": [
+    "wifi"
+   ]
+  },
+  {
+   "id": "osm-n9789542799",
+   "name": "Тачбургер",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Быстрое питание",
+   "lat": 40.284606,
+   "lng": 69.62394,
+   "tags": [
+    "обед"
+   ]
+  },
+  {
+   "id": "osm-w594114567",
+   "name": "Темурмалик",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "address": "кучаи Рахмон Набиев",
+   "lat": 40.28835,
+   "lng": 69.617643,
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-w749403128",
+   "name": "Темурмалик",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "address": "кучаи Набиев",
+   "lat": 40.281863,
+   "lng": 69.602098,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n6957900485",
+   "name": "Торти Дилбар",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кондитерская",
+   "lat": 40.280741,
+   "lng": 69.584232,
+   "openingHours": "Mo-Sa 07:00-20:00",
+   "tags": [
+    "dilbar cake",
+    "десерт",
+    "сладости"
+   ]
+  },
+  {
+   "id": "osm-n3585597209",
+   "name": "Туйхонаи Нигор",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.293918,
+   "lng": 69.597518,
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-n4794890688",
+   "name": "Фарзона",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "address": "кучаи Гагарина",
+   "lat": 40.275747,
+   "lng": 69.641188,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n3574018458",
+   "name": "Фирдавс (Белый Дом)",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.290562,
+   "lng": 69.642018,
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-n4231886390",
+   "name": "Фото Зона АЗИЗОН ВИДЕО",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.294142,
+   "lng": 69.644036,
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-w487950752",
+   "name": "Хубчам туйхона",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.299769,
+   "lng": 69.605481,
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-n3393379027",
+   "name": "Хушбахти",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "address": "Кӯчаи Камоли Хуҷандӣ",
+   "lat": 40.284171,
+   "lng": 69.632472,
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-n12741126280",
+   "name": "Чайхана Худжандская крепость",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.286503,
+   "lng": 69.616645,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-w288759212",
+   "name": "Чайхана Чайник",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.263674,
+   "lng": 69.660254,
+   "openingHours": "07:00-21:00",
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n6761860990",
+   "name": "Чойхонаи Кахрамон",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "address": "кучаи Хосилот, Чойхонаи Кахрамон",
+   "lat": 40.282887,
+   "lng": 69.644258,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n3498386418",
+   "name": "Чойхонаи миллӣ",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "address": "Қасри Арбоб",
+   "lat": 40.270981,
+   "lng": 69.692141,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n4807728124",
+   "name": "Чоршанбе",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.27979,
+   "lng": 69.615263,
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-n4794843123",
+   "name": "Чудо йогурт",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.296986,
+   "lng": 69.613374,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-w735286344",
+   "name": "ШАЙХБУРХОН БОГИ ФИРДАВС",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "address": "кучаи Шайхбурхон",
+   "lat": 40.281328,
+   "lng": 69.661044,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n3576618208",
+   "name": "Шарк",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.278661,
+   "lng": 69.632911,
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-n7934303185",
+   "name": "Шахзод",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кондитерская",
+   "address": "кучаи Пахтакор, 8",
+   "lat": 40.273185,
+   "lng": 69.60212,
+   "tags": [
+    "shahzod",
+    "десерт",
+    "сладости"
+   ]
+  },
+  {
+   "id": "osm-n7944625085",
+   "name": "Шашлычная",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Быстрое питание",
+   "address": "хиёбони Камоли Хуҷандӣ, 26.09.20",
+   "lat": 40.283626,
+   "lng": 69.63705,
+   "tags": [
+    "bbq",
+    "обед"
+   ]
+  },
+  {
+   "id": "osm-n4503675491",
+   "name": "Шашлычная \"Катикча\"",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.272013,
+   "lng": 69.604609,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n9787343100",
+   "name": "Ширин",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.287268,
+   "lng": 69.619123,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n4807728126",
+   "name": "Ширинихои Точикистон",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кондитерская",
+   "lat": 40.277648,
+   "lng": 69.612611,
+   "tags": [
+    "десерт",
+    "сладости"
+   ]
+  },
+  {
+   "id": "osm-n3585600911",
+   "name": "Шохин",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.290426,
+   "lng": 69.589949,
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-n4531760190",
+   "name": "Шукронаи Неъмат",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.266051,
+   "lng": 69.601065,
+   "tags": [
+    "обед",
+    "ужин",
+    "шукронаи неъмат"
+   ]
+  },
+  {
+   "id": "osm-n9785226204",
+   "name": "Яккасарой",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Ресторан",
+   "lat": 40.292247,
+   "lng": 69.620368,
+   "tags": [
+    "обед",
+    "ужин"
+   ]
+  },
+  {
+   "id": "osm-w266073715",
+   "name": "котельное кафе",
+   "category": "food",
+   "kind": "food",
+   "typeLabel": "Кафе",
+   "lat": 40.283903,
+   "lng": 69.582744,
+   "tags": [
+    "обед",
+    "чай"
+   ]
+  },
+  {
+   "id": "osm-n6738028099",
+   "name": "Coхибкорбанк, филиал в городе Худжанд",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Банк",
+   "address": "хиёбони Камоли Хучанди, 165",
+   "lat": 40.28153,
+   "lng": 69.623188,
+   "tags": [
+    "банк"
+   ]
+  },
+  {
+   "id": "osm-n9789542805",
+   "name": "Detskaya parikmaherskaya",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Парикмахерская",
+   "lat": 40.28598,
+   "lng": 69.623714,
+   "tags": [
+    "парикмахер",
+    "стрижка"
+   ]
+  },
+  {
+   "id": "osm-n4762189827",
+   "name": "Gas oil Station",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Заправка",
+   "lat": 40.304611,
+   "lng": 69.633065,
+   "tags": [
+    "заправка"
+   ]
+  },
+  {
+   "id": "osm-w462692942",
+   "name": "Halyk Bank",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Банк",
+   "lat": 40.26815,
+   "lng": 69.649978,
+   "tags": [
+    "банк"
+   ]
+  },
+  {
+   "id": "osm-n4807728731",
+   "name": "Imon international",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Банк",
+   "lat": 40.275674,
+   "lng": 69.609645,
+   "tags": [
+    "банк"
+   ]
+  },
+  {
+   "id": "osm-n9789542776",
+   "name": "Ive roshe",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Салон красоты",
+   "lat": 40.283477,
+   "lng": 69.624897,
+   "tags": [
+    "красота"
+   ]
+  },
+  {
+   "id": "osm-n3144513987",
+   "name": "Renzacci",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Магазин",
+   "address": "ул. Ленина, 199",
+   "lat": 40.269024,
+   "lng": 69.647501,
+   "openingHours": "08:00-18:00"
+  },
+  {
+   "id": "osm-n9787343106",
+   "name": "Sedef",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Стоматология",
+   "lat": 40.287905,
+   "lng": 69.621003,
+   "tags": [
+    "зубы",
+    "стоматолог"
+   ]
+  },
+  {
+   "id": "osm-w486950519",
+   "name": "АВТО-РЕМ-ЗАВОД",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Автосервис",
+   "lat": 40.282519,
+   "lng": 69.641017,
+   "tags": [
+    "авто",
+    "ремонт"
+   ]
+  },
+  {
+   "id": "osm-n6810693201",
+   "name": "АЗС",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Заправка",
+   "lat": 40.245992,
+   "lng": 69.704357,
+   "tags": [
+    "заправка"
+   ]
+  },
+  {
+   "id": "osm-n4794816653",
+   "name": "АЗС 18",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Заправка",
+   "lat": 40.294765,
+   "lng": 69.606457,
+   "tags": [
+    "заправка"
+   ]
+  },
+  {
+   "id": "osm-w1132756031",
+   "name": "АЗС Алат 12 мкр",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Заправка",
+   "address": "12 мкр, АЗС Алат",
+   "lat": 40.289664,
+   "lng": 69.581675,
+   "tags": [
+    "заправка"
+   ]
+  },
+  {
+   "id": "osm-n3576507194",
+   "name": "АЗС Газпромнефть",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Заправка",
+   "lat": 40.292322,
+   "lng": 69.6185,
+   "tags": [
+    "заправка"
+   ]
+  },
+  {
+   "id": "osm-w1550148625",
+   "name": "Автобазаи Лермонтов",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Автосервис",
+   "lat": 40.28781,
+   "lng": 69.635384,
+   "tags": [
+    "авто",
+    "ремонт"
+   ]
+  },
+  {
+   "id": "osm-n7077036385",
+   "name": "Автосервис Аккумуляторы",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Автосервис",
+   "lat": 40.284158,
+   "lng": 69.641861,
+   "tags": [
+    "auto service battery",
+    "авто",
+    "ремонт"
+   ]
+  },
+  {
+   "id": "osm-n6712014975",
+   "name": "Автосервис Алянс",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Автосервис",
+   "address": "13 мкр, Автосервис Алянс",
+   "lat": 40.294604,
+   "lng": 69.596932,
+   "tags": [
+    "авто",
+    "ремонт"
+   ]
+  },
+  {
+   "id": "osm-n2717527351",
+   "name": "Азиз компания",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Мастерская",
+   "lat": 40.281411,
+   "lng": 69.618478,
+   "tags": [
+    "ремонт"
+   ]
+  },
+  {
+   "id": "osm-n9789542807",
+   "name": "Акс",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Мастерская",
+   "lat": 40.286165,
+   "lng": 69.624094,
+   "tags": [
+    "ремонт"
+   ]
+  },
+  {
+   "id": "osm-n11872153885",
+   "name": "Алиф Банк",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Банк",
+   "lat": 40.300439,
+   "lng": 69.615611,
+   "tags": [
+    "банк"
+   ]
+  },
+  {
+   "id": "osm-n9789549622",
+   "name": "Амонатбанк",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Банк",
+   "lat": 40.281805,
+   "lng": 69.625135,
+   "tags": [
+    "банк"
+   ]
+  },
+  {
+   "id": "osm-w332226309",
+   "name": "Амонатбанк",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Банк",
+   "address": "хиёбони Камоли Хуҷандӣ, 185",
+   "lat": 40.283327,
+   "lng": 69.627867,
+   "tags": [
+    "банк"
+   ]
+  },
+  {
+   "id": "osm-n6741743918",
+   "name": "Амонатбонк",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Банк",
+   "address": "проезд Мавлонбекова",
+   "lat": 40.283936,
+   "lng": 69.620419,
+   "tags": [
+    "банк"
+   ]
+  },
+  {
+   "id": "osm-n6883885891",
+   "name": "Арби",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Автосервис",
+   "lat": 40.256272,
+   "lng": 69.652015,
+   "tags": [
+    "авто",
+    "ремонт"
+   ]
+  },
+  {
+   "id": "osm-n9785241630",
+   "name": "Асия",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Салон красоты",
+   "lat": 40.298478,
+   "lng": 69.616783,
+   "tags": [
+    "красота"
+   ]
+  },
+  {
+   "id": "osm-n5643265121",
+   "name": "Банк Эсхата",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Банк",
+   "address": "хиёбони Исмоили Сомонӣ, 10",
+   "lat": 40.285157,
+   "lng": 69.622089,
+   "phone": "446000600",
+   "openingHours": "24/7",
+   "tags": [
+    "eskhata bank",
+    "банк"
+   ]
+  },
+  {
+   "id": "osm-w289150293",
+   "name": "Банк Эсхата",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Банк",
+   "address": "Гагарин, 135",
+   "lat": 40.277378,
+   "lng": 69.641387,
+   "openingHours": "08:30-16:00",
+   "tags": [
+    "банк"
+   ]
+  },
+  {
+   "id": "osm-n13957627134",
+   "name": "Банс Эсхата",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Банк",
+   "lat": 40.306456,
+   "lng": 69.646201,
+   "openingHours": "Mo-Fr 08:00-17:00",
+   "tags": [
+    "банк"
+   ]
+  },
+  {
+   "id": "osm-w674706642",
+   "name": "Веннол",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Автосервис",
+   "lat": 40.283374,
+   "lng": 69.638556,
+   "tags": [
+    "авто",
+    "ремонт"
+   ]
+  },
+  {
+   "id": "osm-w266169634",
+   "name": "Ворис",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Мастерская",
+   "lat": 40.301235,
+   "lng": 69.643186,
+   "tags": [
+    "ремонт"
+   ]
+  },
+  {
+   "id": "osm-n6763991585",
+   "name": "ГБО VIP GAS",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Автосервис",
+   "lat": 40.314607,
+   "lng": 69.65623,
+   "tags": [
+    "авто",
+    "ремонт"
+   ]
+  },
+  {
+   "id": "osm-n6753842386",
+   "name": "ГБО Диджтроник",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Автосервис",
+   "lat": 40.305487,
+   "lng": 69.630402,
+   "tags": [
+    "lpg digitronicgas",
+    "авто",
+    "ремонт"
+   ]
+  },
+  {
+   "id": "osm-n3574020093",
+   "name": "ГазОйл",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Заправка",
+   "lat": 40.291437,
+   "lng": 69.641138,
+   "tags": [
+    "заправка"
+   ]
+  },
+  {
+   "id": "osm-n5455733590",
+   "name": "ГазОйл",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Заправка",
+   "lat": 40.288723,
+   "lng": 69.595,
+   "tags": [
+    "заправка"
+   ]
+  },
+  {
+   "id": "osm-w331249215",
+   "name": "ГазОйл",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Заправка",
+   "address": "Кучаи Гагарин",
+   "lat": 40.291716,
+   "lng": 69.640117,
+   "tags": [
+    "заправка"
+   ]
+  },
+  {
+   "id": "osm-w462697598",
+   "name": "ГазОйл",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Заправка",
+   "lat": 40.263937,
+   "lng": 69.656501,
+   "tags": [
+    "заправка"
+   ]
+  },
+  {
+   "id": "osm-n5991239188",
+   "name": "Газойл",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Заправка",
+   "lat": 40.268212,
+   "lng": 69.622046,
+   "tags": [
+    "gazoly",
+    "заправка"
+   ]
+  },
+  {
+   "id": "osm-w1413345932",
+   "name": "Газпромнефть",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Заправка",
+   "lat": 40.301644,
+   "lng": 69.647896,
+   "tags": [
+    "заправка"
+   ]
+  },
+  {
+   "id": "osm-n5283513451",
+   "name": "Гараж Волга",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Автосервис",
+   "lat": 40.30741,
+   "lng": 69.661925,
+   "tags": [
+    "авто",
+    "ремонт"
+   ]
+  },
+  {
+   "id": "osm-n13957636419",
+   "name": "Дармонгохи Хучанд",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Клиника",
+   "address": "34 МКР",
+   "lat": 40.306649,
+   "lng": 69.646215,
+   "tags": [
+    "врач",
+    "клиника"
+   ]
+  },
+  {
+   "id": "osm-n4794865331",
+   "name": "Дельфин",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Заправка",
+   "lat": 40.308385,
+   "lng": 69.666743,
+   "tags": [
+    "заправка"
+   ]
+  },
+  {
+   "id": "osm-n6632985110",
+   "name": "Дента плюс",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Стоматология",
+   "lat": 40.290717,
+   "lng": 69.589113,
+   "openingHours": "Mo-Fr 09:00-12:00, 13:00-18:00; Sa 09:00-14:00",
+   "tags": [
+    "зубы",
+    "стоматолог"
+   ],
+   "features": [
+    "wifi"
+   ]
+  },
+  {
+   "id": "osm-n7077033186",
+   "name": "Замена масло",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Автосервис",
+   "lat": 40.283357,
+   "lng": 69.640949,
+   "tags": [
+    "oil change service",
+    "авто",
+    "ремонт"
+   ]
+  },
+  {
+   "id": "osm-w674706661",
+   "name": "Замена масло",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Автосервис",
+   "lat": 40.283159,
+   "lng": 69.640647,
+   "tags": [
+    "авто",
+    "ремонт"
+   ]
+  },
+  {
+   "id": "osm-w674706666",
+   "name": "Замена масло",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Автосервис",
+   "lat": 40.283136,
+   "lng": 69.640942,
+   "tags": [
+    "авто",
+    "ремонт"
+   ]
+  },
+  {
+   "id": "osm-n9787343116",
+   "name": "Игнес",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Стоматология",
+   "lat": 40.282985,
+   "lng": 69.62347,
+   "tags": [
+    "зубы",
+    "стоматолог"
+   ]
+  },
+  {
+   "id": "osm-n9787373225",
+   "name": "Клиника Табассум",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Стоматология",
+   "lat": 40.282229,
+   "lng": 69.624043,
+   "tags": [
+    "зубы",
+    "стоматолог"
+   ]
+  },
+  {
+   "id": "osm-n9789549651",
+   "name": "Копицентр",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Магазин",
+   "lat": 40.280153,
+   "lng": 69.6266
+  },
+  {
+   "id": "osm-n5991228357",
+   "name": "Корвон",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Заправка",
+   "lat": 40.267857,
+   "lng": 69.622453,
+   "tags": [
+    "заправка"
+   ]
+  },
+  {
+   "id": "osm-n5991234207",
+   "name": "Лаби сой",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Заправка",
+   "lat": 40.25903,
+   "lng": 69.622895,
+   "tags": [
+    "заправка"
+   ]
+  },
+  {
+   "id": "osm-n4799112728",
+   "name": "МДО \"Матин\"",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Банк",
+   "lat": 40.28102,
+   "lng": 69.619764,
+   "tags": [
+    "банк"
+   ]
+  },
+  {
+   "id": "osm-n6763905188",
+   "name": "Максуд Ако",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Парикмахерская",
+   "address": "33 микрорайон",
+   "lat": 40.304978,
+   "lng": 69.645834,
+   "phone": "927285055",
+   "openingHours": "Mo-Su 09:00-18:00",
+   "tags": [
+    "парикмахер",
+    "стрижка"
+   ]
+  },
+  {
+   "id": "osm-w266073859",
+   "name": "Маркази тибби СИНАПС",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Клиника",
+   "address": "12 мкр",
+   "lat": 40.288837,
+   "lng": 69.582144,
+   "tags": [
+    "врач",
+    "клиника"
+   ]
+  },
+  {
+   "id": "osm-n4807728724",
+   "name": "Матин",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Банк",
+   "lat": 40.281044,
+   "lng": 69.620168,
+   "tags": [
+    "банк"
+   ]
+  },
+  {
+   "id": "osm-n3383023815",
+   "name": "Маҳаллаи 32 / Microdistrict 32",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Банк",
+   "lat": 40.305821,
+   "lng": 69.63522,
+   "tags": [
+    "банк"
+   ]
+  },
+  {
+   "id": "osm-w1125118587",
+   "name": "Мегаойл",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Заправка",
+   "lat": 40.30889,
+   "lng": 69.648775,
+   "tags": [
+    "заправка"
+   ]
+  },
+  {
+   "id": "osm-w566303750",
+   "name": "Мед пункт сумчак",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Клиника",
+   "address": "кучаи Джавони, 19",
+   "lat": 40.304049,
+   "lng": 69.694394,
+   "tags": [
+    "врач",
+    "клиника"
+   ]
+  },
+  {
+   "id": "osm-n6653551586",
+   "name": "Мойка",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Автомойка",
+   "lat": 40.265209,
+   "lng": 69.648902,
+   "openingHours": "Mo-Su 08:00-18:00",
+   "tags": [
+    "автомойка"
+   ]
+  },
+  {
+   "id": "osm-n4807728729",
+   "name": "НФС",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Заправка",
+   "lat": 40.310753,
+   "lng": 69.651967,
+   "tags": [
+    "заправка"
+   ]
+  },
+  {
+   "id": "osm-w593617041",
+   "name": "НФС Статнефть (12 мкр)",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Заправка",
+   "address": "12 мкр, НФС Статнефть (12 мкр)",
+   "lat": 40.286529,
+   "lng": 69.587108,
+   "tags": [
+    "заправка"
+   ]
+  },
+  {
+   "id": "osm-w288655477",
+   "name": "Наргис",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Мастерская",
+   "address": "хиёбони Исмоили Сомонӣ",
+   "lat": 40.269745,
+   "lng": 69.645483,
+   "openingHours": "08:00-18:00",
+   "tags": [
+    "ремонт"
+   ]
+  },
+  {
+   "id": "osm-n12184417101",
+   "name": "Насли Солим",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Клиника",
+   "lat": 40.300214,
+   "lng": 69.642455,
+   "openingHours": "Mo-Sa 08:00-21:00",
+   "tags": [
+    "врач",
+    "клиника"
+   ]
+  },
+  {
+   "id": "osm-w487984043",
+   "name": "ООО 7 Ганч",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Мастерская",
+   "lat": 40.275057,
+   "lng": 69.610412,
+   "tags": [
+    "ремонт"
+   ]
+  },
+  {
+   "id": "osm-w487984045",
+   "name": "ООО 7 Ганч",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Мастерская",
+   "lat": 40.274997,
+   "lng": 69.610223,
+   "tags": [
+    "ремонт"
+   ]
+  },
+  {
+   "id": "osm-n9789542777",
+   "name": "Олиха",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Салон красоты",
+   "lat": 40.283325,
+   "lng": 69.625012,
+   "tags": [
+    "красота"
+   ]
+  },
+  {
+   "id": "osm-n4806889710",
+   "name": "Пив.завод 18",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Мастерская",
+   "lat": 40.299933,
+   "lng": 69.605296,
+   "tags": [
+    "ремонт"
+   ]
+  },
+  {
+   "id": "osm-w737480618",
+   "name": "Поликлиника 4",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Клиника",
+   "address": "кучаи Д.Азизов",
+   "lat": 40.302265,
+   "lng": 69.631704,
+   "tags": [
+    "врач",
+    "клиника"
+   ]
+  },
+  {
+   "id": "osm-n4533609130",
+   "name": "Поликлиника №5",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Клиника",
+   "lat": 40.296752,
+   "lng": 69.595866,
+   "tags": [
+    "врач",
+    "клиника"
+   ]
+  },
+  {
+   "id": "osm-n2922051460",
+   "name": "Пчелка",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Мастерская",
+   "lat": 40.273266,
+   "lng": 69.639195,
+   "openingHours": "08:00-17:00",
+   "tags": [
+    "ремонт"
+   ]
+  },
+  {
+   "id": "osm-n5377220624",
+   "name": "РОНБТ в г. Худжанде",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Банк",
+   "address": "хиёбони Камоли Хуҷандӣ, 168",
+   "lat": 40.282908,
+   "lng": 69.629129,
+   "phone": "+992446300662",
+   "openingHours": "Mo-Fr 07:30-17:30; Sa 08:00-12:00",
+   "tags": [
+    "банк"
+   ]
+  },
+  {
+   "id": "osm-n5377220623",
+   "name": "РОНБТ в г.Худжанде",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Банк",
+   "address": "хиёбони Камоли Хуҷандӣ, 168",
+   "lat": 40.283078,
+   "lng": 69.629327,
+   "phone": "+992446300660",
+   "openingHours": "Mo-Fr 08:00-12:00, 13:00-17:30; Sa 08:00-12:00",
+   "tags": [
+    "банк"
+   ]
+  },
+  {
+   "id": "osm-n8034808843",
+   "name": "Развал схождения усто Абдумалик",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Автосервис",
+   "lat": 40.277166,
+   "lng": 69.603661,
+   "tags": [
+    "авто",
+    "ремонт"
+   ]
+  },
+  {
+   "id": "osm-n8040228005",
+   "name": "Салон Размик",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Парикмахерская",
+   "lat": 40.298532,
+   "lng": 69.616369,
+   "tags": [
+    "парикмахер",
+    "стрижка"
+   ]
+  },
+  {
+   "id": "osm-n6712181409",
+   "name": "Салон красоты Мира",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Салон красоты",
+   "address": "Рифъат Хочиев, Салон красоты Мира",
+   "lat": 40.296352,
+   "lng": 69.610004,
+   "tags": [
+    "красота"
+   ]
+  },
+  {
+   "id": "osm-w546764677",
+   "name": "Спирт завод Сайхун",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Мастерская",
+   "address": "кучаи Саида Валиева, Сайхун",
+   "lat": 40.311025,
+   "lng": 69.656279,
+   "tags": [
+    "ремонт"
+   ]
+  },
+  {
+   "id": "osm-w582795544",
+   "name": "Суғднефт",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Заправка",
+   "lat": 40.284472,
+   "lng": 69.588223,
+   "openingHours": "PH,Mo-Su 08:00",
+   "tags": [
+    "заправка"
+   ]
+  },
+  {
+   "id": "osm-n6189525885",
+   "name": "Суғднефти қуш",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Заправка",
+   "lat": 40.261707,
+   "lng": 69.661334,
+   "tags": [
+    "заправка"
+   ]
+  },
+  {
+   "id": "osm-w486948718",
+   "name": "ТЕХстанцияВАЗ",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Автосервис",
+   "lat": 40.305012,
+   "lng": 69.655172,
+   "tags": [
+    "авто",
+    "ремонт"
+   ]
+  },
+  {
+   "id": "osm-n9785226205",
+   "name": "Такси 24",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Автомойка",
+   "lat": 40.292522,
+   "lng": 69.620836,
+   "tags": [
+    "автомойка"
+   ]
+  },
+  {
+   "id": "osm-n4533609143",
+   "name": "Таксопарк",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Автосервис",
+   "lat": 40.298808,
+   "lng": 69.594398,
+   "tags": [
+    "авто",
+    "ремонт"
+   ]
+  },
+  {
+   "id": "osm-w336620717",
+   "name": "Ташкилоти карздихии хурди \"Имон Интернешнл\"",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Банк",
+   "lat": 40.302566,
+   "lng": 69.609118,
+   "tags": [
+    "банк"
+   ]
+  },
+  {
+   "id": "osm-n9789542814",
+   "name": "Толори Зебои",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Салон красоты",
+   "lat": 40.28295,
+   "lng": 69.626394,
+   "tags": [
+    "красота"
+   ]
+  },
+  {
+   "id": "osm-n3576624638",
+   "name": "Точиксодиротбонк",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Банк",
+   "lat": 40.275771,
+   "lng": 69.636549,
+   "tags": [
+    "банк"
+   ]
+  },
+  {
+   "id": "osm-n4794865332",
+   "name": "УМЕД88",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Заправка",
+   "lat": 40.308978,
+   "lng": 69.666084,
+   "tags": [
+    "заправка"
+   ]
+  },
+  {
+   "id": "osm-n6725944164",
+   "name": "Усто Султон Электрик 33 мкр",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Мастерская",
+   "address": "33 мкр, Усто Султон Электрик 33 мкр",
+   "lat": 40.306635,
+   "lng": 69.64316,
+   "tags": [
+    "ремонт"
+   ]
+  },
+  {
+   "id": "osm-w495523623",
+   "name": "Фарах ойл",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Заправка",
+   "lat": 40.270472,
+   "lng": 69.636308,
+   "tags": [
+    "заправка"
+   ]
+  },
+  {
+   "id": "osm-n9789542797",
+   "name": "Фея",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Салон красоты",
+   "lat": 40.28413,
+   "lng": 69.624659,
+   "tags": [
+    "красота"
+   ]
+  },
+  {
+   "id": "osm-n910355597",
+   "name": "Филиал ОАО \"Банк Эсхата\"",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Банк",
+   "address": "хиёбони Исмоили Сомонӣ",
+   "lat": 40.279566,
+   "lng": 69.626458,
+   "tags": [
+    "банк"
+   ]
+  },
+  {
+   "id": "osm-w1268574147",
+   "name": "Фирдавс",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Заправка",
+   "lat": 40.257304,
+   "lng": 69.645147,
+   "tags": [
+    "заправка"
+   ]
+  },
+  {
+   "id": "osm-n9789549646",
+   "name": "Фортуна",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Магазин",
+   "lat": 40.280398,
+   "lng": 69.626305
+  },
+  {
+   "id": "osm-w976058991",
+   "name": "Хушбахти",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Мастерская",
+   "address": "кучаи Урунхочаев",
+   "lat": 40.266421,
+   "lng": 69.676627,
+   "tags": [
+    "ремонт"
+   ]
+  },
+  {
+   "id": "osm-w488394627",
+   "name": "Центрн Плова",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Мастерская",
+   "lat": 40.302918,
+   "lng": 69.626206,
+   "tags": [
+    "ремонт"
+   ]
+  },
+  {
+   "id": "osm-n9787343111",
+   "name": "Шабнам",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Салон красоты",
+   "lat": 40.284049,
+   "lng": 69.622093,
+   "tags": [
+    "красота"
+   ]
+  },
+  {
+   "id": "osm-n9789542792",
+   "name": "Шарм",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Салон красоты",
+   "lat": 40.284247,
+   "lng": 69.624226,
+   "tags": [
+    "красота"
+   ]
+  },
+  {
+   "id": "osm-n3585564919",
+   "name": "Шифо",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Клиника",
+   "lat": 40.29616,
+   "lng": 69.614334,
+   "tags": [
+    "врач",
+    "клиника"
+   ]
+  },
+  {
+   "id": "osm-w487950710",
+   "name": "Шохрох НФС (13мкр)",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Заправка",
+   "address": "12 мкр, Шохрох НФС (13мкр)",
+   "lat": 40.293613,
+   "lng": 69.585448,
+   "tags": [
+    "заправка"
+   ]
+  },
+  {
+   "id": "osm-n9787343110",
+   "name": "Эллис",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Салон красоты",
+   "lat": 40.284034,
+   "lng": 69.622278,
+   "tags": [
+    "красота"
+   ]
+  },
+  {
+   "id": "osm-w480227697",
+   "name": "Эсxата Банк",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Банк",
+   "lat": 40.268248,
+   "lng": 69.648921,
+   "tags": [
+    "банк"
+   ]
+  },
+  {
+   "id": "osm-n9789549620",
+   "name": "Эсхата",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Банк",
+   "lat": 40.282682,
+   "lng": 69.627746,
+   "tags": [
+    "банк"
+   ]
+  },
+  {
+   "id": "osm-w266169500",
+   "name": "Эсхата банк",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Банк",
+   "address": "хиёбони Исмоили Сомонӣ, 40",
+   "lat": 40.279518,
+   "lng": 69.626484,
+   "tags": [
+    "банк"
+   ]
+  },
+  {
+   "id": "osm-n9785241635",
+   "name": "Юдент",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Стоматология",
+   "lat": 40.298707,
+   "lng": 69.61746,
+   "tags": [
+    "зубы",
+    "стоматолог"
+   ]
+  },
+  {
+   "id": "osm-n4467280589",
+   "name": "Яъсуб",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Клиника",
+   "address": "12 микрорайон",
+   "lat": 40.290283,
+   "lng": 69.59061,
+   "openingHours": "Mo-Sa 08:00-12:00, 13:00-18:00",
+   "tags": [
+    "ya'sub",
+    "врач",
+    "клиника"
+   ],
+   "features": [
+    "wifi"
+   ]
+  },
+  {
+   "id": "osm-w679076433",
+   "name": "кардиология",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Клиника",
+   "address": "8 мкр",
+   "lat": 40.278413,
+   "lng": 69.589725,
+   "tags": [
+    "врач",
+    "клиника"
+   ]
+  },
+  {
+   "id": "osm-n3580191593",
+   "name": "тачпромбонк",
+   "category": "service",
+   "kind": "service",
+   "typeLabel": "Банк",
+   "lat": 40.274454,
+   "lng": 69.606964,
+   "tags": [
+    "банк"
+   ]
+  },
+  {
+   "id": "osm-n9785241632",
+   "name": "1001 китоб",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Книжный магазин",
+   "lat": 40.298518,
+   "lng": 69.616883,
+   "tags": [
+    "книги"
+   ]
+  },
+  {
+   "id": "osm-n9789549689",
+   "name": "4К",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.278863,
+   "lng": 69.628919
+  },
+  {
+   "id": "osm-n6790215571",
+   "name": "7 Ганч",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Мебель",
+   "lat": 40.245104,
+   "lng": 69.697881,
+   "openingHours": "Mo-Su 09:00-17:00",
+   "tags": [
+    "мебель"
+   ]
+  },
+  {
+   "id": "osm-n6790218778",
+   "name": "7 Ганч",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Мебель",
+   "address": "хиёбони Исмоили Сомонӣ, 199",
+   "lat": 40.269409,
+   "lng": 69.646942,
+   "openingHours": "Mo-Su 08:00-17:00",
+   "tags": [
+    "мебель"
+   ]
+  },
+  {
+   "id": "osm-n9785241648",
+   "name": "A Brand Shop",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.298951,
+   "lng": 69.618127,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-w462692941",
+   "name": "Abreshim Moll",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Торговый центр",
+   "address": "хиёбони Исмоили Сомонӣ",
+   "lat": 40.268051,
+   "lng": 69.647618,
+   "openingHours": "24/7",
+   "tags": [
+    "покупки"
+   ]
+  },
+  {
+   "id": "osm-n9789549627",
+   "name": "Angel",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.281231,
+   "lng": 69.625501,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9549207617",
+   "name": "Apple.TJ",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Салон связи",
+   "address": "хиёбони Исмоили Сомони",
+   "lat": 40.277389,
+   "lng": 69.631607,
+   "tags": [
+    "телефон",
+    "шашлык"
+   ]
+  },
+  {
+   "id": "osm-n7476987538",
+   "name": "Babilon-Mobile",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Салон связи",
+   "lat": 40.276568,
+   "lng": 69.631959,
+   "phone": "+992 44 630 44 55",
+   "openingHours": "Mo-Fr 08:00-18:00;Sa 08:00-17:00;PH off",
+   "tags": [
+    "телефон"
+   ]
+  },
+  {
+   "id": "osm-n9718896362",
+   "name": "Balizza",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.282512,
+   "lng": 69.625777,
+   "openingHours": "Mo-Sa 09:00-19:00; Su 10:00-17:00",
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-w288655901",
+   "name": "Beauty & Co. Jeans",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.270566,
+   "lng": 69.64322,
+   "openingHours": "09:00-17:00",
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9785241618",
+   "name": "Bosch",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.298271,
+   "lng": 69.616126
+  },
+  {
+   "id": "osm-n9789542793",
+   "name": "Botalife",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.28413,
+   "lng": 69.624301
+  },
+  {
+   "id": "osm-n9789542809",
+   "name": "Climber",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.282575,
+   "lng": 69.62589,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n13107820542",
+   "name": "DOM KOMFORT / ДОМ КОМФОРТ",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Мебель",
+   "address": "Мебельная фабрика",
+   "lat": 40.274113,
+   "lng": 69.60816,
+   "tags": [
+    "мебель"
+   ]
+  },
+  {
+   "id": "osm-n12487991901",
+   "name": "Diamond light магазин люстр",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Электроника",
+   "lat": 40.249598,
+   "lng": 69.689781,
+   "phone": "+992920707070",
+   "openingHours": "Su-Sa 9:00 AM-7:00 PM",
+   "tags": [
+    "diamond light",
+    "техника"
+   ],
+   "features": [
+    "wifi"
+   ]
+  },
+  {
+   "id": "osm-n9789549661",
+   "name": "Eyfel",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.279752,
+   "lng": 69.627377
+  },
+  {
+   "id": "osm-n9109398574",
+   "name": "FURQONMOBILE",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Салон связи",
+   "address": "хиёбони Исмоили Сомонӣ",
+   "lat": 40.286212,
+   "lng": 69.622446,
+   "phone": "+992924444442",
+   "openingHours": "Mo-Su 09:00-19:00",
+   "tags": [
+    "телефон"
+   ]
+  },
+  {
+   "id": "osm-n9785226208",
+   "name": "Formenti",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.294453,
+   "lng": 69.618302,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9789549691",
+   "name": "Galaxy",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.278822,
+   "lng": 69.628994
+  },
+  {
+   "id": "osm-n5828689891",
+   "name": "Gulhoi Khujand",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.285399,
+   "lng": 69.621114
+  },
+  {
+   "id": "osm-n9785241627",
+   "name": "Himchistka",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.298392,
+   "lng": 69.61653
+  },
+  {
+   "id": "osm-n9789549681",
+   "name": "Huawei",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Салон связи",
+   "lat": 40.279008,
+   "lng": 69.628667,
+   "tags": [
+    "телефон"
+   ]
+  },
+  {
+   "id": "osm-n9785241650",
+   "name": "Kantstovary",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.299166,
+   "lng": 69.618651
+  },
+  {
+   "id": "osm-n9789549618",
+   "name": "Kantstovary i knigi",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.28241,
+   "lng": 69.627032
+  },
+  {
+   "id": "osm-n9789549626",
+   "name": "Kukmara",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.281242,
+   "lng": 69.625482
+  },
+  {
+   "id": "osm-n9789542789",
+   "name": "La Cite",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.282949,
+   "lng": 69.625255
+  },
+  {
+   "id": "osm-n9789549679",
+   "name": "Li Ning",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.279088,
+   "lng": 69.628538,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n5824879456",
+   "name": "Local shop \"Sidikamak\"",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Продуктовый магазин",
+   "address": "куч. Рахимбоев, 2",
+   "lat": 40.286943,
+   "lng": 69.608731,
+   "phone": "+992927717168",
+   "openingHours": "24/7",
+   "tags": [
+    "local shop \"sidikamak\"",
+    "продукты"
+   ],
+   "features": [
+    "wifi"
+   ]
+  },
+  {
+   "id": "osm-n5828702386",
+   "name": "Main marshutka station 'Univermag'",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Универмаг",
+   "lat": 40.285072,
+   "lng": 69.622348,
+   "tags": [
+    "покупки"
+   ]
+  },
+  {
+   "id": "osm-n9787343096",
+   "name": "Malika Bayan Giyim",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.287759,
+   "lng": 69.61893,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n4807726327",
+   "name": "Megafon",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Салон связи",
+   "lat": 40.275747,
+   "lng": 69.609826,
+   "tags": [
+    "телефон"
+   ]
+  },
+  {
+   "id": "osm-n9789549619",
+   "name": "Mini So",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.282624,
+   "lng": 69.627566
+  },
+  {
+   "id": "osm-n9789549672",
+   "name": "Multibrand",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.279456,
+   "lng": 69.628175,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-w331036835",
+   "name": "Popolare",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.298424,
+   "lng": 69.616092
+  },
+  {
+   "id": "osm-n9789549677",
+   "name": "Samsung",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.279157,
+   "lng": 69.628409
+  },
+  {
+   "id": "osm-n9785241626",
+   "name": "Sifat Cosmetics",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.298364,
+   "lng": 69.616454
+  },
+  {
+   "id": "osm-n4970337022",
+   "name": "SmartBook",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Салон связи",
+   "address": "162",
+   "lat": 40.282009,
+   "lng": 69.625881,
+   "phone": "+992927777755",
+   "openingHours": "Mo-Sa 09:00-12:00, 13:00-18:00",
+   "tags": [
+    "телефон"
+   ],
+   "features": [
+    "wifi"
+   ]
+  },
+  {
+   "id": "osm-n6621754989",
+   "name": "TAJ CITY",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Универмаг",
+   "lat": 40.284909,
+   "lng": 69.62377,
+   "tags": [
+    "покупки"
+   ]
+  },
+  {
+   "id": "osm-n9789549682",
+   "name": "Tcell",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Салон связи",
+   "lat": 40.278996,
+   "lng": 69.628689,
+   "tags": [
+    "телефон"
+   ]
+  },
+  {
+   "id": "osm-n9787343107",
+   "name": "VIP",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.286468,
+   "lng": 69.62158,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n5828750788",
+   "name": "VIP SHAROB Alcohol shop",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "address": "кӯчаи Сирдарё",
+   "lat": 40.294908,
+   "lng": 69.62743,
+   "features": [
+    "wifi"
+   ]
+  },
+  {
+   "id": "osm-n9785226209",
+   "name": "Vigoss",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.294449,
+   "lng": 69.618297,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9785241625",
+   "name": "Zhenkay Odezhda",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.298341,
+   "lng": 69.616357,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9789549648",
+   "name": "Zoo",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.280374,
+   "lng": 69.626342
+  },
+  {
+   "id": "osm-n9785241628",
+   "name": "Zoomagazin",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.298407,
+   "lng": 69.616578
+  },
+  {
+   "id": "osm-n9785241651",
+   "name": "Zoomagazin",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.299203,
+   "lng": 69.618825
+  },
+  {
+   "id": "osm-n8388548717",
+   "name": "«Атриёт»",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "address": "хиёбони Исмоили Сомони, 10",
+   "lat": 40.284971,
+   "lng": 69.622239,
+   "phone": "+992927753421",
+   "openingHours": "Mo-Su 08:00-21:00",
+   "tags": [
+    "parfum boutique “atriyot”"
+   ]
+  },
+  {
+   "id": "osm-w1095624806",
+   "name": "Ёвар",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Супермаркет",
+   "lat": 40.294274,
+   "lng": 69.61286,
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n4794816650",
+   "name": "АСАЛ",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Супермаркет",
+   "lat": 40.295108,
+   "lng": 69.602881,
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-w289148819",
+   "name": "Абдулазиз",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Торговый центр",
+   "lat": 40.280075,
+   "lng": 69.631605,
+   "openingHours": "07:00-18:00",
+   "tags": [
+    "покупки"
+   ]
+  },
+  {
+   "id": "osm-n9789542761",
+   "name": "Абдушукур",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.283675,
+   "lng": 69.624622,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-w288805243",
+   "name": "Авесто",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Торговый центр",
+   "lat": 40.283647,
+   "lng": 69.622766,
+   "openingHours": "08:00-17:00",
+   "tags": [
+    "покупки"
+   ]
+  },
+  {
+   "id": "osm-n3585610523",
+   "name": "Автоэкзотика",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.3083,
+   "lng": 69.636733
+  },
+  {
+   "id": "osm-n9785226210",
+   "name": "Азамат",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Продуктовый магазин",
+   "lat": 40.294975,
+   "lng": 69.619705,
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n9789542778",
+   "name": "Азамат +",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.283012,
+   "lng": 69.625072,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9789549674",
+   "name": "Азиза",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.279268,
+   "lng": 69.628217,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9787373226",
+   "name": "Айнахо",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.282168,
+   "lng": 69.624091
+  },
+  {
+   "id": "osm-n9787343099",
+   "name": "Амани",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.287481,
+   "lng": 69.619031,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n4231922699",
+   "name": "Амид",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Супермаркет",
+   "address": "31 мкр",
+   "lat": 40.299223,
+   "lng": 69.637735,
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n6650462385",
+   "name": "Амид",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Супермаркет",
+   "lat": 40.282708,
+   "lng": 69.619999,
+   "tags": [
+    "amid",
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n9694482394",
+   "name": "Амид",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Супермаркет",
+   "address": "хиёбони Исмоили Сомонӣ",
+   "lat": 40.268039,
+   "lng": 69.647936,
+   "openingHours": "24/7",
+   "tags": [
+    "amid",
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n11533303808",
+   "name": "Амид",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Супермаркет",
+   "lat": 40.3012,
+   "lng": 69.611417,
+   "openingHours": "24/7",
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n9789542768",
+   "name": "Амина",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.283353,
+   "lng": 69.624841,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9789549624",
+   "name": "Амина",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.28128,
+   "lng": 69.625449,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9789549676",
+   "name": "Аминчон",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Продуктовый магазин",
+   "lat": 40.279208,
+   "lng": 69.628322,
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n910355670",
+   "name": "Анис",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Супермаркет",
+   "lat": 40.283175,
+   "lng": 69.627496,
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n6734763577",
+   "name": "Анис (34 мкр)",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Супермаркет",
+   "address": "кучаи Сирдарё, Анис (34 мкр)",
+   "lat": 40.301839,
+   "lng": 69.648373,
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n6734394582",
+   "name": "Арзанда",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Супермаркет",
+   "address": "кучаи Александр Пушкин, Арзанда",
+   "lat": 40.323473,
+   "lng": 69.644755,
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n9787343102",
+   "name": "Армугон",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.28637,
+   "lng": 69.621617
+  },
+  {
+   "id": "osm-n6734763578",
+   "name": "Армугон (34 мкр)",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Мебель",
+   "address": "кучаи Сирдарё, Армугон (34 мкр)",
+   "lat": 40.303561,
+   "lng": 69.653468,
+   "tags": [
+    "мебель"
+   ]
+  },
+  {
+   "id": "osm-n9789549647",
+   "name": "Асия",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.280385,
+   "lng": 69.626326,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9789549642",
+   "name": "Асри нав",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.280542,
+   "lng": 69.626141
+  },
+  {
+   "id": "osm-n10123348917",
+   "name": "Атриёт",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "address": "кӯчаи академикҳо Зариф ва Солеҳ Раҷабовҳо, 102",
+   "lat": 40.285153,
+   "lng": 69.621949,
+   "phone": "+992927213421",
+   "openingHours": "Su-Sa 08:00-21:30",
+   "tags": [
+    "atriyot"
+   ]
+  },
+  {
+   "id": "osm-n9789549658",
+   "name": "Афия",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.279796,
+   "lng": 69.627305,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9789542773",
+   "name": "Афшона",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.283158,
+   "lng": 69.624965,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n5992985785",
+   "name": "Ахмадчон",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.261333,
+   "lng": 69.606164
+  },
+  {
+   "id": "osm-n6621754987",
+   "name": "БЕК",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Продуктовый магазин",
+   "address": "Ҷаббор Расулов",
+   "lat": 40.327116,
+   "lng": 69.649589,
+   "openingHours": "Mo-Su 07:30-23:00",
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n9787343104",
+   "name": "Балено",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.287082,
+   "lng": 69.621329,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-w629137495",
+   "name": "Баракат",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.246535,
+   "lng": 69.69901
+  },
+  {
+   "id": "osm-n9787373217",
+   "name": "Бахт",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.282912,
+   "lng": 69.623516,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n6734394556",
+   "name": "Бек",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Супермаркет",
+   "address": "кучаи Малика Собирова, Бек",
+   "lat": 40.323788,
+   "lng": 69.646876,
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n5991234496",
+   "name": "Бек Бек",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.26452,
+   "lng": 69.619315
+  },
+  {
+   "id": "osm-n9959369347",
+   "name": "Бозорчаи Гулбахор",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Продуктовый магазин",
+   "lat": 40.273328,
+   "lng": 69.638872,
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n5830042085",
+   "name": "Букмекерская контора",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "address": "20мкр",
+   "lat": 40.298499,
+   "lng": 69.616048,
+   "tags": [
+    "bet office"
+   ]
+  },
+  {
+   "id": "osm-n3574329893",
+   "name": "Бунафша",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.278023,
+   "lng": 69.612078
+  },
+  {
+   "id": "osm-w629137444",
+   "name": "Вахдад",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.247779,
+   "lng": 69.695081
+  },
+  {
+   "id": "osm-w1370666806",
+   "name": "Вахдат",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Супермаркет",
+   "lat": 40.286548,
+   "lng": 69.586467,
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n9787373222",
+   "name": "Волидахон",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.282832,
+   "lng": 69.623473
+  },
+  {
+   "id": "osm-n4807728723",
+   "name": "Волна",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Электроника",
+   "lat": 40.281597,
+   "lng": 69.623549,
+   "tags": [
+    "техника"
+   ]
+  },
+  {
+   "id": "osm-n7934295386",
+   "name": "Гавхар",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Продуктовый магазин",
+   "address": "кучаи Пахтакор, 8",
+   "lat": 40.273012,
+   "lng": 69.602189,
+   "tags": [
+    "gavhar",
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n911490047",
+   "name": "Ганджина",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Книжный магазин",
+   "address": "хиёбони Исмоили Сомонӣ",
+   "lat": 40.278585,
+   "lng": 69.628126,
+   "tags": [
+    "книги"
+   ]
+  },
+  {
+   "id": "osm-n9789549654",
+   "name": "Гаравхона",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.280176,
+   "lng": 69.626834
+  },
+  {
+   "id": "osm-w1087159670",
+   "name": "Гузарча",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Продуктовый магазин",
+   "lat": 40.290329,
+   "lng": 69.665719,
+   "openingHours": "PH,Mo-Su 08:00-22:00",
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n911489997",
+   "name": "Гули Джахон",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.276635,
+   "lng": 69.631943,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9789549662",
+   "name": "Гулшан",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.27973,
+   "lng": 69.627422,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n4794890686",
+   "name": "ДИРАМ",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Супермаркет",
+   "lat": 40.276982,
+   "lng": 69.641353,
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n6725728544",
+   "name": "Дастрас магазин (20 мкр)",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Супермаркет",
+   "address": "кучаи Рифъат Хочиев, Дастрас магазин (20 мкр)",
+   "lat": 40.298436,
+   "lng": 69.616557,
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n9789549640",
+   "name": "Дилноза",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.280659,
+   "lng": 69.626063
+  },
+  {
+   "id": "osm-n9789542772",
+   "name": "Дилрабо",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.283188,
+   "lng": 69.624942,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9789549635",
+   "name": "Дилча",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.280952,
+   "lng": 69.62588
+  },
+  {
+   "id": "osm-n8371327137",
+   "name": "Дилшод",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Аптека",
+   "lat": 40.265182,
+   "lng": 69.648969,
+   "tags": [
+    "аптека",
+    "лекарства"
+   ]
+  },
+  {
+   "id": "osm-n9789549678",
+   "name": "Дилшод",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.279139,
+   "lng": 69.628446
+  },
+  {
+   "id": "osm-n9787373228",
+   "name": "Домоду арус",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.281978,
+   "lng": 69.624215,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n4761911762",
+   "name": "Доро",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Супермаркет",
+   "address": "20 мкр",
+   "lat": 40.30438,
+   "lng": 69.632755,
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n5992966986",
+   "name": "Дорухона",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Аптека",
+   "lat": 40.265033,
+   "lng": 69.607241,
+   "tags": [
+    "аптека",
+    "лекарства"
+   ]
+  },
+  {
+   "id": "osm-n9785241629",
+   "name": "Дорухона",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Аптека",
+   "lat": 40.298461,
+   "lng": 69.616737,
+   "tags": [
+    "аптека",
+    "лекарства"
+   ]
+  },
+  {
+   "id": "osm-n9785241633",
+   "name": "Дорухона",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Аптека",
+   "lat": 40.298572,
+   "lng": 69.617033,
+   "tags": [
+    "аптека",
+    "лекарства"
+   ]
+  },
+  {
+   "id": "osm-n9787343109",
+   "name": "Дорухона",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Аптека",
+   "lat": 40.285109,
+   "lng": 69.622155,
+   "tags": [
+    "аптека",
+    "лекарства"
+   ]
+  },
+  {
+   "id": "osm-n9789542813",
+   "name": "Дорухона",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Аптека",
+   "lat": 40.282898,
+   "lng": 69.626437,
+   "tags": [
+    "аптека",
+    "лекарства"
+   ]
+  },
+  {
+   "id": "osm-n9789542815",
+   "name": "Дорухона",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Аптека",
+   "lat": 40.283219,
+   "lng": 69.627059,
+   "tags": [
+    "аптека",
+    "лекарства"
+   ]
+  },
+  {
+   "id": "osm-n9789549687",
+   "name": "Дубай",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.278907,
+   "lng": 69.628851
+  },
+  {
+   "id": "osm-n4794890689",
+   "name": "Дунёи Атлас",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.270945,
+   "lng": 69.643593
+  },
+  {
+   "id": "osm-n9789549659",
+   "name": "Дучарххо",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.279778,
+   "lng": 69.627334
+  },
+  {
+   "id": "osm-n9787373224",
+   "name": "Дуэт",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.282311,
+   "lng": 69.623982,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n3576634698",
+   "name": "ЗОО Фауна",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.298061,
+   "lng": 69.637257
+  },
+  {
+   "id": "osm-n9789549660",
+   "name": "Зайн",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.279766,
+   "lng": 69.627357,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9789542775",
+   "name": "Зари Точик",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.283068,
+   "lng": 69.625023
+  },
+  {
+   "id": "osm-n9789549693",
+   "name": "Зафар",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.278658,
+   "lng": 69.629302,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-w487950778",
+   "name": "Зоо Фауна",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.298152,
+   "lng": 69.637068
+  },
+  {
+   "id": "osm-n9787373218",
+   "name": "Изабелла",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.282863,
+   "lng": 69.623561,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n7576328886",
+   "name": "Интернет-магазин Худжанд Ру",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "address": "хиёбони Исмоили Сомонӣ, 81",
+   "lat": 40.276486,
+   "lng": 69.634798,
+   "phone": "+992920004561",
+   "openingHours": "Mo-Su 10:00-20:00",
+   "tags": [
+    "khujand ru"
+   ]
+  },
+  {
+   "id": "osm-n4807728725",
+   "name": "Истиклол",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.280253,
+   "lng": 69.618944
+  },
+  {
+   "id": "osm-n9789549623",
+   "name": "Кавсар",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.281303,
+   "lng": 69.625433
+  },
+  {
+   "id": "osm-n9789542794",
+   "name": "Кайроккум",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.284052,
+   "lng": 69.624363
+  },
+  {
+   "id": "osm-n9787373223",
+   "name": "Келинпошшо",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.282378,
+   "lng": 69.62393,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n3576547934",
+   "name": "Козилучакон",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.283943,
+   "lng": 69.634776
+  },
+  {
+   "id": "osm-n9789549621",
+   "name": "Компютерхо",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.28173,
+   "lng": 69.625156
+  },
+  {
+   "id": "osm-n9789549684",
+   "name": "Корвони Хучанд",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.27894,
+   "lng": 69.628786
+  },
+  {
+   "id": "osm-n3393377398",
+   "name": "Ломбард",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.282924,
+   "lng": 69.628551
+  },
+  {
+   "id": "osm-n9789542787",
+   "name": "Мавзун",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.282868,
+   "lng": 69.625159,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-w1120060779",
+   "name": "Мавсим",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Продуктовый магазин",
+   "lat": 40.267418,
+   "lng": 69.649315,
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-w266073788",
+   "name": "Магазин 87",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Супермаркет",
+   "lat": 40.283843,
+   "lng": 69.583134,
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n5968460697",
+   "name": "Магазин Автозапчасти Пайкон",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "address": "ул. А Кахорова",
+   "lat": 40.281331,
+   "lng": 69.66041,
+   "phone": "+992 92 765 8000"
+  },
+  {
+   "id": "osm-w402758883",
+   "name": "Магазин Азизхон",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "address": "8 мкр",
+   "lat": 40.284409,
+   "lng": 69.584295
+  },
+  {
+   "id": "osm-n6712014976",
+   "name": "Магазин Айем",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Супермаркет",
+   "address": "18 мкр, Магазин Айем",
+   "lat": 40.296497,
+   "lng": 69.601202,
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-w713891976",
+   "name": "Магазин Бахром",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "address": "8 мкр",
+   "lat": 40.287043,
+   "lng": 69.582285
+  },
+  {
+   "id": "osm-w713909471",
+   "name": "Магазин Дастиер (12мкр)",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "address": "12 мкр",
+   "lat": 40.289981,
+   "lng": 69.592163
+  },
+  {
+   "id": "osm-n6711829630",
+   "name": "Магазин Зам-Зам",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Продуктовый магазин",
+   "lat": 40.287933,
+   "lng": 69.59306,
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n6358761678",
+   "name": "Магазин Исматуллохон",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "address": "8 мкр",
+   "lat": 40.280174,
+   "lng": 69.583879
+  },
+  {
+   "id": "osm-w679073714",
+   "name": "Магазин Исматуллохон",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "address": "8 ум маҳалла",
+   "lat": 40.280157,
+   "lng": 69.583873
+  },
+  {
+   "id": "osm-w713909472",
+   "name": "Магазин Набичон (12 мкр)",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "address": "12 мкр",
+   "lat": 40.292161,
+   "lng": 69.586286
+  },
+  {
+   "id": "osm-n2919986719",
+   "name": "Магазин САТН и Carrera",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.266216,
+   "lng": 69.648606,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-w713914760",
+   "name": "Магазин Хуршед+",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "address": "13 мкр",
+   "lat": 40.289875,
+   "lng": 69.594073
+  },
+  {
+   "id": "osm-n9787373229",
+   "name": "Магнолия",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.281921,
+   "lng": 69.624215
+  },
+  {
+   "id": "osm-n13687690512",
+   "name": "Магозаи Арзон плюс",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Супермаркет",
+   "lat": 40.280851,
+   "lng": 69.643397,
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-w1493786183",
+   "name": "Магозаи Арзон плюс",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Супермаркет",
+   "lat": 40.280844,
+   "lng": 69.643397,
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n5991238924",
+   "name": "Магозаи Нуруло",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.261239,
+   "lng": 69.622776
+  },
+  {
+   "id": "osm-n6715006832",
+   "name": "Магозаи Ризк",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Продуктовый магазин",
+   "address": "хиёбони Исмоили Сомони, 217А",
+   "lat": 40.265508,
+   "lng": 69.65526,
+   "openingHours": "Mo-Su 09:00-21:00",
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n7042413383",
+   "name": "Магозаи Хуроквори",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.246527,
+   "lng": 69.591411,
+   "openingHours": "Mo-Sa 08:00-23:00"
+  },
+  {
+   "id": "osm-n9789549671",
+   "name": "Мадад",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Аптека",
+   "lat": 40.279491,
+   "lng": 69.628129,
+   "tags": [
+    "аптека",
+    "лекарства"
+   ]
+  },
+  {
+   "id": "osm-n9787373231",
+   "name": "Максад",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.281817,
+   "lng": 69.624044
+  },
+  {
+   "id": "osm-n9789549686",
+   "name": "Манучехр",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.278916,
+   "lng": 69.628824
+  },
+  {
+   "id": "osm-n9789542782",
+   "name": "Марям",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.28294,
+   "lng": 69.625122,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9789549665",
+   "name": "Марям",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.279663,
+   "lng": 69.627538,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9789542790",
+   "name": "Марям ++",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.2828,
+   "lng": 69.625342,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n6653551685",
+   "name": "Марҳабо",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Продуктовый магазин",
+   "lat": 40.263643,
+   "lng": 69.645488,
+   "openingHours": "Mo-Su 08:00-21:00",
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n13694951598",
+   "name": "Массажный салон",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.303816,
+   "lng": 69.641835
+  },
+  {
+   "id": "osm-n9787373220",
+   "name": "Махсум",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.282812,
+   "lng": 69.62355,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9789549630",
+   "name": "Мегафон",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Салон связи",
+   "lat": 40.280994,
+   "lng": 69.625669,
+   "tags": [
+    "megafon",
+    "телефон"
+   ]
+  },
+  {
+   "id": "osm-n9789549692",
+   "name": "Мегафон",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Салон связи",
+   "lat": 40.278769,
+   "lng": 69.629081,
+   "tags": [
+    "megafon",
+    "телефон"
+   ]
+  },
+  {
+   "id": "osm-n6653551587",
+   "name": "Меҳрона",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Продуктовый магазин",
+   "lat": 40.2641,
+   "lng": 69.644902,
+   "openingHours": "Mo-Su 08:00-21:00",
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n6712181411",
+   "name": "Милана Мебель",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Мебель",
+   "address": "19 мкр, Милана Мебель",
+   "lat": 40.296859,
+   "lng": 69.611919,
+   "tags": [
+    "мебель"
+   ]
+  },
+  {
+   "id": "osm-n9789549629",
+   "name": "Миледи",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.281115,
+   "lng": 69.625594,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n6734763576",
+   "name": "Молочная радость (промзона)",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "address": "кучаи Саида Валиева, Молочная радость (промзона)",
+   "lat": 40.31774,
+   "lng": 69.661168
+  },
+  {
+   "id": "osm-n9787343113",
+   "name": "Мурод",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.283135,
+   "lng": 69.623258,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9789542771",
+   "name": "Мурча",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.283238,
+   "lng": 69.624905
+  },
+  {
+   "id": "osm-n9785241631",
+   "name": "Мухаммади",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.298493,
+   "lng": 69.616828
+  },
+  {
+   "id": "osm-n9789542800",
+   "name": "Навруз",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.284806,
+   "lng": 69.624347,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-w300064818",
+   "name": "Навруз",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.285329,
+   "lng": 69.623676
+  },
+  {
+   "id": "osm-n6189526185",
+   "name": "Назари Нек",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Супермаркет",
+   "lat": 40.245691,
+   "lng": 69.701303,
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n9789542811",
+   "name": "Насиба",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.282782,
+   "lng": 69.626429,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9789549625",
+   "name": "Нодира",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.28126,
+   "lng": 69.625468,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9789542808",
+   "name": "Нозанин",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.282513,
+   "lng": 69.625703,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n6997227486",
+   "name": "ОАЗИС",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Супермаркет",
+   "lat": 40.285714,
+   "lng": 69.623386,
+   "tags": [
+    "oasis",
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n11063252005",
+   "name": "ООО \"АСЕТ\"",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "address": "хиёбони Исмоили Сомони, 250",
+   "lat": 40.266082,
+   "lng": 69.652149,
+   "phone": "+992933331234",
+   "openingHours": "Su-Fr 09:00-18:00",
+   "tags": [
+    "aset llc"
+   ],
+   "features": [
+    "wifi"
+   ]
+  },
+  {
+   "id": "osm-w487984042",
+   "name": "ООО 7 Ганч",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Мебель",
+   "lat": 40.274813,
+   "lng": 69.610647,
+   "tags": [
+    "мебель"
+   ]
+  },
+  {
+   "id": "osm-w722487086",
+   "name": "ООО 7 Ганч",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Мебель",
+   "lat": 40.274526,
+   "lng": 69.607809,
+   "tags": [
+    "мебель"
+   ]
+  },
+  {
+   "id": "osm-n4231933195",
+   "name": "Оазис",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Супермаркет",
+   "address": "Рифъат Хочиев",
+   "lat": 40.297323,
+   "lng": 69.613218,
+   "tags": [
+    "oasis",
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n4270037209",
+   "name": "Оазис гулбахор",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Супермаркет",
+   "address": "хиёбони Исмоили Сомони, 89А",
+   "lat": 40.274726,
+   "lng": 69.638184,
+   "openingHours": "24/7",
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n9789549636",
+   "name": "Олами Нукра",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.28084,
+   "lng": 69.625879
+  },
+  {
+   "id": "osm-n9789549641",
+   "name": "Олами варзиш",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.280555,
+   "lng": 69.626117
+  },
+  {
+   "id": "osm-w266073748",
+   "name": "Орзу",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "address": "8 мкр",
+   "lat": 40.285727,
+   "lng": 69.586296
+  },
+  {
+   "id": "osm-n9789549690",
+   "name": "Ориен",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.278843,
+   "lng": 69.628957
+  },
+  {
+   "id": "osm-n9789542781",
+   "name": "Ортекс",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.282962,
+   "lng": 69.625113,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9787373230",
+   "name": "Офтобак",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.281881,
+   "lng": 69.624164
+  },
+  {
+   "id": "osm-n9787373227",
+   "name": "Пари",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.282151,
+   "lng": 69.624112,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9787343115",
+   "name": "Париж",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.283026,
+   "lng": 69.623441,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9789549644",
+   "name": "Пиксел",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.280491,
+   "lng": 69.626227
+  },
+  {
+   "id": "osm-n4795011412",
+   "name": "Пине",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.311494,
+   "lng": 69.691791
+  },
+  {
+   "id": "osm-n9785241619",
+   "name": "Популяр",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.298214,
+   "lng": 69.616,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n12487991401",
+   "name": "Продуктовый магазин",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Продуктовый магазин",
+   "address": "13 микрорайон, 86A",
+   "lat": 40.29221,
+   "lng": 69.586763,
+   "phone": "920330077",
+   "openingHours": "Su,Tu-Sa,Mo 6:00 AM-12:00 AM",
+   "tags": [
+    "green market",
+    "продукты"
+   ],
+   "features": [
+    "wifi"
+   ]
+  },
+  {
+   "id": "osm-w242889994",
+   "name": "Продуктовый магазин \"Мухайё\"",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Супермаркет",
+   "lat": 40.283568,
+   "lng": 69.635352,
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-w462697595",
+   "name": "РОМСАР",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.264131,
+   "lng": 69.65608
+  },
+  {
+   "id": "osm-n9785226207",
+   "name": "РамсиКип",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.294464,
+   "lng": 69.618298,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n4503675492",
+   "name": "Ремонт компьютеров iClick",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Электроника",
+   "lat": 40.281158,
+   "lng": 69.622212,
+   "phone": "927154444",
+   "openingHours": "Mo-Sa 09:00-18:00",
+   "tags": [
+    "техника"
+   ]
+  },
+  {
+   "id": "osm-n9789542810",
+   "name": "Ромин",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.28275,
+   "lng": 69.62636,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-w351587942",
+   "name": "Рынок \"Гулистон\"",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Торговый центр",
+   "lat": 40.276337,
+   "lng": 69.64162,
+   "tags": [
+    "покупки"
+   ]
+  },
+  {
+   "id": "osm-n4984019623",
+   "name": "Рынок \"Сомон\".",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.243873,
+   "lng": 69.70025,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n3576566957",
+   "name": "Садбарг",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Продуктовый магазин",
+   "lat": 40.286294,
+   "lng": 69.623944,
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-w289148838",
+   "name": "Саидолимхан",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Торговый центр",
+   "lat": 40.280058,
+   "lng": 69.631194,
+   "openingHours": "07:00-18:00",
+   "tags": [
+    "покупки"
+   ]
+  },
+  {
+   "id": "osm-n9789542785",
+   "name": "Самира",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.282918,
+   "lng": 69.625124,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9789549656",
+   "name": "Самира",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.279823,
+   "lng": 69.627256,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n4807728122",
+   "name": "Самсунг",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Электроника",
+   "lat": 40.281699,
+   "lng": 69.623784,
+   "tags": [
+    "самса",
+    "техника"
+   ]
+  },
+  {
+   "id": "osm-n9789542766",
+   "name": "Санам",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.283461,
+   "lng": 69.624774,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9789549657",
+   "name": "Сапеда",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.279809,
+   "lng": 69.627285,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9787343103",
+   "name": "Сафир",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.286576,
+   "lng": 69.621537,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9789549645",
+   "name": "Сафо",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.280415,
+   "lng": 69.626287,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n3585569904",
+   "name": "Саховат",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.294696,
+   "lng": 69.60744
+  },
+  {
+   "id": "osm-n12093583546",
+   "name": "Сибирское здоровье",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.282036,
+   "lng": 69.623476,
+   "phone": "+992 44 620 3807",
+   "openingHours": "Mo-Sa 09:00-19:00; Su 10:00-18:00",
+   "tags": [
+    "siberian wellness"
+   ]
+  },
+  {
+   "id": "osm-n9789549650",
+   "name": "Симо",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Электроника",
+   "lat": 40.280215,
+   "lng": 69.626527,
+   "tags": [
+    "техника"
+   ]
+  },
+  {
+   "id": "osm-w1087156647",
+   "name": "Собирон",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Продуктовый магазин",
+   "lat": 40.292436,
+   "lng": 69.667865,
+   "openingHours": "PH,Mo-Su 06:00-23:00",
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n5992985786",
+   "name": "Сойча",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.265018,
+   "lng": 69.607182
+  },
+  {
+   "id": "osm-n9789549643",
+   "name": "Сокина",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.280511,
+   "lng": 69.626204
+  },
+  {
+   "id": "osm-n4691635205",
+   "name": "Строительный Магазин Манзил",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "address": "Хиёбони Камоли Хуҷандӣ",
+   "lat": 40.269734,
+   "lng": 69.603422,
+   "tags": [
+    "строительный магазин манзил"
+   ]
+  },
+  {
+   "id": "osm-n9789549680",
+   "name": "Сугдсеть",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Салон связи",
+   "lat": 40.279025,
+   "lng": 69.628637,
+   "tags": [
+    "телефон"
+   ]
+  },
+  {
+   "id": "osm-n9789542786",
+   "name": "Сумая",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.282894,
+   "lng": 69.625134,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n10223424741",
+   "name": "Текс",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.29433,
+   "lng": 69.608919
+  },
+  {
+   "id": "osm-n9789549683",
+   "name": "Техномир",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.278963,
+   "lng": 69.628746
+  },
+  {
+   "id": "osm-n9787343101",
+   "name": "Тибби Ачам",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Аптека",
+   "lat": 40.287257,
+   "lng": 69.619267,
+   "tags": [
+    "аптека",
+    "лекарства"
+   ]
+  },
+  {
+   "id": "osm-n4807726324",
+   "name": "Тобон",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.280963,
+   "lng": 69.618346,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9785241634",
+   "name": "Тухфахо",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.29866,
+   "lng": 69.617299
+  },
+  {
+   "id": "osm-n9789549649",
+   "name": "Тухфахо",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.28033,
+   "lng": 69.626391
+  },
+  {
+   "id": "osm-n9787343098",
+   "name": "Умар",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.287509,
+   "lng": 69.619027,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9789542784",
+   "name": "Умар",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.283048,
+   "lng": 69.625196,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-w288342653",
+   "name": "Файзиннисо",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Продуктовый магазин",
+   "lat": 40.264188,
+   "lng": 69.649022,
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n9789542764",
+   "name": "Фарзон",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.283572,
+   "lng": 69.624703,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9789549675",
+   "name": "Фаридун",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.279241,
+   "lng": 69.628276
+  },
+  {
+   "id": "osm-n9789549688",
+   "name": "Фаровон",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.278892,
+   "lng": 69.628874
+  },
+  {
+   "id": "osm-n9789549685",
+   "name": "Фирдавс",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.278931,
+   "lng": 69.628804
+  },
+  {
+   "id": "osm-n7852973785",
+   "name": "Форам",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Продуктовый магазин",
+   "address": "8 ум маҳалла",
+   "lat": 40.283379,
+   "lng": 69.5837,
+   "openingHours": "Mo-Su 06:30-11:00",
+   "tags": [
+    "foram",
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-w674708497",
+   "name": "Фотимахон",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Продуктовый магазин",
+   "lat": 40.29222,
+   "lng": 69.676691,
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-w976058992",
+   "name": "Фурушгрхи 7",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Продуктовый магазин",
+   "lat": 40.266407,
+   "lng": 69.67636,
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n4231932591",
+   "name": "Футбольная площадка",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.295026,
+   "lng": 69.636827
+  },
+  {
+   "id": "osm-n9789542774",
+   "name": "Хамза",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.283119,
+   "lng": 69.624991,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n11533296723",
+   "name": "Хубҷам",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Супермаркет",
+   "lat": 40.299966,
+   "lng": 69.605619,
+   "openingHours": "Mo-Su 08:00-22:00",
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n7934295385",
+   "name": "Хуршед",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Продуктовый магазин",
+   "address": "хиёбони Камоли Хуҷандӣ, 2a",
+   "lat": 40.272256,
+   "lng": 69.605634,
+   "tags": [
+    "khurshed",
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n9789542767",
+   "name": "Хуршеда",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.283397,
+   "lng": 69.624819,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n6708938085",
+   "name": "Центральная аптека 7",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Аптека",
+   "lat": 40.276834,
+   "lng": 69.632869,
+   "tags": [
+    "аптека",
+    "лекарства"
+   ]
+  },
+  {
+   "id": "osm-n9789542779",
+   "name": "Човид",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.282994,
+   "lng": 69.625085,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9789549652",
+   "name": "Шанхай",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.280102,
+   "lng": 69.626722,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n4613220789",
+   "name": "Шахноза",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Супермаркет",
+   "address": "34 микрорайон",
+   "lat": 40.303298,
+   "lng": 69.645634,
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n9787373219",
+   "name": "Шахноза",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.282798,
+   "lng": 69.623596,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9789549637",
+   "name": "Шахноза",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.280825,
+   "lng": 69.625897,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9789549628",
+   "name": "Шахнур",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.281135,
+   "lng": 69.625578,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9789549664",
+   "name": "Шероз",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.27968,
+   "lng": 69.627508,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9789542770",
+   "name": "Шири Душанбе",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Продуктовый магазин",
+   "lat": 40.283265,
+   "lng": 69.624905,
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n9787343097",
+   "name": "Шифо",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Продуктовый магазин",
+   "lat": 40.287581,
+   "lng": 69.618997,
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n9789549663",
+   "name": "Шоира",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.279723,
+   "lng": 69.627439,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9789542783",
+   "name": "Шохнура",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.283161,
+   "lng": 69.62512,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9789542765",
+   "name": "Шохона",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.283517,
+   "lng": 69.624742,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9789542788",
+   "name": "Шукрона",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.282832,
+   "lng": 69.625173,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9785226211",
+   "name": "Элегант",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.295247,
+   "lng": 69.620405,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n5472136022",
+   "name": "Ягодка",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Супермаркет",
+   "lat": 40.300841,
+   "lng": 69.635416,
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n9789542780",
+   "name": "Якуб",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.282968,
+   "lng": 69.625098,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n9789542769",
+   "name": "Ясмин",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.283302,
+   "lng": 69.624871,
+   "tags": [
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n8388548718",
+   "name": "атриёт",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "address": "кӯчаи академикҳо Зариф ва Солеҳ Раҷабовҳо, 102",
+   "lat": 40.28512,
+   "lng": 69.621959,
+   "phone": "+992927213421",
+   "openingHours": "Mo-Su 08:00-21:30"
+  },
+  {
+   "id": "osm-n3580171399",
+   "name": "дорухонаи бойтори",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Аптека",
+   "lat": 40.269447,
+   "lng": 69.602679,
+   "tags": [
+    "аптека",
+    "лекарства"
+   ]
+  },
+  {
+   "id": "osm-n12963744101",
+   "name": "магазин одежды \"outlets магозаи Чавони\"",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин одежды",
+   "lat": 40.32248,
+   "lng": 69.654667,
+   "tags": [
+    "colour jeans division",
+    "одежда"
+   ]
+  },
+  {
+   "id": "osm-n3580171401",
+   "name": "магозаи Шоирабону",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Продуктовый магазин",
+   "lat": 40.268383,
+   "lng": 69.601724,
+   "tags": [
+    "продукты"
+   ]
+  },
+  {
+   "id": "osm-n12803529547",
+   "name": "пинтерест",
+   "category": "shop",
+   "kind": "goods",
+   "typeLabel": "Магазин",
+   "lat": 40.259515,
+   "lng": 69.669019,
+   "phone": "+992 92 700 45 54",
+   "openingHours": "Mo-Su 09:00-20:00"
+  }
+ ]
+}

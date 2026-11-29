@@ -89,6 +89,26 @@ extension ThemeContext on BuildContext {
     return min + (max - min) * t;
   }
 
+  Color get shadowColor => Theme.of(this).brightness == Brightness.dark
+      ? const Color(0x99000000)
+      : const Color(0x4014161F);
+
+  /// Объём без нагрузки: грань без размытия и одна небольшая тень.
+  List<BoxShadow> get volume {
+    final dark = Theme.of(this).brightness == Brightness.dark;
+    return [
+      BoxShadow(
+        color: dark ? const Color(0xFF07080C) : const Color(0xFFE0DDD4),
+        offset: const Offset(0, 3),
+      ),
+      BoxShadow(
+        color: dark ? const Color(0x66000000) : const Color(0x1414161F),
+        offset: const Offset(0, 10),
+        blurRadius: 18,
+      ),
+    ];
+  }
+
   TextStyle get h1 => texts.displayLarge!.copyWith(fontSize: fluid(36, 80));
   TextStyle get h2 => texts.displayMedium!.copyWith(fontSize: fluid(28, 48));
   TextStyle get h3 => texts.titleLarge!.copyWith(fontSize: fluid(20, 24));
@@ -152,6 +172,8 @@ ThemeData buildTheme(
       style: FilledButton.styleFrom(
         minimumSize: const Size(52, 52),
         shape: pill,
+        elevation: 3,
+        shadowColor: p.accent,
         backgroundColor: p.accent,
         foregroundColor: p.onAccent,
         textStyle: buttonText,

@@ -1,8 +1,15 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:khujand_digital/services/gemini.dart';
 import 'package:khujand_digital/data/models.dart';
 import 'package:khujand_digital/data/repository.dart';
 import 'package:khujand_digital/l10n/strings.dart';
 import 'package:khujand_digital/main.dart';
+import 'package:khujand_digital/widgets/khujand_map.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _Broken extends PlaceRepository {
@@ -19,6 +26,8 @@ void _size(WidgetTester tester, double width, [double height = 740]) {
 
 /// Прокручивает страницу до конца, чтобы построить и проверить все блоки.
 Future<void> _scrollThrough(WidgetTester tester) async {
+  // На экране карты общей прокрутки нет.
+  if (find.byType(ListView).evaluate().isEmpty) return;
   final list = find.byType(ListView).first;
   for (var i = 0; i < 40; i++) {
     await tester.drag(list, const Offset(0, -500));
@@ -28,6 +37,9 @@ Future<void> _scrollThrough(WidgetTester tester) async {
 }
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+  KhujandMap.tilesEnabled = false;
+
   const routes = [
     '/',
     '/search?q=%D0%A1%D0%B0%D0%BC%D1%81%D0%B0',
@@ -36,6 +48,8 @@ void main() {
     '/place/demo-1',
     '/place/demo-5',
     '/place/none',
+    '/add',
+    '/requests',
   ];
 
   for (final width in [360.0, 768.0, 1280.0]) {
@@ -46,7 +60,11 @@ void main() {
         ) async {
           _size(t, width);
           await t.pumpWidget(
-            KhujandApp(initialRoute: route, initialDark: dark),
+            KhujandApp(
+              repository: const DemoRepository(),
+              initialRoute: route,
+              initialDark: dark,
+            ),
           );
           await t.pumpAndSettle();
           expect(t.takeException(), isNull);
@@ -58,14 +76,14 @@ void main() {
 
   testWidgets('на телефоне поиск виден без прокрутки', (t) async {
     _size(t, 360, 640);
-    await t.pumpWidget(const KhujandApp());
+    await t.pumpWidget(const KhujandApp(repository: DemoRepository()));
     await t.pumpAndSettle();
     expect(t.getRect(find.byType(TextField)).bottom, lessThan(640 - 80));
   });
 
   testWidgets('чип на главной открывает результаты и карточку', (t) async {
     _size(t, 360);
-    await t.pumpWidget(const KhujandApp());
+    await t.pumpWidget(const KhujandApp(repository: DemoRepository()));
     await t.pumpAndSettle();
     await t.tap(find.text('Кофе с друзьями').first);
     await t.pumpAndSettle();
@@ -79,7 +97,12 @@ void main() {
 
   testWidgets('чип условия убирается', (t) async {
     _size(t, 1280, 900);
-    await t.pumpWidget(const KhujandApp(initialRoute: '/search?q=zzz'));
+    await t.pumpWidget(
+      const KhujandApp(
+        repository: DemoRepository(),
+        initialRoute: '/search?q=zzz',
+      ),
+    );
     await t.pumpAndSettle();
     expect(find.text(S.emptyTitle), findsOneWidget);
     await t.tap(find.text('«zzz»'));
@@ -89,7 +112,9 @@ void main() {
 
   testWidgets('фильтры на телефоне открываются листом', (t) async {
     _size(t, 360);
-    await t.pumpWidget(const KhujandApp(initialRoute: '/search'));
+    await t.pumpWidget(
+      const KhujandApp(repository: DemoRepository(), initialRoute: '/search'),
+    );
     await t.pumpAndSettle();
     await t.tap(find.text(S.filters));
     await t.pumpAndSettle();
@@ -102,7 +127,12 @@ void main() {
 
   testWidgets('форма отзыва проверяет поля и честно говорит о демо', (t) async {
     _size(t, 1280, 3000);
-    await t.pumpWidget(const KhujandApp(initialRoute: '/place/demo-5'));
+    await t.pumpWidget(
+      const KhujandApp(
+        repository: DemoRepository(),
+        initialRoute: '/place/demo-5',
+      ),
+    );
     await t.pumpAndSettle();
     await t.tap(find.text(S.send));
     await t.pumpAndSettle();
@@ -120,5 +150,90 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text(S.errorTitle), findsOneWidget);
     expect(find.text(S.retry), findsOneWidget);
+  });
+
+  testWidgets('нейросеть уточняет запрос, а при сбое работает словарь', (
+    t,
+  ) async {
+    _size(t, 1280, 900);
+    for (final status in [200, 500]) {
+      final ai = GeminiSearch(
+        apiKey: 'test',
+        client: MockClient((request) async {
+          expect(request.headers['x-goog-api-key'], 'test');
+          final answer = jsonEncode({
+            'category': 'none',
+            'price': 'none',
+            'features': <String>[],
+            'tags': ['самса'],
+            'words': <String>[],
+            'nearby': false,
+            'openNow': false,
+          });
+          return http.Response.bytes(
+            utf8.encode(
+              jsonEncode({
+                'candidates': [
+                  {
+                    'content': {
+                      'parts': [
+                        {'text': answer},
+                      ],
+                    },
+                  },
+                ],
+              }),
+            ),
+            status,
+          );
+        }),
+      );
+      await t.pumpWidget(
+        KhujandApp(
+          key: ValueKey(status),
+          repository: const DemoRepository(),
+          ai: ai,
+          initialRoute: '/search?q=zzz',
+        ),
+      );
+      await t.pumpAndSettle();
+      if (status == 200) {
+        expect(find.textContaining(S.aiDone), findsOneWidget);
+        expect(find.text(S.found(3)), findsOneWidget);
+      } else {
+        expect(find.text(S.aiFailed), findsOneWidget);
+        expect(find.text(S.emptyTitle), findsOneWidget);
+      }
+    }
+  });
+
+  testWidgets('заявка: проверка полей, дубликат и честная демо-отправка', (
+    t,
+  ) async {
+    _size(t, 800, 2000);
+    await t.pumpWidget(
+      const KhujandApp(repository: DemoRepository(), initialRoute: '/add'),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.text(S.next));
+    await t.pumpAndSettle();
+    expect(find.text(S.needName), findsOneWidget);
+    expect(find.text(S.needCategory), findsOneWidget);
+    await t.enterText(find.byType(TextFormField), 'Демо-кафе 1');
+    await t.tap(find.text(Category.food.label));
+    await t.tap(find.text(S.next));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextFormField), 'рядом с парком');
+    await t.tap(find.text(S.next));
+    await t.pumpAndSettle();
+    expect(find.text(S.duplicateTitle), findsOneWidget);
+    await t.tap(find.text(S.duplicateOther));
+    await t.pumpAndSettle();
+    await t.tap(find.text(S.sendRequest));
+    await t.pumpAndSettle();
+    expect(find.text(S.demoSentTitle), findsOneWidget);
+    await t.tap(find.text(S.myRequests));
+    await t.pumpAndSettle();
+    expect(find.text('Демо-кафе 1'), findsOneWidget);
   });
 }

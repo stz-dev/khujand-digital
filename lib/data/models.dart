@@ -49,10 +49,10 @@ enum Feature {
   final String label;
 }
 
-enum SourceStatus { owner, editor, user }
+enum SourceStatus { owner, editor, user, osm }
 
 /// Что показывать на метке: устаревшая информация важнее источника.
-enum TrustBadge { owner, editor, user, stale }
+enum TrustBadge { owner, editor, user, osm, stale }
 
 class MenuItem {
   const MenuItem(this.name, this.price);
@@ -109,9 +109,9 @@ class Place {
     required this.category,
     required this.kind,
     required this.typeLabel,
-    required this.district,
-    required this.address,
-    required this.description,
+    this.district = '',
+    this.address = '',
+    this.description = '',
     required this.status,
     this.avgPrice,
     this.checkedAt,
@@ -132,7 +132,33 @@ class Place {
     this.reviews = const [],
     this.external = const [],
     this.editorial,
+    this.openingHours,
+    this.isDemo = false,
   });
+
+  /// Запись из выгрузки OpenStreetMap: только то, что там есть.
+  factory Place.fromOsm(Map<String, dynamic> json) => Place(
+    id: json['id'] as String,
+    name: json['name'] as String,
+    category: Category.values.byName(json['category'] as String),
+    alsoIn: {
+      for (final c in (json['alsoIn'] as List? ?? const []))
+        Category.values.byName(c as String),
+    },
+    kind: PlaceKind.values.byName(json['kind'] as String),
+    typeLabel: json['typeLabel'] as String,
+    address: json['address'] as String? ?? '',
+    status: SourceStatus.osm,
+    lat: (json['lat'] as num).toDouble(),
+    lng: (json['lng'] as num).toDouble(),
+    phone: json['phone'] as String?,
+    openingHours: json['openingHours'] as String?,
+    tags: [for (final t in (json['tags'] as List? ?? const [])) t as String],
+    features: {
+      for (final f in (json['features'] as List? ?? const []))
+        Feature.values.byName(f as String),
+    },
+  );
 
   final String id, name, typeLabel, district, address, description;
   final Category category;
@@ -156,6 +182,12 @@ class Place {
   final List<ExternalNote> external;
   final Editorial? editorial;
 
+  /// Часы из открытого источника как есть. Не подтверждены.
+  final String? openingHours;
+
+  /// Вымышленный пример для показа возможностей.
+  final bool isDemo;
+
   bool inCategory(Category c) => category == c || alsoIn.contains(c);
 
   PriceLevel? get priceLevel => PriceLevel.of(avgPrice);
@@ -174,6 +206,7 @@ class Place {
       SourceStatus.owner => TrustBadge.owner,
       SourceStatus.editor => TrustBadge.editor,
       SourceStatus.user => TrustBadge.user,
+      SourceStatus.osm => TrustBadge.osm,
     };
   }
 }

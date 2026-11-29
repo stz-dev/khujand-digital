@@ -4,13 +4,15 @@
 
 **Сайт:** https://stz-dev.github.io/khujand-digital/
 
-**Статус:** макет на демо-данных. Все места, цены и отзывы вымышлены, формы ничего не отправляют.
+**Статус:** прототип. Места из OpenStreetMap настоящие, но редакцией не проверены; записи с пометкой «Демо-пример» вымышлены.
 
 ## Что есть
 
-- Главная, поиск с фильтрами и карточка места
-- Светлая и тёмная темы, телефон, планшет и ПК
-- Flutter: веб-версия и Android-приложение
+- Главная с блоками категорий и картой Худжанда
+- Поиск с фильтрами; разбор запроса нейросетью Gemini при локальной сборке с ключом
+- Карта, «Где я», маршрут в приложении карт
+- Добавление места в три шага и «Мои заявки»
+- Светлая и тёмная темы; Flutter: веб и Android
 
 Подробнее о планах — в [PLAN.md](PLAN.md).
 
@@ -24,11 +26,39 @@ flutter run -d chrome
 flutter test
 ```
 
+## Нейросеть (только на своём компьютере)
+
+1. Скопируйте `secrets.example.json` в `secrets.json` (он не попадает в git).
+2. Впишите ключ из [Google AI Studio](https://aistudio.google.com/apikey) в `GEMINI_API_KEY`.
+3. Запустите `.\run_local.ps1`.
+
+Ключ вшивается в локальную сборку: не отправляйте её и такой APK другим людям.
+Без ключа, в том числе на публичном сайте, работает поиск по словарю.
+
+## Заявки (Supabase)
+
+1. Создайте проект на [supabase.com](https://supabase.com).
+2. SQL Editor → вставьте [supabase/schema.sql](supabase/schema.sql) → Run.
+3. Возьмите Project URL и публичный ключ (anon / publishable). **Ключ `service_role` / secret не использовать нигде.**
+4. GitHub → Settings → Secrets and variables → Actions → Variables: `SUPABASE_URL`, `SUPABASE_ANON_KEY`. Те же значения впишите в `secrets.json`.
+5. Запустите сборку заново (Actions → build → Run workflow).
+
+Модерация: Table Editor → `submissions` → изменить `status`.
+
+## Обновить заведения
+
+```
+python tools/fetch_osm.py
+```
+
+Данные © участники OpenStreetMap, лицензия [ODbL](https://opendatacommons.org/licenses/odbl/). Google Карты не парсятся: это запрещено их условиями.
+
 ## Где что менять
 
 | Что | Файл |
 |---|---|
-| Места и подборки | `lib/data/demo_places.dart` |
+| Демо-примеры и подборки | `lib/data/demo_places.dart` |
+| Настоящие места | `assets/data/places_osm.json` |
 | Слова поиска | `lib/data/synonyms.dart` |
 | Тексты | `lib/l10n/strings.dart` |
 | Цвета и стили | `lib/theme.dart` |

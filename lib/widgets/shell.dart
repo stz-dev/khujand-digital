@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/strings.dart';
 import '../main.dart';
@@ -56,6 +57,19 @@ void showMessage(BuildContext context, String text) {
     ..showSnackBar(SnackBar(content: Text(text)));
 }
 
+Future<void> openLink(BuildContext context, Uri uri) async {
+  var opened = false;
+  try {
+    opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+  } catch (_) {
+    opened = false;
+  }
+  if (!opened && context.mounted) showMessage(context, S.linkFailed);
+}
+
+void openAddPlace(BuildContext context) =>
+    Navigator.of(context).pushNamed('/add');
+
 void goHome(BuildContext context) =>
     Navigator.of(context).popUntil((r) => r.isFirst);
 
@@ -63,7 +77,16 @@ enum NavTab { home, search, map }
 
 /// Общий каркас: шапка, прокрутка и нижняя панель на телефоне.
 class PageShell extends StatelessWidget {
-  const PageShell({super.key, required this.children, this.tab, this.onTab});
+  const PageShell({
+    super.key,
+    this.children = const [],
+    this.body,
+    this.tab,
+    this.onTab,
+  });
+
+  /// Содержимое на весь экран без общей прокрутки (карта).
+  final Widget? body;
 
   final List<Widget> children;
   final NavTab? tab;
@@ -73,7 +96,7 @@ class PageShell extends StatelessWidget {
 
   void _select(BuildContext context, int index) {
     if (index == 3) {
-      showSoon(context, S.soonAdd);
+      openAddPlace(context);
       return;
     }
     final next = NavTab.values[index];
@@ -93,10 +116,12 @@ class PageShell extends StatelessWidget {
           children: [
             const AppHeader(),
             Expanded(
-              child: ListView.builder(
-                itemCount: children.length,
-                itemBuilder: (_, i) => children[i],
-              ),
+              child:
+                  body ??
+                  ListView.builder(
+                    itemCount: children.length,
+                    itemBuilder: (_, i) => children[i],
+                  ),
             ),
           ],
         ),
@@ -182,7 +207,7 @@ class AppHeader extends StatelessWidget {
               if (!phone) ...[
                 const SizedBox(width: 12),
                 FilledButton.icon(
-                  onPressed: () => showSoon(context, S.soonAdd),
+                  onPressed: () => openAddPlace(context),
                   icon: const Icon(Icons.add),
                   label: const Text(S.addPlace),
                 ),

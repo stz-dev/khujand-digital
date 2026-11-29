@@ -7,6 +7,7 @@ const demoDistricts = ['Район А', 'Район Б', 'Район В'];
 final List<Place> demoPlaces = [
   Place(
     id: 'demo-1',
+    isDemo: true,
     name: 'Демо-самсахона 1',
     category: Category.food,
     kind: PlaceKind.food,
@@ -48,6 +49,7 @@ final List<Place> demoPlaces = [
   ),
   Place(
     id: 'demo-2',
+    isDemo: true,
     name: 'Демо-кафе 1',
     category: Category.food,
     alsoIn: const {Category.friends},
@@ -80,6 +82,7 @@ final List<Place> demoPlaces = [
   ),
   Place(
     id: 'demo-3',
+    isDemo: true,
     name: 'Демо-кофейня 1',
     category: Category.coffee,
     alsoIn: const {Category.friends},
@@ -110,6 +113,7 @@ final List<Place> demoPlaces = [
   ),
   Place(
     id: 'demo-4',
+    isDemo: true,
     name: 'Демо-чайхана 1',
     category: Category.friends,
     alsoIn: const {Category.food},
@@ -130,6 +134,7 @@ final List<Place> demoPlaces = [
   ),
   Place(
     id: 'demo-5',
+    isDemo: true,
     name: 'Демо-пекарня 1',
     category: Category.food,
     kind: PlaceKind.food,
@@ -148,6 +153,7 @@ final List<Place> demoPlaces = [
   ),
   Place(
     id: 'demo-6',
+    isDemo: true,
     name: 'Демо-ресторан 1',
     category: Category.food,
     alsoIn: const {Category.friends},
@@ -168,6 +174,7 @@ final List<Place> demoPlaces = [
   ),
   Place(
     id: 'demo-7',
+    isDemo: true,
     name: 'Демо-лавка 1',
     category: Category.shop,
     kind: PlaceKind.goods,
@@ -185,6 +192,7 @@ final List<Place> demoPlaces = [
   ),
   Place(
     id: 'demo-8',
+    isDemo: true,
     name: 'Демо-мастерская 1',
     category: Category.service,
     kind: PlaceKind.service,
