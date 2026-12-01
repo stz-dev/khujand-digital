@@ -21,7 +21,11 @@ class Draft {
     this.description = '',
     this.photo,
     this.replaces,
+    this.clearPhoto = false,
   });
+
+  /// Человек убрал уже загруженное фото.
+  bool clearPhoto;
 
   String name, address, phone, instagram, description;
 
@@ -41,6 +45,7 @@ class Draft {
     'description': description.trim(),
     'photo': photo,
     'replaces': replaces,
+    if (clearPhoto) 'clear_photo': true,
   };
 
   factory Draft.fromJson(Map<String, dynamic> json) => Draft(
@@ -54,6 +59,7 @@ class Draft {
     description: json['description'] as String? ?? '',
     photo: json['photo'] as String?,
     replaces: json['replaces'] as String?,
+    clearPhoto: json['clear_photo'] == true,
   );
 }
 
@@ -89,6 +95,26 @@ class CityEvent {
     photo: json['photo'] as String?,
     authorId: json['author'] as String?,
   );
+
+  /// Ивент считается идущим ещё столько после начала.
+  static const lasts = Duration(hours: 6);
+
+  /// «Сегодня», «Завтра», «Идёт сейчас» или «Через N дн.» по времени Худжанда.
+  String? soonLabel([DateTime? at]) {
+    final now = (at ?? DateTime.now()).toUtc();
+    if (!startsAt.toUtc().add(lasts).isAfter(now)) return null;
+    int day(DateTime t) =>
+        t.add(AppConfig.utcOffset).millisecondsSinceEpoch ~/ 86400000;
+    final diff = day(startsAt.toUtc()) - day(now);
+    if (diff < 0) return S.happeningNow;
+    return diff == 0
+        ? S.today
+        : diff == 1
+        ? S.tomorrow
+        : diff < 7
+        ? S.inDays(diff)
+        : null;
+  }
 
   /// Дата и время по Худжанду.
   String get when {
@@ -151,6 +177,7 @@ class BackendError implements Exception {
     'not_yours' => S.notYours,
     'photo' => S.photoFailed,
     'login' => S.needLogin,
+    'not_admin' => S.notAdmin,
     'bad_login' => S.badLogin,
     'user_exists' => S.userExists,
     'weak_password' => S.weakPassword,
@@ -196,6 +223,7 @@ class SubmissionService {
     Object? body,
     String? token,
     bool minimal = false,
+    Duration timeout = _timeout,
   }) async {
     if (!connected) throw const BackendError('offline');
     final request = http.Request(method, Uri.parse('$url$path'))
@@ -211,7 +239,7 @@ class SubmissionService {
       });
     if (body != null) request.body = jsonEncode(body);
     final response = await http.Response.fromStream(
-      await _client.send(request).timeout(_timeout),
+      await _client.send(request).timeout(timeout),
     );
     final text = utf8.decode(response.bodyBytes);
     final data = text.isEmpty ? null : jsonDecode(text);
@@ -322,6 +350,14 @@ class SubmissionService {
   String? photoUrl(String? path) =>
       path == null ? null : '$url/storage/v1/object/public/photos/$path';
 
+  /// Путь файла по его адресу; чужие адреса не подходят.
+  String? photoPath(String? address) {
+    final prefix = '$url/storage/v1/object/public/photos/';
+    return address != null && address.startsWith(prefix)
+        ? address.substring(prefix.length)
+        : null;
+  }
+
   /// Загружает уже уменьшенную картинку в свою папку.
   Future<String> uploadPhoto(Uint8List bytes) async {
     if (!connected) throw const BackendError('offline');
@@ -393,7 +429,7 @@ class SubmissionService {
               Category.service => PlaceKind.service,
               _ => PlaceKind.food,
             },
-            typeLabel: category.label,
+            typeLabel: category.ru,
             address: row['address'] as String? ?? '',
             description: row['description'] as String? ?? '',
             lat: (row['lat'] as num?)?.toDouble(),
@@ -420,13 +456,22 @@ class SubmissionService {
 
   Future<List<CityEvent>> events() async {
     if (!connected) return const [];
-    final since = DateTime.now()
-        .toUtc()
-        .subtract(const Duration(days: 1))
-        .toIso8601String();
     final rows = await _rows(
       '/rest/v1/events?select=*&status=eq.published'
-      '&starts_at=gte.$since&order=starts_at&limit=200',
+      '&starts_at=gte.${_endedBefore()}&order=starts_at&limit=200',
+    );
+    return rows.map(CityEvent.fromJson).toList();
+  }
+
+  String _endedBefore() =>
+      DateTime.now().toUtc().subtract(CityEvent.lasts).toIso8601String();
+
+  /// Прошедшие ивенты, самые свежие первыми.
+  Future<List<CityEvent>> pastEvents() async {
+    if (!connected) return const [];
+    final rows = await _rows(
+      '/rest/v1/events?select=*&status=eq.published'
+      '&starts_at=lt.${_endedBefore()}&order=starts_at.desc&limit=30',
     );
     return rows.map(CityEvent.fromJson).toList();
   }
@@ -452,9 +497,10 @@ class SubmissionService {
     await saveDraft(null);
   }
 
-  /// Без [id] создаёт ивент, с [id] меняет свой.
+  /// Без [id] создаёт ивент, с [id] меняет свой; [asAdmin] — любой.
   Future<void> saveEvent({
     String? id,
+    bool asAdmin = false,
     required String title,
     required DateTime startsAt,
     required String placeName,
@@ -473,6 +519,10 @@ class SubmissionService {
       'lng': ?lng,
       'photo': ?photo,
     };
+    if (id != null && asAdmin) {
+      await _rpc('admin_save_event', {'p_id': id, 'p': values});
+      return;
+    }
     if (id != null) return _update('update_event', id, values);
     await _call(
       'POST',
@@ -507,6 +557,85 @@ class SubmissionService {
       token: await _token(),
     ) as Map<String, dynamic>;
     return data['status'] as String;
+  }
+
+  Future<({bool enabled, String model})> aiStatus() async {
+    final data = await _call(
+      'POST',
+      '/rest/v1/rpc/gemini_status',
+      body: <String, dynamic>{},
+    );
+    final map = data is Map ? data : const {};
+    return (enabled: map['enabled'] == true, model: '${map['model'] ?? ''}');
+  }
+
+  Future<bool> aiEnabled() async => (await aiStatus()).enabled;
+
+  Future<List<Map<String, dynamic>>> aiRecommend(
+    String query,
+    List<Map<String, dynamic>> cards,
+    String lang,
+  ) async {
+    final data = await _call(
+      'POST',
+      '/rest/v1/rpc/ai_recommend',
+      body: {'p_query': query, 'p_cards': cards, 'p_lang': lang},
+      timeout: const Duration(seconds: 15),
+    );
+    final picks = data is Map ? data['picks'] : null;
+    return picks is List
+        ? picks.whereType<Map<String, dynamic>>().toList()
+        : const [];
+  }
+
+  // ---------- администратор: права проверяет сервер ----------
+  Future<dynamic> _rpc(String function, [Map<String, dynamic>? body]) async =>
+      _call(
+        'POST',
+        '/rest/v1/rpc/$function',
+        body: body ?? <String, dynamic>{},
+        token: await _token(),
+      );
+
+  Future<bool> isAdmin() async {
+    if (!connected || await currentUser() == null) return false;
+    return await _rpc('is_admin') == true;
+  }
+
+  Future<List<Map<String, dynamic>>> adminPlaces() async =>
+      (await _rpc('admin_places') as List).cast<Map<String, dynamic>>();
+
+  /// Без [id] создаёт правку карточки, указанной в draft.replaces.
+  Future<void> adminSavePlace(String? id, Draft draft) =>
+      _rpc('admin_save_place', {
+        'p_id': id,
+        'p': draft.toJson()..removeWhere((_, v) => v == null || v == ''),
+      });
+
+  Future<void> adminSetStatus(String id, String status) =>
+      _rpc('admin_set_status', {'p_id': id, 'p_status': status});
+  Future<void> adminRemoveCard(String card) =>
+      _rpc('admin_remove_card', {'p_card': card});
+  Future<void> adminRestoreCard(String card) =>
+      _rpc('admin_restore_card', {'p_card': card});
+  Future<void> adminDeletePlace(String id) =>
+      _rpc('admin_delete_place', {'p_id': id});
+  Future<void> adminDeleteEvent(String id) =>
+      _rpc('admin_delete_event', {'p_id': id});
+  Future<void> adminSetSetting(String key, int value) =>
+      _rpc('admin_set_setting', {'p_key': key, 'p_value': value});
+
+  /// null оставляет ключ прежним, пустая строка удаляет его.
+  Future<void> adminSetGemini(String? key, String model) =>
+      _rpc('admin_set_gemini', {'p_key': key, 'p_model': model});
+
+  /// Ивент любого автора.
+  Future<CityEvent> event(String id) async {
+    final rows = await _rows(
+      '/rest/v1/events?select=*&id=eq.${Uri.encodeQueryComponent(id)}',
+    );
+    if (rows.isEmpty) throw const BackendError('not_found');
+    return CityEvent.fromJson(rows.first);
   }
 
   Future<Draft?> loadDraft() async {

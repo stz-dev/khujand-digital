@@ -13,6 +13,7 @@ import '../widgets/login_notice.dart';
 import '../widgets/khujand_map.dart';
 import '../widgets/photo_field.dart';
 import '../widgets/shell.dart';
+import '../l10n/lang.dart';
 
 /// Три коротких шага. Обязательны название, категория и расположение.
 class AddPlacePage extends StatefulWidget {
@@ -21,10 +22,14 @@ class AddPlacePage extends StatefulWidget {
     required this.repository,
     this.editId,
     this.replaceId,
+    this.adminId,
   });
 
   /// Своя заявка, которую меняют, или карточка, для которой предлагают правку.
   final String? editId, replaceId;
+
+  /// Карточка, которую администратор меняет без голосования.
+  final String? adminId;
   final PlaceRepository repository;
 
   @override
@@ -40,7 +45,13 @@ class _AddPlacePageState extends State<AddPlacePage> {
   bool _sent = false;
   Uint8List? _photo;
   String? _loadError;
-  bool get _isNew => widget.editId == null && widget.replaceId == null;
+  bool get _isNew =>
+      widget.editId == null &&
+      widget.replaceId == null &&
+      widget.adminId == null;
+
+  /// Номер строки на сервере, если карточку добавил житель.
+  String? _adminRow;
 
   /// Место, про которое человек уже ответил «это другое».
   String? _notDuplicate;
@@ -56,11 +67,17 @@ class _AddPlacePageState extends State<AddPlacePage> {
     try {
       if (widget.editId case final id?) {
         draft = Draft.fromJson(await _service.row('places', id));
-      } else if (widget.replaceId case final id?) {
+      } else if (widget.replaceId ?? widget.adminId case final id?) {
         final p = (await widget.repository.load())
             .where((p) => p.id == id)
             .firstOrNull;
+        if (p == null && widget.adminId != null) {
+          throw const BackendError('not_found');
+        }
         if (p != null) {
+          if (widget.adminId != null && id.startsWith('user-')) {
+            _adminRow = p.rowId;
+          }
           draft = Draft(
             name: p.name,
             category: p.category,
@@ -71,6 +88,7 @@ class _AddPlacePageState extends State<AddPlacePage> {
             instagram: p.instagram ?? '',
             description: p.description,
             replaces: p.id,
+            photo: widget.adminId == null ? null : _service.photoPath(p.photo),
           );
         }
       } else {
@@ -93,7 +111,11 @@ class _AddPlacePageState extends State<AddPlacePage> {
     final d = _draft!;
     return switch (_step) {
       0 => d.name.trim().length >= 2 && d.category != null,
-      1 => d.lat != null || d.address.trim().length >= 5,
+      // У старых карточек расположение может быть неизвестно.
+      1 =>
+        !_isNew && widget.editId == null ||
+            d.lat != null ||
+            d.address.trim().length >= 5,
       _ => _instagramOk && _phoneOk,
     };
   }
@@ -134,22 +156,22 @@ class _AddPlacePageState extends State<AddPlacePage> {
         final isSame = await showDialog<bool>(
           context: context,
           builder: (dialog) => AlertDialog(
-            title: const Text(S.duplicateTitle),
+            title: Text(S.duplicateTitle),
             content: Text(
               [
                 same.name,
-                same.typeLabel,
+                tr(same.typeLabel),
                 same.address,
               ].where((s) => s.isNotEmpty).join(' · '),
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialog, true),
-                child: const Text(S.duplicateSame),
+                child: Text(S.duplicateSame),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(dialog, false),
-                child: const Text(S.duplicateOther),
+                child: Text(S.duplicateOther),
               ),
             ],
           ),
@@ -179,7 +201,15 @@ class _AddPlacePageState extends State<AddPlacePage> {
         _draft!.photo = await _service.uploadPhoto(_photo!);
         _photo = null;
       }
-      if (widget.editId case final id?) {
+      if (widget.adminId != null) {
+        if (_adminRow != null) _draft!.replaces = null;
+        await _service.adminSavePlace(_adminRow, _draft!);
+        if (mounted) {
+          showMessage(context, S.saved);
+          Navigator.of(context).pop();
+        }
+        return;
+      } else if (widget.editId case final id?) {
         await _service.updatePlace(id, _draft!);
       } else {
         await _service.submit(_draft!);
@@ -259,8 +289,10 @@ class _AddPlacePageState extends State<AddPlacePage> {
           const SizedBox(height: 8),
           Raised(
             child: SizedBox(
-              height: 320,
+              height: 380,
               child: KhujandMap(
+                searchable: true,
+                locateOnStart: _isNew,
                 picked: d.lat == null ? null : GeoPoint(d.lat!, d.lng!),
                 onPick: (p) => _change(() {
                   d.lat = p.lat;
@@ -289,7 +321,7 @@ class _AddPlacePageState extends State<AddPlacePage> {
             d.instagram,
             (v) => d.instagram = v,
             max: 31,
-            error: _instagramOk ? null : 'Только имя страницы, без ссылки',
+            error: _instagramOk ? null : S.pageNameOnly,
           ),
           _field(
             S.fieldDescription,
@@ -301,7 +333,18 @@ class _AddPlacePageState extends State<AddPlacePage> {
           PhotoField(
             bytes: _photo,
             current: _service.photoUrl(d.photo),
-            onPicked: (b) => setState(() => _photo = b),
+            onPicked: (b) => setState(() {
+              _photo = b;
+              d.clearPhoto = false;
+            }),
+            onRemove: () => _change(() {
+              if (_photo != null) {
+                _photo = null;
+              } else {
+                d.photo = null;
+                d.clearPhoto = true;
+              }
+            }),
           ),
         ],
       ),
@@ -315,7 +358,7 @@ class _AddPlacePageState extends State<AddPlacePage> {
     actions: [
       FilledButton(
         onPressed: () => openTab(context, NavTab.review),
-        child: const Text(S.reviewTitle),
+        child: Text(S.reviewTitle),
       ),
       OutlinedButton(
         onPressed: () => setState(() {
@@ -324,14 +367,14 @@ class _AddPlacePageState extends State<AddPlacePage> {
           _step = 0;
           _tried = false;
         }),
-        child: const Text(S.addAnother),
+        child: Text(S.addAnother),
       ),
     ],
   );
 
   @override
   Widget build(BuildContext context) {
-    const titles = [S.stepName, S.stepPlace, S.stepMore];
+    final titles = [S.stepName, S.stepPlace, S.stepMore];
     return PageShell(
       children: [
         Contained(
@@ -352,7 +395,9 @@ class _AddPlacePageState extends State<AddPlacePage> {
                           Semantics(
                             header: true,
                             child: Text(
-                              widget.editId != null
+                              widget.adminId != null
+                                  ? S.editCard
+                                  : widget.editId != null
                                   ? S.editTitle
                                   : widget.replaceId != null
                                   ? S.suggestEdit
@@ -363,11 +408,14 @@ class _AddPlacePageState extends State<AddPlacePage> {
                           const LoginNotice(),
                           if (!_isNew) ...[
                             const SizedBox(height: 8),
-                            Text(S.editNote, style: context.body),
+                            Text(
+                              widget.adminId != null ? S.adminNote : S.editNote,
+                              style: context.body,
+                            ),
                           ],
                           const SizedBox(height: 12),
                           Text(
-                            'Шаг ${_step + 1} из 3: ${titles[_step]}',
+                            S.step(_step + 1, titles[_step]),
                             style: context.caption,
                           ),
                           const SizedBox(height: 8),
@@ -386,11 +434,17 @@ class _AddPlacePageState extends State<AddPlacePage> {
                               if (_step > 0)
                                 OutlinedButton(
                                   onPressed: () => setState(() => _step--),
-                                  child: const Text(S.back),
+                                  child: Text(S.back),
                                 ),
                               FilledButton(
                                 onPressed: _sending ? null : _next,
-                                child: Text(_step < 2 ? S.next : S.sendRequest),
+                                child: Text(
+                                  _step < 2
+                                      ? S.next
+                                      : widget.adminId != null
+                                      ? S.save
+                                      : S.sendRequest,
+                                ),
                               ),
                             ],
                           ),

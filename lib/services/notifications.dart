@@ -5,6 +5,7 @@ import 'package:workmanager/workmanager.dart';
 
 import '../l10n/strings.dart';
 import 'submissions.dart';
+import '../l10n/lang.dart';
 
 const _enabledKey = 'notify';
 const _seenKey = 'notify_seen';
@@ -74,6 +75,8 @@ abstract final class EventNotifications {
   }
 
   static Future<void> check() async {
+    // Фоновая проверка идёт отдельно и читает язык сама.
+    await loadLang();
     final service = SubmissionService.instance;
     if (!supported || !service.connected) return;
     final prefs = await SharedPreferences.getInstance();
@@ -89,7 +92,7 @@ abstract final class EventNotifications {
         id: event.id.hashCode & 0x7fffffff,
         title: '${S.newEvent}: ${event.title}',
         body: '${event.when}, ${event.placeName}',
-        notificationDetails: const NotificationDetails(
+        notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             'events',
             S.events,

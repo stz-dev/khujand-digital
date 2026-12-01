@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/strings.dart';
 import '../theme.dart';
+import '../l10n/lang.dart';
 
 /// Центрирует содержимое и задаёт поля.
 class Contained extends StatelessWidget {
@@ -41,7 +42,7 @@ Future<void> showSoon(BuildContext context, String message) {
             const SizedBox(height: 24),
             FilledButton(
               onPressed: () => Navigator.pop(sheet),
-              child: const Text(S.ok),
+              child: Text(S.ok),
             ),
           ],
         ),
@@ -73,16 +74,27 @@ void goHome(BuildContext context) =>
     Navigator.of(context).popUntil((r) => r.isFirst);
 
 enum NavTab {
-  home(S.home, Icons.home_outlined, '/'),
-  search(S.search, Icons.search, '/search'),
-  map(S.map, Icons.map_outlined, '/search?view=map'),
-  events(S.events, Icons.event_outlined, '/events'),
-  review(S.review, Icons.verified_outlined, '/review');
+  home(Icons.home_outlined, '/'),
+  search(Icons.search, '/search'),
+  map(Icons.map_outlined, '/search?view=map'),
+  events(Icons.event_outlined, '/events'),
+  review(Icons.verified_outlined, '/review');
 
-  const NavTab(this.label, this.icon, this.route);
-  final String label;
+  const NavTab(this.icon, this.route);
   final IconData icon;
   final String route;
+
+  String get label => switch (this) {
+    home => S.home,
+    search => S.search,
+    map => S.map,
+    events => S.events,
+    review => S.review,
+  };
+
+  /// Для нижней панели: длинные слова не переносятся.
+  String get shortLabel =>
+      this == events && appLang == Lang.tg ? 'Чорабинӣ' : label;
 }
 
 void openTab(BuildContext context, NavTab tab) {
@@ -149,7 +161,7 @@ class PageShell extends StatelessWidget {
                       item.icon,
                       color: tab == item ? Brand.ink : null,
                     ),
-                    label: item.label,
+                    label: item.shortLabel,
                   ),
               ],
             ),
@@ -252,7 +264,7 @@ class AppHeader extends StatelessWidget {
                 FilledButton.icon(
                   onPressed: () => openAddPlace(context),
                   icon: const Icon(Icons.add),
-                  label: const Text(S.addPlace),
+                  label: Text(S.addPlace),
                 ),
             ],
           ),

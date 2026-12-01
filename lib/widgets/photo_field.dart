@@ -14,7 +14,11 @@ class PhotoField extends StatelessWidget {
     required this.onPicked,
     this.bytes,
     this.current,
+    this.onRemove,
   });
+
+  /// Убрать выбранное или уже загруженное фото.
+  final VoidCallback? onRemove;
 
   final ValueChanged<Uint8List> onPicked;
   final Uint8List? bytes;
@@ -64,10 +68,22 @@ class PhotoField extends StatelessWidget {
           ),
           const SizedBox(height: 8),
         ],
-        OutlinedButton.icon(
-          onPressed: () => _pick(context),
-          icon: const Icon(Icons.add_a_photo_outlined),
-          label: Text(preview == null ? S.addPhoto : S.changePhoto),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            OutlinedButton.icon(
+              onPressed: () => _pick(context),
+              icon: const Icon(Icons.add_a_photo_outlined),
+              label: Text(preview == null ? S.addPhoto : S.changePhoto),
+            ),
+            if (preview != null && onRemove != null)
+              TextButton.icon(
+                onPressed: onRemove,
+                icon: const Icon(Icons.close),
+                label: Text(S.removePhoto),
+              ),
+          ],
         ),
         const SizedBox(height: 4),
         Text(S.photoNote, style: context.caption),

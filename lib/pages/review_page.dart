@@ -2,12 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
 import '../l10n/strings.dart';
-import '../services/location.dart';
 import '../services/submissions.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/login_notice.dart';
 import '../widgets/shell.dart';
+import '../services/route.dart';
 
 /// Жители проверяют новые места и ивенты. Своё одобрить нельзя.
 class ReviewPage extends StatefulWidget {
@@ -90,9 +90,11 @@ class _ReviewPageState extends State<ReviewPage> {
               ],
             if (lat != null && lng != null)
               TextButton.icon(
-                onPressed: () => openLink(context, routeUri(lat, lng)),
+                onPressed: () =>
+                    Navigator.of(context)
+                        .pushNamed(routePath(lat, lng, item.title)),
                 icon: const Icon(Icons.place_outlined),
-                label: const Text(S.seePoint),
+                label: Text(S.seePoint),
               ),
             const SizedBox(height: 8),
             LinearProgressIndicator(
@@ -112,7 +114,7 @@ class _ReviewPageState extends State<ReviewPage> {
                 onPressed: () =>
                     Navigator.of(context).pushNamed('/add?edit=${item.id}'),
                 icon: const Icon(Icons.edit_outlined),
-                label: const Text(S.edit),
+                label: Text(S.edit),
               ),
             ] else if (item.myVote != null)
               Text(
@@ -126,11 +128,11 @@ class _ReviewPageState extends State<ReviewPage> {
                 children: [
                   FilledButton(
                     onPressed: _busy ? null : () => _vote(item, true),
-                    child: const Text(S.approve),
+                    child: Text(S.approve),
                   ),
                   OutlinedButton(
                     onPressed: _busy ? null : () => _vote(item, false),
-                    child: const Text(S.reject),
+                    child: Text(S.reject),
                   ),
                 ],
               ),
@@ -159,10 +161,7 @@ class _ReviewPageState extends State<ReviewPage> {
                 Text(S.reviewRule, style: context.body),
                 const SizedBox(height: 12),
                 const LoginNotice(),
-                OutlinedButton(
-                  onPressed: _reload,
-                  child: const Text(S.refresh),
-                ),
+                OutlinedButton(onPressed: _reload, child: Text(S.refresh)),
                 const SizedBox(height: 20),
                 FutureBuilder(
                   future: _future,

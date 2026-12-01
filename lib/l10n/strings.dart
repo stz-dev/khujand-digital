@@ -1,171 +1,189 @@
-/// Все тексты интерфейса. Для таджикского добавляется второй такой набор;
-/// перевод должен проверить носитель языка.
+import 'lang.dart';
+
+/// Все тексты интерфейса; переводы лежат в words.dart.
 abstract final class S {
   static const appName = 'Khujand Digital';
-  static const demoBadge = 'Есть демо-примеры';
-  static const demoExample = 'Демо-пример';
-  static const statusOsm = 'Из OpenStreetMap, редакцией не проверено';
-  static const osmCredit = '© участники OpenStreetMap';
-  static const osmHours = 'По данным OpenStreetMap, не подтверждены';
-  static const mapTitle = 'Худжанд на карте';
-  static const openMap = 'Открыть карту';
-  static const myLocation = 'Где я';
-  static const zoomIn = 'Приблизить';
-  static const zoomOut = 'Отдалить';
-  static const showCity = 'Весь город';
-  static const details = 'Подробнее';
-  static const close = 'Закрыть';
-  static const sentTitle = 'Отправлено на проверку';
-  static const sentText =
-      'Когда другие жители одобрят заявку, она появится у всех.';
-  static const sendFailed =
-      'Не получилось. Проверьте интернет и попробуйте ещё раз.';
-  static const draftSaved = 'Черновик сохраняется на этом устройстве';
-  static const refresh = 'Обновить';
-  static const addAnother = 'Добавить ещё';
-  static const serverOff = 'Сервер ещё не подключён.';
-  static const events = 'Ивенты';
-  static const eventsTitle = 'Ивенты Худжанда';
-  static const addEvent = 'Добавить ивент';
-  static const noEvents = 'Пока нет опубликованных ивентов.';
-  static const newEvent = 'Новый ивент';
-  static const eventPlace = 'Где проходит';
-  static const pickDate = 'Выбрать дату';
-  static const pickTime = 'Выбрать время';
-  static const pickOnMapOptional = 'Точка на карте (по желанию)';
-  static const needEventTitle = 'Напишите название (от 3 букв).';
-  static const needEventTime = 'Укажите дату и время в будущем.';
-  static const needEventPlace = 'Напишите, где проходит ивент.';
-  static const review = 'Проверка';
-  static const reviewTitle = 'На проверке';
-  static const reviewRule =
-      'Заявка публикуется, когда её одобрят другие жители. Свою одобрить нельзя.';
-  static const nothingToReview = 'Сейчас проверять нечего.';
-  static const seePoint = 'Посмотреть точку на карте';
-  static const approve = 'Всё верно';
-  static const reject = 'Неверно';
-  static const yourItem = 'Это ваша заявка: ждём других людей';
-  static const youApproved = 'Вы одобрили';
-  static const youRejected = 'Вы проголосовали против';
-  static const votePublished = 'Опубликовано. Спасибо!';
-  static const voteRejected = 'Заявка отклонена.';
-  static const voteAccepted = 'Голос принят.';
-  static const ownItem = 'Свою заявку одобрить нельзя.';
-  static const alreadyVoted = 'Вы уже голосовали.';
-  static const voteClosed = 'Проверка этой заявки уже закончена.';
-  static const tooMany = 'Слишком много заявок. Попробуйте позже.';
-  static const badTime = 'Проверьте дату ивента.';
-  static const notifyEvents = 'Уведомления о новых ивентах';
-  static const notifyHint =
-      'Пока приложение открыто — почти сразу, в фоне — примерно раз в 15 минут или реже.';
-  static const notifyAndroidOnly = 'Доступно в приложении для Android.';
-  static const notifyDenied =
-      'Не получилось включить. Разрешите уведомления в настройках телефона.';
-  static const darkTheme = 'Тёмная тема';
-  static const statusPartial = 'Частично подтверждено';
-  static const statusUnverified = 'Требует дополнительной проверки';
-  static const illustration = 'Иллюстрация';
-  static const userPhoto = 'Фото от жителя';
-  static const unknown = 'Неизвестно';
-  static const addressUnknown = 'Адрес неизвестен';
-  static const beingChecked = 'уточняется';
-  static const featured = 'Кофе, учёба и работа';
-  static const edit = 'Изменить';
-  static const editTitle = 'Изменить заявку';
-  static const suggestEdit = 'Предложить изменение';
-  static const editNote =
-      'Правка появится у всех после одобрения жителями. Свои прежние голоса сбрасываются.';
-  static const editEvent = 'Изменить ивент';
-  static const publish = 'Опубликовать';
-  static const save = 'Сохранить';
-  static const eventSaved = 'Готово';
-  static const eventSavedText = 'Ивент виден всем.';
-  static const addPhoto = 'Добавить фото';
-  static const changePhoto = 'Заменить фото';
-  static const photoNote = 'Загружайте только свои снимки. Фото видно всем.';
-  static const photoFailed =
-      'Не получилось загрузить фото. Выберите JPG или PNG до 3 МБ.';
-  static const notYours = 'Изменить может только автор с того же устройства.';
-  static const kindNew = 'Новое место';
-  static const kindEdit = 'Правка карточки';
-  static const kindDelete = 'Удаление карточки';
-  static const priceUnknownNote =
-      'Цены мест пока неизвестны, поэтому условие цены не применяется.';
-  static const badPhone = 'Только цифры, пробелы, скобки, + и -.';
-  static const findOnMap = 'Улица, микрорайон, ориентир';
-  static const locationNotFound = 'В Худжанде такое место не найдено.';
-  static const geocodeFailed = 'Поиск на карте сейчас недоступен.';
-  static const youAreHere = 'Вы здесь';
-  static const notifyButton = 'Включить уведомления';
-  static const notifyOnButton = 'Уведомления включены';
-  static const notifyOff = 'Уведомления выключены.';
-  static const account = 'Аккаунт';
-  static const accountHint = 'Вход, регистрация и выход';
-  static const signIn = 'Войти';
-  static const signUp = 'Регистрация';
-  static const signOut = 'Выйти';
-  static const signInOrUp = 'Войти или создать аккаунт';
-  static const createAccount = 'Создать аккаунт';
-  static const username = 'Логин';
-  static const usernameHint = 'Латинские буквы, цифры и _, от 3 до 20';
-  static const password = 'Пароль';
-  static const passwordHint =
-      'Не меньше 8 символов. Восстановить пароль пока нельзя.';
-  static const showPassword = 'Показать пароль';
-  static const needPassword = 'Введите пароль.';
-  static const badUsername = 'Логин: латинские буквы, цифры и _, от 3 до 20.';
-  static const needLogin = 'Чтобы добавлять и голосовать, войдите в аккаунт.';
-  static const badLogin = 'Неверный логин или пароль.';
-  static const userExists = 'Такой логин уже занят.';
-  static const weakPassword = 'Пароль не короче 8 символов.';
-  static const confirmEmail =
-      'Регистрация ещё не настроена: отключите Confirm email в Supabase.';
-  static const slowDown = 'Слишком много попыток. Подождите немного.';
-  static const showMore = 'Показать ещё';
-  static const locationOff =
-      'Геолокация выключена. Включите её или выберите место на карте.';
-  static const locationBlocked =
-      'Доступ к местоположению запрещён. Разрешите его в настройках.';
-  static const locationError = 'Не получилось определить, где вы.';
-  static const settings = 'Настройки';
-  static const aiWorking = 'Нейросеть разбирает запрос…';
-  static const aiDone = 'Запрос разобран нейросетью Gemini';
-  static const aiFailed = 'Нейросеть недоступна, работает обычный поиск.';
-  static const aiPrivacy = 'Текст запроса отправляется в Google Gemini.';
-  static const stepName = 'Название';
-  static const stepPlace = 'Где находится';
-  static const stepMore = 'Дополнительно';
-  static const fieldName = 'Название';
-  static const fieldAddress = 'Адрес и ориентир («рядом с …»)';
-  static const fieldPhone = 'Телефон';
-  static const fieldInstagram = 'Instagram';
-  static const fieldDescription = 'Короткое описание';
-  static const pickOnMap = 'Нажмите на карту, чтобы поставить точку';
-  static const pointSet = 'Точка поставлена';
-  static const next = 'Дальше';
-  static const sendRequest = 'Отправить на проверку';
-  static const needName = 'Напишите название (от 2 букв)';
-  static const needCategory = 'Выберите категорию';
-  static const needLocation = 'Поставьте точку или напишите адрес';
-  static const duplicateTitle = 'Похожее место уже есть';
-  static const duplicateSame = 'Это оно';
-  static const duplicateOther = 'Это другое';
-  static const tjNotReady =
-      'Таджикский перевод ещё готовится: его должен проверить носитель языка.';
-  static const language = 'Язык';
-  static const addPlace = 'Добавить место';
-  static const add = 'Добавить';
-  static const home = 'Главная';
-  static const search = 'Поиск';
-  static const map = 'Карта';
-  static const list = 'Список';
+  static String get demoBadge => tr('Есть демо-примеры');
+  static String get demoExample => tr('Демо-пример');
+  static String get statusOsm => tr('Из OpenStreetMap, редакцией не проверено');
+  static String get osmCredit => tr('© участники OpenStreetMap');
+  static String get osmHours => tr('По данным OpenStreetMap, не подтверждены');
+  static String get mapTitle => tr('Худжанд на карте');
+  static String get openMap => tr('Открыть карту');
+  static String get myLocation => tr('Где я');
+  static String get zoomIn => tr('Приблизить');
+  static String get zoomOut => tr('Отдалить');
+  static String get showCity => tr('Весь город');
+  static String get details => tr('Подробнее');
+  static String get close => tr('Закрыть');
+  static String get sentTitle => tr('Отправлено на проверку');
+  static String get sentText =>
+      tr('Когда другие жители одобрят заявку, она появится у всех.');
+  static String get sendFailed =>
+      tr('Не получилось. Проверьте интернет и попробуйте ещё раз.');
+  static String get draftSaved => tr('Черновик сохраняется на этом устройстве');
+  static String get refresh => tr('Обновить');
+  static String get addAnother => tr('Добавить ещё');
+  static String get serverOff => tr('Сервер ещё не подключён.');
+  static String get events => tr('Ивенты');
+  static String get eventsTitle => tr('Ивенты Худжанда');
+  static String get addEvent => tr('Добавить ивент');
+  static String get noEvents => tr('Пока нет опубликованных ивентов.');
+  static String get newEvent => tr('Новый ивент');
+  static String get eventPlace => tr('Где проходит');
+  static String get pickDate => tr('Выбрать дату');
+  static String get pickTime => tr('Выбрать время');
+  static String get pickOnMapOptional => tr('Точка на карте (по желанию)');
+  static String get needEventTitle => tr('Напишите название (от 3 букв).');
+  static String get needEventTime => tr('Укажите дату и время в будущем.');
+  static String get needEventPlace => tr('Напишите, где проходит ивент.');
+  static String get review => tr('Проверка');
+  static String get reviewTitle => tr('На проверке');
+  static String get reviewRule => tr(
+    'Заявка публикуется, когда её одобрят другие жители. Свою одобрить нельзя.',
+  );
+  static String get nothingToReview => tr('Сейчас проверять нечего.');
+  static String get seePoint => tr('Посмотреть точку на карте');
+  static String get approve => tr('Всё верно');
+  static String get reject => tr('Неверно');
+  static String get yourItem => tr('Это ваша заявка: ждём других людей');
+  static String get youApproved => tr('Вы одобрили');
+  static String get youRejected => tr('Вы проголосовали против');
+  static String get votePublished => tr('Опубликовано. Спасибо!');
+  static String get voteRejected => tr('Заявка отклонена.');
+  static String get voteAccepted => tr('Голос принят.');
+  static String get ownItem => tr('Свою заявку одобрить нельзя.');
+  static String get alreadyVoted => tr('Вы уже голосовали.');
+  static String get voteClosed => tr('Проверка этой заявки уже закончена.');
+  static String get tooMany => tr('Слишком много заявок. Попробуйте позже.');
+  static String get badTime => tr('Проверьте дату ивента.');
+  static String get notifyEvents => tr('Уведомления о новых ивентах');
+  static String get notifyHint => tr(
+    'Пока приложение открыто — почти сразу, в фоне — примерно раз в 15 минут или реже.',
+  );
+  static String get notifyAndroidOnly =>
+      tr('Доступно в приложении для Android.');
+  static String get notifyDenied => tr(
+    'Не получилось включить. Разрешите уведомления в настройках телефона.',
+  );
+  static String get darkTheme => tr('Тёмная тема');
+  static String get statusPartial => tr('Частично подтверждено');
+  static String get statusUnverified => tr('Требует дополнительной проверки');
+  static String get illustration => tr('Иллюстрация');
+  static String get userPhoto => tr('Фото от жителя');
+  static String get unknown => tr('Неизвестно');
+  static String get addressUnknown => tr('Адрес неизвестен');
+  static String get beingChecked => tr('уточняется');
+  static String get featured => tr('Кофе, учёба и работа');
+  static String get edit => tr('Изменить');
+  static String get editTitle => tr('Изменить заявку');
+  static String get suggestEdit => tr('Предложить изменение');
+  static String get editNote => tr(
+    'Правка появится у всех после одобрения жителями. Свои прежние голоса сбрасываются.',
+  );
+  static String get editEvent => tr('Изменить ивент');
+  static String get publish => tr('Опубликовать');
+  static String get save => tr('Сохранить');
+  static String get eventSaved => tr('Готово');
+  static String get eventSavedText => tr('Ивент виден всем.');
+  static String get addPhoto => tr('Добавить фото');
+  static String get changePhoto => tr('Заменить фото');
+  static String get photoNote =>
+      tr('Загружайте только свои снимки. Фото видно всем.');
+  static String get photoFailed =>
+      tr('Не получилось загрузить фото. Выберите JPG или PNG до 3 МБ.');
+  static String get notYours =>
+      tr('Изменить может только автор с того же устройства.');
+  static String get kindNew => tr('Новое место');
+  static String get kindEdit => tr('Правка карточки');
+  static String get kindDelete => tr('Удаление карточки');
+  static String get priceUnknownNote =>
+      tr('Цены мест пока неизвестны, поэтому условие цены не применяется.');
+  static String get badPhone => tr('Только цифры, пробелы, скобки, + и -.');
+  static String get findOnMap => tr('Улица, микрорайон, ориентир');
+  static String get locationNotFound =>
+      tr('В Худжанде такое место не найдено.');
+  static String get geocodeFailed => tr('Поиск на карте сейчас недоступен.');
+  static String get youAreHere => tr('Вы здесь');
+  static String get notifyButton => tr('Включить уведомления');
+  static String get notifyOnButton => tr('Уведомления включены');
+  static String get notifyOff => tr('Уведомления выключены.');
+  static String get account => tr('Аккаунт');
+  static String get accountHint => tr('Вход, регистрация и выход');
+  static String get signIn => tr('Войти');
+  static String get signUp => tr('Регистрация');
+  static String get signOut => tr('Выйти');
+  static String get signInOrUp => tr('Войти или создать аккаунт');
+  static String get createAccount => tr('Создать аккаунт');
+  static String get username => tr('Логин');
+  static String get usernameHint =>
+      tr('Латинские буквы, цифры и _, от 3 до 20');
+  static String get password => tr('Пароль');
+  static String get passwordHint =>
+      tr('Не меньше 8 символов. Восстановить пароль пока нельзя.');
+  static String get showPassword => tr('Показать пароль');
+  static String get needPassword => tr('Введите пароль.');
+  static String get badUsername =>
+      tr('Логин: латинские буквы, цифры и _, от 3 до 20.');
+  static String get needLogin =>
+      tr('Чтобы добавлять и голосовать, войдите в аккаунт.');
+  static String get badLogin => tr('Неверный логин или пароль.');
+  static String get userExists => tr('Такой логин уже занят.');
+  static String get weakPassword => tr('Пароль не короче 8 символов.');
+  static String get confirmEmail =>
+      tr('Регистрация ещё не настроена: отключите Confirm email в Supabase.');
+  static String get slowDown => tr('Слишком много попыток. Подождите немного.');
+  static String get showMore => tr('Показать ещё');
+  static String get locationOff =>
+      tr('Геолокация выключена. Включите её или выберите место на карте.');
+  static String get locationBlocked =>
+      tr('Доступ к местоположению запрещён. Разрешите его в настройках.');
+  static String get locationError => tr('Не получилось определить, где вы.');
+  static String get settings => tr('Настройки');
+  static String get aiWorking => tr('Нейросеть подбирает лучшее…');
+  static String get aiDone => tr('Первыми показаны рекомендации ИИ');
+  static String get aiFailed =>
+      tr('Нейросеть недоступна, работает обычный поиск.');
+  static String get aiNone =>
+      tr('Нейросеть не выбрала подходящих, показан обычный поиск.');
+  static String get aiPrivacy =>
+      tr('Текст запроса отправляется в Google Gemini.');
+  static String get stepName => tr('Название');
+  static String get stepPlace => tr('Где находится');
+  static String get stepMore => tr('Дополнительно');
+  static String get fieldName => tr('Название');
+  static String get fieldAddress => tr('Адрес и ориентир («рядом с …»)');
+  static String get fieldPhone => tr('Телефон');
+  static String get fieldInstagram => tr('Instagram');
+  static String get fieldDescription => tr('Короткое описание');
+  static String get pickOnMap =>
+      tr('Найдите адрес, нажмите «Где я» (значок прицела) или на карту');
+  static String get pointSet => tr('Точка поставлена');
+  static String get next => tr('Дальше');
+  static String get sendRequest => tr('Отправить на проверку');
+  static String get needName => tr('Напишите название (от 2 букв)');
+  static String get needCategory => tr('Выберите категорию');
+  static String get needLocation => tr('Поставьте точку или напишите адрес');
+  static String get duplicateTitle => tr('Похожее место уже есть');
+  static String get duplicateSame => tr('Это оно');
+  static String get duplicateOther => tr('Это другое');
+  static String get tjNotReady => tr(
+    'Таджикский перевод ещё готовится: его должен проверить носитель языка.',
+  );
+  static String get language => tr('Язык');
+  static String get addPlace => tr('Добавить место');
+  static String get add => tr('Добавить');
+  static String get home => tr('Главная');
+  static String get search => tr('Поиск');
+  static String get map => tr('Карта');
+  static String get list => tr('Список');
 
-  static const heroTitle = 'Что ищем в Худжанде?';
-  static const searchHint = 'Кафе, аптека, коворкинг…';
-  static const searchLabel = 'Поиск мест';
-  static const clear = 'Очистить';
-  static const find = 'Найти';
-  static const nearMe = 'Рядом со мной';
+  static String get heroTitle => tr('Что ищем в Худжанде?');
+  static String get searchHint => tr('Кафе, аптека, коворкинг…');
+  static String get searchLabel => tr('Поиск мест');
+  static String get clear => tr('Очистить');
+  static String get find => tr('Найти');
+  static String get nearMe => tr('Рядом со мной');
   static const quickQueries = [
     'Кафе',
     'Кофе',
@@ -174,116 +192,256 @@ abstract final class S {
     'Открыто сейчас',
   ];
 
-  static const wishes = 'Чего хочется?';
-  static const collections = 'Подборки редакции';
-  static const smallPlaces = 'Маленькие места, о которых стоит знать';
-  static const smallPlacesNote =
-      'Небольшие точки, которые легко пропустить в больших сервисах.';
-  static const recent = 'Новое и недавно подтверждённое';
-  static const showAll = 'Показать все';
-  static const ctaTitle = 'Знаете место, которого здесь нет?';
-  static const ctaText = 'Расскажите о нём. Мы проверим и опубликуем.';
-  static const ownersTitle = 'Это ваше заведение?';
-  static const ownersText = 'Подтвердите и обновляйте информацию.';
-  static const ownersAction = 'Подтвердить заведение';
+  static String get wishes => tr('Чего хочется?');
+  static String get collections => tr('Подборки редакции');
+  static String get smallPlaces => tr('Маленькие места, о которых стоит знать');
+  static String get smallPlacesNote =>
+      tr('Небольшие точки, которые легко пропустить в больших сервисах.');
+  static String get recent => tr('Новое и недавно подтверждённое');
+  static String get showAll => tr('Показать все');
+  static String get ctaTitle => tr('Знаете место, которого здесь нет?');
+  static String get ctaText =>
+      tr('Расскажите о нём. Мы проверим и опубликуем.');
+  static String get ownersTitle => tr('Это ваше заведение?');
+  static String get ownersText => tr('Подтвердите и обновляйте информацию.');
+  static String get ownersAction => tr('Подтвердить заведение');
 
-  static const aboutTitle = 'О проекте';
-  static const aboutText =
-      'Khujand Digital помогает находить места Худжанда по тому, чего вам хочется.';
-  static const checkTitle = 'Как проверяется информация';
-  static const checkText =
-      'У каждого места указано, кто подтвердил сведения и когда. Неизвестное так и названо.';
-  static const contactsTitle = 'Контакты';
-  static const contactsText = 'Контакты появятся перед запуском.';
+  static String get aboutTitle => tr('О проекте');
+  static String get aboutText => tr(
+    'Khujand Digital помогает находить места Худжанда по тому, чего вам хочется.',
+  );
+  static String get checkTitle => tr('Как проверяется информация');
+  static String get checkText => tr(
+    'У каждого места указано, кто подтвердил сведения и когда. Неизвестное так и названо.',
+  );
+  static String get contactsTitle => tr('Контакты');
+  static String get contactsText => tr('Контакты появятся перед запуском.');
 
-  static const soonTitle = 'Это следующий этап';
-  static const soonAdd =
-      'Добавление мест ещё не сделано. Сейчас это макет главной, поиска и карточки.';
-  static const soonOwner = 'Подтверждение владельца ещё не сделано.';
-  static const soonReport = 'Отправка сообщений об ошибках ещё не сделана.';
-  static const ok = 'Понятно';
+  static String get soonTitle => tr('Это следующий этап');
+  static String get soonAdd => tr(
+    'Добавление мест ещё не сделано. Сейчас это макет главной, поиска и карточки.',
+  );
+  static String get soonOwner => tr('Подтверждение владельца ещё не сделано.');
+  static String get soonReport =>
+      tr('Отправка сообщений об ошибках ещё не сделана.');
+  static String get ok => tr('Понятно');
 
-  static const results = 'Результаты';
-  static const understood = 'Как понят запрос';
-  static const filters = 'Фильтры';
-  static const reset = 'Сбросить фильтры';
-  static const apply = 'Показать';
-  static const category = 'Категория';
-  static const kind = 'Еда или услуга';
-  static const price = 'Цена';
-  static const distance = 'Расстояние';
-  static const district = 'Район';
-  static const features = 'Особенности';
-  static const openNow = 'Открыто сейчас';
-  static const openNowNote = 'Только по подтверждённым часам';
-  static const smallOnly = 'Маленькие места';
-  static const emptyTitle = 'Ничего не нашлось';
-  static const emptyText =
-      'Уберите часть фильтров или посмотрите похожие места.';
-  static const similar = 'Похожие места';
-  static const errorTitle = 'Не удалось загрузить места';
-  static const errorText = 'Проверьте соединение и попробуйте ещё раз.';
-  static const retry = 'Повторить';
-  static const loading = 'Загрузка';
-  static const locationDenied =
-      'Не получилось определить, где вы. Выберите район.';
-  static const locationOn = 'Сначала ближайшие';
-  static const mapStub =
-      'Макет карты: настоящая карта появится на следующем этапе.';
-  static const why = 'Почему подходит';
+  static String get results => tr('Результаты');
+  static String get understood => tr('Как понят запрос');
+  static String get filters => tr('Фильтры');
+  static String get reset => tr('Сбросить фильтры');
+  static String get apply => tr('Показать');
+  static String get category => tr('Категория');
+  static String get kind => tr('Еда или услуга');
+  static String get price => tr('Цена');
+  static String get distance => tr('Расстояние');
+  static String get district => tr('Район');
+  static String get features => tr('Особенности');
+  static String get openNow => tr('Открыто сейчас');
+  static String get openNowNote => tr('Только по подтверждённым часам');
+  static String get smallOnly => tr('Маленькие места');
+  static String get emptyTitle => tr('Ничего не нашлось');
+  static String get emptyText =>
+      tr('Уберите часть фильтров или посмотрите похожие места.');
+  static String get similar => tr('Похожие места');
+  static String get errorTitle => tr('Не удалось загрузить места');
+  static String get errorText =>
+      tr('Проверьте соединение и попробуйте ещё раз.');
+  static String get retry => tr('Повторить');
+  static String get loading => tr('Загрузка');
+  static String get locationDenied =>
+      tr('Не получилось определить, где вы. Выберите район.');
+  static String get locationOn => tr('Сначала ближайшие');
+  static String get mapStub =>
+      tr('Макет карты: настоящая карта появится на следующем этапе.');
+  static String get why => tr('Почему подходит');
 
-  static const somoni = 'сомони';
-  static const priceUnknown = 'Цена неизвестна';
-  static const priceLow = 'Недорого';
-  static const priceMedium = 'Средне';
-  static const priceHigh = 'Дорого';
-  static const noRatings = 'Пока нет оценок';
-  static const fewRatings = 'мало оценок';
+  static String get somoni => tr('сомони');
+  static String get priceUnknown => tr('Цена неизвестна');
+  static String get priceLow => tr('Недорого');
+  static String get priceMedium => tr('Средне');
+  static String get priceHigh => tr('Дорого');
+  static String get noRatings => tr('Пока нет оценок');
+  static String get fewRatings => tr('мало оценок');
 
-  static const statusOwner = 'Подтверждено владельцем';
-  static const statusEditor = 'Проверено редакцией';
-  static const statusUser = 'Добавлено пользователем, ещё не подтверждено';
-  static const statusStale = 'Информация могла устареть';
-  static const confirmedOn = 'Информация подтверждена';
-  static const notConfirmed = 'Дата подтверждения неизвестна';
+  static String get statusOwner => tr('Подтверждено владельцем');
+  static String get statusEditor => tr('Проверено редакцией');
+  static String get statusUser =>
+      tr('Добавлено пользователем, ещё не подтверждено');
+  static String get statusStale => tr('Информация могла устареть');
+  static String get confirmedOn => tr('Информация подтверждена');
+  static String get notConfirmed => tr('Дата подтверждения неизвестна');
 
-  static const back = 'Назад';
-  static const daily = 'Ежедневно';
-  static const pro = 'Плюс';
-  static const con = 'Минус';
-  static const call = 'Позвонить';
-  static const route = 'Маршрут';
-  static const instagram = 'Instagram';
-  static const share = 'Поделиться';
-  static const linkCopied = 'Ссылка скопирована';
-  static const linkFailed = 'Не удалось открыть ссылку';
-  static const about = 'О месте';
-  static const address = 'Адрес';
-  static const hours = 'Часы работы';
-  static const hoursUnknown = 'Часы не подтверждены';
-  static const demoCoords = 'Координаты демонстрационные.';
-  static const menu = 'Цены';
-  static const prosCons = 'Плюсы и минусы';
-  static const reviews = 'Отзывы';
-  static const ownReviews = 'Отзывы на Khujand Digital';
-  static const externalReviews = 'Из других источников';
-  static const editorial = 'Обзор редакции';
-  static const sources = 'Источники';
-  static const sourceSoon = 'Ссылка на источник появится с настоящими данными';
-  static const noExternal = 'Сведений из других источников нет.';
-  static const example = 'Пример';
-  static const leaveReview = 'Оставить отзыв';
-  static const yourRating = 'Ваша оценка';
-  static const yourReview = 'Ваш отзыв';
-  static const send = 'Отправить';
-  static const needRating = 'Поставьте оценку';
-  static const needText = 'Напишите пару слов';
-  static const demoNotSent = 'Демо: данные никуда не отправлены.';
-  static const report = 'Сообщить об ошибке';
-  static const placeNotFound = 'Такого места нет';
-  static const toHome = 'На главную';
+  static String get back => tr('Назад');
+  static String get daily => tr('Ежедневно');
+  static String get pro => tr('Плюс');
+  static String get con => tr('Минус');
+  static String get call => tr('Позвонить');
+  static String get route => tr('Маршрут');
+  static String get instagram => tr('Instagram');
+  static String get share => tr('Поделиться');
+  static String get linkCopied => tr('Ссылка скопирована');
+  static String get linkFailed => tr('Не удалось открыть ссылку');
+  static String get about => tr('О месте');
+  static String get address => tr('Адрес');
+  static String get hours => tr('Часы работы');
+  static String get hoursUnknown => tr('Часы не подтверждены');
+  static String get demoCoords => tr('Координаты демонстрационные.');
+  static String get menu => tr('Цены');
+  static String get prosCons => tr('Плюсы и минусы');
+  static String get reviews => tr('Отзывы');
+  static String get ownReviews => tr('Отзывы на Khujand Digital');
+  static String get externalReviews => tr('Из других источников');
+  static String get editorial => tr('Обзор редакции');
+  static String get sources => tr('Источники');
+  static String get sourceSoon =>
+      tr('Ссылка на источник появится с настоящими данными');
+  static String get noExternal => tr('Сведений из других источников нет.');
+  static String get example => tr('Пример');
+  static String get leaveReview => tr('Оставить отзыв');
+  static String get yourRating => tr('Ваша оценка');
+  static String get yourReview => tr('Ваш отзыв');
+  static String get send => tr('Отправить');
+  static String get needRating => tr('Поставьте оценку');
+  static String get needText => tr('Напишите пару слов');
+  static String get demoNotSent => tr('Демо: данные никуда не отправлены.');
+  static String get report => tr('Сообщить об ошибке');
+  static String get placeNotFound => tr('Такого места нет');
+  static String get toHome => tr('На главную');
+
+  static String get locating => tr('Определяем, где вы…');
+  static String get pickStart => tr('Нажмите на карту, чтобы выбрать начало.');
+  static String get startTooFar => tr(
+    'Начало слишком далеко от Худжанда. Нажмите на карту, чтобы выбрать начало.',
+  );
+  static String get buildingRoute => tr('Строим маршрут…');
+  static String get routeFailed => tr(
+    'Не удалось построить маршрут. Проверьте интернет или выберите другую точку.',
+  );
+  static String get routeNoTarget => tr('Откройте место и нажмите «Маршрут».');
+  static String get pointOnMap => tr('Точка на карте');
+  static String get from => tr('Откуда');
+  static String get notChosen => tr('Не выбрано');
+  static String get yourLocation => tr('Ваше местоположение');
+  static String get byFoot => tr('Пешком');
+  static String get byCar => tr('На машине');
+  static String get byBike => tr('На велосипеде');
+  static String get fromMe => tr('От меня');
+  static String get routeCredit => tr(
+    'Маршрут: сервис FOSSGIS на данных © участников OpenStreetMap. Сверяйтесь с дорогой и знаками на месте.',
+  );
+  static String get stepArrive => tr('Вы на месте');
+  static String get stepUturn => tr('Развернитесь');
+
+  static String get pageNameOnly => tr('Только имя страницы, без ссылки');
+
+  static String get upcoming => tr('Ближайшие');
+  static String get past => tr('Прошедшие');
+  static String get noUpcoming =>
+      tr('Ближайших ивентов пока нет. Добавьте первый.');
+  static String get noPast => tr('Прошедших ивентов пока нет.');
+  static String get today => tr('Сегодня');
+  static String get tomorrow => tr('Завтра');
+  static String get happeningNow => tr('Идёт сейчас');
+  static String get ended => tr('Прошёл');
+  static String get adminPanel => tr('Админ-панель');
+  static String get notAdmin => tr('У этого аккаунта нет прав администратора.');
+  static String get cards => tr('Карточки');
+  static String get requests => tr('Заявки');
+  static String get findCard => tr('Название или адрес');
+  static String get open => tr('Открыть');
+  static String get delete => tr('Удалить');
+  static String get restore => tr('Вернуть');
+  static String get cancel => tr('Отмена');
+  static String get yes => tr('Да');
+  static String get decline => tr('Отклонить');
+  static String get removedCards => tr('Удалённые карточки');
+  static String get empty => tr('Пусто');
+  static String get noRequests => tr('Заявок нет.');
+  static String get cardRemoved => tr('Карточка удалена.');
+  static String get cardRestored => tr('Карточка возвращена.');
+  static String get deleted => tr('Удалено.');
+  static String get saved => tr('Сохранено.');
+  static String get voting => tr('Голосование');
+  static String get approvalsNeeded => tr('Сколько одобрений нужно');
+  static String get rejectionsNeeded => tr('Сколько голосов против отклоняют');
+  static String get numberRange => tr('Укажите число от 1 до 50.');
+  static String get geminiTitle => tr('Нейросеть Gemini');
+  static String get keySet => tr('Ключ задан. Рекомендации включены.');
+  static String get keyMissing => tr('Ключ не задан. Работает обычный поиск.');
+  static String get newKey => tr('Новый API-ключ');
+  static String get keyNote => tr(
+    'Ключ уходит только на ваш сервер и обратно не показывается. Пустое поле оставляет прежний.',
+  );
+  static String get model => tr('Модель');
+  static String get removeKey => tr('Удалить ключ');
+  static String get confirmRemoveKey => tr('Удалить ключ Gemini с сервера?');
+  static String get editCard => tr('Изменить карточку');
+  static String get adminNote =>
+      tr('Режим администратора: изменения видны всем сразу.');
+  static String get removePhoto => tr('Убрать фото');
+
+  static String direction(String? modifier) => switch (modifier) {
+    'left' => pick('налево', 'ба чап', 'left'),
+    'right' => pick('направо', 'ба рост', 'right'),
+    'slight left' => pick('плавно налево', 'каме ба чап', 'slightly left'),
+    'slight right' => pick('плавно направо', 'каме ба рост', 'slightly right'),
+    'sharp left' => pick('резко налево', 'тез ба чап', 'sharp left'),
+    'sharp right' => pick('резко направо', 'тез ба рост', 'sharp right'),
+    'uturn' => pick('назад', 'ба қафо', 'back'),
+    _ => pick('прямо', 'рост', 'straight'),
+  };
+  static String _upper(String s) => s[0].toUpperCase() + s.substring(1);
+  static String stepStart(String road) => road.isEmpty
+      ? pick('Начните движение', 'Ҳаракатро оғоз кунед', 'Start moving')
+      : pick(
+          'Начните движение по $road',
+          'Ҳаракатро аз $road оғоз кунед',
+          'Head out on $road',
+        );
+  static String stepTurn(String dir, String road) => road.isEmpty
+      ? pick('Поверните $dir', '${_upper(dir)} гардед', 'Turn $dir')
+      : pick(
+          'Поверните $dir на $road',
+          '${_upper(dir)} гардед ба $road',
+          'Turn $dir onto $road',
+        );
+  static String stepKeep(String dir, String road) =>
+      pick('Держитесь $dir', '${_upper(dir)} равед', 'Keep $dir') +
+      (road.isEmpty ? '' : ', $road');
+  static String stepStraight(String road) => road.isEmpty
+      ? pick('Продолжайте прямо', 'Рост равед', 'Continue straight')
+      : pick(
+          'Продолжайте прямо по $road',
+          'Рост равед аз $road',
+          'Continue straight on $road',
+        );
+  static String stepRoundabout(int? exit, String road) {
+    final out = exit == null
+        ? pick('сверните', 'гардед', 'take the exit')
+        : pick('$exit-й съезд', 'баромади $exit-ум', 'take exit $exit');
+    final base = pick(
+      'На кольце $out',
+      'Дар ҳалқа $out',
+      'At the roundabout $out',
+    );
+    return road.isEmpty ? base : '$base ${pick('на', 'ба', 'onto')} $road';
+  }
+
+  static String meters(double m) => m >= 1000
+      ? km(m / 1000)
+      : '${(m / 10).round().clamp(1, 100) * 10} ${pick('м', 'м', 'm')}';
+  static String duration(double seconds) {
+    final minutes = (seconds / 60).round().clamp(1, 100000);
+    final min = pick('мин', 'дақ', 'min');
+    return minutes < 60
+        ? '$minutes $min'
+        : '${minutes ~/ 60} ${pick('ч', 'соат', 'h')} ${minutes % 60} $min';
+  }
 
   static String reviewsCount(int n) {
+    if (appLang == Lang.tg) return '$n тақриз';
+    if (appLang == Lang.en) return n == 1 ? '1 review' : '$n reviews';
     final mod10 = n % 10, mod100 = n % 100;
     if (mod10 == 1 && mod100 != 11) return '$n отзыв';
     if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
@@ -292,12 +450,44 @@ abstract final class S {
     return '$n отзывов';
   }
 
-  static String signedInAs(String name) => 'Вы вошли как $name';
-  static String cluster(int n) => 'Мест рядом: $n';
-  static String votes(int yes, int needed, int no) =>
-      'Одобрили $yes из $needed · против: $no';
-  static String found(int n) => 'Найдено: $n';
-  static String km(double v) => '${v.toStringAsFixed(1)} км';
-  static String upToKm(int v) => 'до $v км';
-  static String stars(int n) => 'Оценка $n из 5';
+  static String signedInAs(String name) => pick(
+    'Вы вошли как $name',
+    'Шумо ҳамчун $name даромадед',
+    'Signed in as $name',
+  );
+  static String cluster(int n) =>
+      pick('Мест рядом: $n', 'Ҷойҳои наздик: $n', 'Places nearby: $n');
+  static String votes(int yes, int needed, int no) => pick(
+    'Одобрили $yes из $needed · против: $no',
+    'Тасдиқ карданд: $yes аз $needed · зид: $no',
+    'Approved: $yes of $needed · against: $no',
+  );
+  static String found(int n) => pick('Найдено: $n', 'Ёфт шуд: $n', 'Found: $n');
+  static String km(double v) =>
+      '${v.toStringAsFixed(1)} ${pick('км', 'км', 'km')}';
+  static String upToKm(int v) => pick('до $v км', 'то $v км', 'up to $v km');
+  static String stars(int n) =>
+      pick('Оценка $n из 5', 'Баҳо $n аз 5', 'Rating $n of 5');
+  static String step(int n, String title) => pick(
+    'Шаг $n из 3: $title',
+    'Қадами $n аз 3: $title',
+    'Step $n of 3: $title',
+  );
+  static String inDays(int n) =>
+      pick('Через $n дн.', 'Пас аз $n рӯз', 'In $n days');
+  static String confirmRemove(String name) => pick(
+    'Удалить «$name»? Вернуть можно ниже.',
+    '«$name» нест карда шавад? Дар поён барқарор кардан мумкин.',
+    'Delete “$name”? You can restore it below.',
+  );
+  static String confirmForever(String name) => pick(
+    'Удалить «$name» навсегда?',
+    '«$name» тамоман нест шавад?',
+    'Delete “$name” permanently?',
+  );
+  static String requestStatus(String status) => switch (status) {
+    'published' => pick('Опубликовано', 'Нашр шуд', 'Published'),
+    'rejected' => pick('Отклонено', 'Рад шуд', 'Rejected'),
+    _ => pick('На проверке', 'Дар санҷиш', 'Under review'),
+  };
 }

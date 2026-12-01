@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:khujand_digital/services/gemini.dart';
+import 'package:khujand_digital/services/ai.dart';
 import 'package:khujand_digital/services/submissions.dart';
 import 'package:khujand_digital/data/models.dart';
 import 'package:khujand_digital/data/repository.dart';
@@ -56,6 +56,9 @@ void main() {
     '/review',
     '/settings',
     '/account',
+    '/admin',
+    '/route?to=40.28,69.62&name=A',
+    '/route',
   ];
 
   for (final width in [360.0, 768.0, 1280.0]) {
@@ -158,41 +161,32 @@ void main() {
     expect(find.text(S.retry), findsOneWidget);
   });
 
-  testWidgets('нейросеть уточняет запрос, а при сбое работает словарь', (
+  testWidgets('нейросеть поднимает лучшее, а при сбое остаётся поиск', (
     t,
   ) async {
     _size(t, 1280, 900);
     for (final status in [200, 500]) {
-      final ai = GeminiSearch(
-        apiKey: 'test',
-        client: MockClient((request) async {
-          expect(request.headers['x-goog-api-key'], 'test');
-          final answer = jsonEncode({
-            'category': 'none',
-            'price': 'none',
-            'features': <String>[],
-            'tags': ['самса'],
-            'words': <String>[],
-            'nearby': false,
-            'openNow': false,
-          });
-          return http.Response.bytes(
-            utf8.encode(
-              jsonEncode({
-                'candidates': [
-                  {
-                    'content': {
-                      'parts': [
-                        {'text': answer},
-                      ],
-                    },
-                  },
-                ],
-              }),
-            ),
-            status,
-          );
-        }),
+      final ai = AiSearch(
+        service: SubmissionService(
+          url: 'https://server',
+          key: 'public',
+          client: MockClient((request) async {
+            if (request.url.path.endsWith('gemini_status')) {
+              return http.Response('{"enabled": true}', 200);
+            }
+            return http.Response.bytes(
+              utf8.encode(
+                jsonEncode({
+                  'picks': [
+                    {'id': 'demo-1', 'reason': 'подходит'},
+                    {'id': 'invented', 'reason': 'выдумка'},
+                  ],
+                }),
+              ),
+              status,
+            );
+          }),
+        ),
       );
       await t.pumpWidget(
         KhujandApp(
@@ -205,7 +199,8 @@ void main() {
       await t.pumpAndSettle();
       if (status == 200) {
         expect(find.textContaining(S.aiDone), findsOneWidget);
-        expect(find.text(S.found(3)), findsOneWidget);
+        expect(find.text(S.found(1)), findsOneWidget);
+        expect(find.textContaining('выдумка'), findsNothing);
       } else {
         expect(find.text(S.aiFailed), findsOneWidget);
         expect(find.text(S.emptyTitle), findsOneWidget);

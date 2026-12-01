@@ -22,7 +22,7 @@ class LocationResult {
 Future<LocationResult> locate() async {
   try {
     if (!await Geolocator.isLocationServiceEnabled()) {
-      return const LocationResult.failed(
+      return LocationResult.failed(
         S.locationOff,
         openSettings: kIsWeb ? null : Geolocator.openLocationSettings,
       );
@@ -32,13 +32,13 @@ Future<LocationResult> locate() async {
       permission = await Geolocator.requestPermission();
     }
     if (permission == LocationPermission.deniedForever) {
-      return const LocationResult.failed(
+      return LocationResult.failed(
         S.locationBlocked,
         openSettings: kIsWeb ? null : Geolocator.openAppSettings,
       );
     }
     if (permission == LocationPermission.denied) {
-      return const LocationResult.failed(S.locationError);
+      return LocationResult.failed(S.locationError);
     }
     final position = await Geolocator.getCurrentPosition(
       locationSettings: const LocationSettings(
@@ -57,13 +57,6 @@ Future<LocationResult> locate() async {
         return LocationResult.found(GeoPoint(last.latitude, last.longitude));
       }
     } catch (_) {}
-    return const LocationResult.failed(S.locationError);
+    return LocationResult.failed(S.locationError);
   }
 }
-
-/// Ссылка на построение маршрута. Открывается приложением карт на телефоне.
-Uri routeUri(double lat, double lng) => Uri.https(
-  'www.google.com',
-  '/maps/dir/',
-  {'api': '1', 'destination': '$lat,$lng'},
-);

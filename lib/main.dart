@@ -16,12 +16,17 @@ import 'pages/place_page.dart';
 import 'pages/review_page.dart';
 import 'pages/search_page.dart';
 import 'pages/settings_page.dart';
-import 'services/gemini.dart';
+import 'services/ai.dart';
 import 'services/notifications.dart';
 import 'theme.dart';
+import 'pages/route_page.dart';
+import 'services/route.dart';
+import 'pages/admin_page.dart';
+import 'l10n/lang.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await loadLang();
   // Без этого экранные дикторы в веб-версии не видят содержимое страницы.
   if (kIsWeb) SemanticsBinding.instance.ensureSemantics();
   runApp(KhujandApp(fontTheme: (base) => GoogleFonts.onestTextTheme(base)));
@@ -42,7 +47,7 @@ class KhujandApp extends StatefulWidget {
   final String? initialRoute;
   final bool? initialDark;
   final PlaceRepository repository;
-  final GeminiSearch? ai;
+  final AiSearch? ai;
 
   static KhujandAppState of(BuildContext context) =>
       context.findAncestorStateOfType<KhujandAppState>()!;
@@ -58,7 +63,7 @@ class KhujandAppState extends State<KhujandApp> {
     null => ThemeMode.system,
   };
 
-  late final GeminiSearch _ai = widget.ai ?? GeminiSearch();
+  late final AiSearch _ai = widget.ai ?? AiSearch();
 
   Timer? _timer;
 
@@ -77,6 +82,15 @@ class KhujandAppState extends State<KhujandApp> {
   void dispose() {
     _timer?.cancel();
     super.dispose();
+  }
+
+  /// Куда вернуться после смены языка.
+  String? _restart;
+
+  Future<void> setLang(Lang lang) async {
+    if (lang == appLang) return;
+    await saveLang(lang);
+    if (mounted) setState(() => _restart = '/settings');
   }
 
   void toggleTheme(BuildContext context) {
@@ -104,11 +118,22 @@ class KhujandAppState extends State<KhujandApp> {
         repository: widget.repository,
         editId: uri.queryParameters['edit'],
         replaceId: uri.queryParameters['replace'],
+        adminId: uri.queryParameters['admin'],
+      );
+    } else if (uri.path == '/route') {
+      page = RoutePage(
+        to: parsePoint(uri.queryParameters['to']),
+        name: uri.queryParameters['name'],
       );
     } else if (uri.path == '/events') {
       page = const EventsPage();
     } else if (uri.path == '/events/add') {
-      page = AddEventPage(editId: uri.queryParameters['edit']);
+      page = AddEventPage(
+        editId: uri.queryParameters['edit'],
+        adminId: uri.queryParameters['admin'],
+      );
+    } else if (uri.path == '/admin') {
+      page = AdminPage(repository: widget.repository);
     } else if (uri.path == '/review') {
       page = const ReviewPage();
     } else if (uri.path == '/account') {
@@ -124,12 +149,14 @@ class KhujandAppState extends State<KhujandApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      // Смена языка пересоздаёт экраны, чтобы все тексты обновились.
+      key: ValueKey(appLang),
       title: S.appName,
       debugShowCheckedModeBanner: false,
       theme: buildTheme(Brightness.light, widget.fontTheme),
       darkTheme: buildTheme(Brightness.dark, widget.fontTheme),
       themeMode: _mode,
-      initialRoute: widget.initialRoute,
+      initialRoute: _restart ?? widget.initialRoute,
       onGenerateRoute: _route,
       // Прямая ссылка открывает главную и поверх неё нужную страницу.
       onGenerateInitialRoutes: (name) => [

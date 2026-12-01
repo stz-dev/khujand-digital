@@ -274,3 +274,8 @@ body { background:
 .leaflet-popup-content-wrapper { border-radius: var(--r-m); box-shadow: 0 14px 34px rgba(20, 22, 31, .22); }
 .chip:hover { border-color: var(--accent); }
 .tabs a { transition: background .2s var(--ease), color .2s var(--ease); }
+
+.download { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; justify-content: space-between; margin-top: 48px; }
+.download h3 { margin: 0 0 4px; }
+.download p { margin: 0 0 4px; }
+.download .button[aria-disabled] { opacity: .6; cursor: default; }

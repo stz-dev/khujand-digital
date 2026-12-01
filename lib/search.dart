@@ -5,6 +5,7 @@ import 'data/models.dart';
 import 'data/synonyms.dart';
 import 'hours.dart';
 import 'l10n/strings.dart';
+import 'l10n/lang.dart';
 
 /// Условие поиска, которое видно чипом и которое можно убрать.
 sealed class Condition {
@@ -27,7 +28,7 @@ final class PriceIs extends Condition {
   const PriceIs(this.value);
   final PriceLevel value;
   @override
-  String get label => 'Цена: ${value.label.toLowerCase()}';
+  String get label => '${S.price}: ${value.label.toLowerCase()}';
   @override
   bool operator ==(Object other) => other is PriceIs && other.value == value;
   @override
@@ -311,7 +312,11 @@ String? reasonFor(Place p, Set<Condition> conditions) {
       if (c is HasTag)
         _tagReason(p, c.value)
       else if (c is PriceIs && p.avgPrice != null)
-        'около ${p.avgPrice} ${S.somoni} на человека'
+        pick(
+          'около ${p.avgPrice} сомони на человека',
+          'тақрибан ${p.avgPrice} сомонӣ барои як нафар',
+          'about ${p.avgPrice} somoni per person',
+        )
       else if (c is HasFeature)
         c.label.toLowerCase(),
   ];
@@ -321,10 +326,10 @@ String? reasonFor(Place p, Set<Condition> conditions) {
 String _tagReason(Place p, String tag) {
   for (final item in p.menu) {
     if (normalize(item.name).contains(tag)) {
-      return '${item.name.toLowerCase()} за ${item.price} ${S.somoni}';
+      return '${item.name.toLowerCase()} — ${item.price} ${S.somoni}';
     }
   }
-  return 'есть «$tag»';
+  return pick('есть «$tag»', '«$tag» ҳаст', 'has “$tag”');
 }
 
 List<String> suggestions(List<Place> places, String input, {int limit = 6}) {
@@ -337,7 +342,7 @@ List<String> suggestions(List<Place> places, String input, {int limit = 6}) {
       p.typeLabel,
       ...p.menu.map((m) => m.name),
     ],
-    ...Category.values.map((c) => c.label),
+    ...Category.values.map((c) => c.ru),
   };
   return pool
       .where((s) => normalize(s).contains(needle) && normalize(s) != needle)

@@ -15,8 +15,10 @@ import '../widgets/photo_field.dart';
 import '../widgets/shell.dart';
 
 class AddEventPage extends StatefulWidget {
-  const AddEventPage({super.key, this.editId});
-  final String? editId;
+  const AddEventPage({super.key, this.editId, this.adminId});
+
+  /// Свой ивент или любой — для администратора.
+  final String? editId, adminId;
 
   @override
   State<AddEventPage> createState() => _AddEventPageState();
@@ -38,14 +40,18 @@ class _AddEventPageState extends State<AddEventPage> {
   @override
   void initState() {
     super.initState();
-    if (widget.editId != null) _load(widget.editId!);
+    if (_id != null) _load(_id!);
   }
+
+  String? get _id => widget.adminId ?? widget.editId;
 
   Future<void> _load(String id) async {
     setState(() => _sending = true);
     try {
-      final row = await SubmissionService.instance.row('events', id);
-      final event = CityEvent.fromJson(row);
+      final service = SubmissionService.instance;
+      final event = widget.adminId != null
+          ? await service.event(id)
+          : CityEvent.fromJson(await service.row('events', id));
       final t = event.startsAt.toUtc().add(AppConfig.utcOffset);
       if (!mounted) return;
       setState(() {
@@ -89,7 +95,7 @@ class _AddEventPageState extends State<AddEventPage> {
     final error = _title.text.trim().length < 3
         ? S.needEventTitle
         : starts == null ||
-              (widget.editId == null && starts.isBefore(DateTime.now().toUtc()))
+              (_id == null && starts.isBefore(DateTime.now().toUtc()))
         ? S.needEventTime
         : _place.text.trim().length < 2
         ? S.needEventPlace
@@ -103,7 +109,8 @@ class _AddEventPageState extends State<AddEventPage> {
         _photo = null;
       }
       await SubmissionService.instance.saveEvent(
-        id: widget.editId,
+        id: _id,
+        asAdmin: widget.adminId != null,
         photo: _photoPath,
         title: _title.text.trim(),
         startsAt: starts!,
@@ -159,7 +166,7 @@ class _AddEventPageState extends State<AddEventPage> {
                         actions: [
                           FilledButton(
                             onPressed: () => openTab(context, NavTab.events),
-                            child: const Text(S.events),
+                            child: Text(S.events),
                           ),
                         ],
                       )
@@ -169,7 +176,7 @@ class _AddEventPageState extends State<AddEventPage> {
                           Semantics(
                             header: true,
                             child: Text(
-                              widget.editId == null ? S.addEvent : S.editEvent,
+                              _id == null ? S.addEvent : S.editEvent,
                               style: context.h2,
                             ),
                           ),
@@ -228,8 +235,10 @@ class _AddEventPageState extends State<AddEventPage> {
                           const SizedBox(height: 8),
                           Raised(
                             child: SizedBox(
-                              height: 300,
+                              height: 380,
                               child: KhujandMap(
+                                searchable: true,
+                                locateOnStart: _id == null,
                                 picked: _point,
                                 onPick: (p) => setState(() => _point = p),
                               ),
@@ -242,6 +251,13 @@ class _AddEventPageState extends State<AddEventPage> {
                               _photoPath,
                             ),
                             onPicked: (b) => setState(() => _photo = b),
+                            onRemove: () => setState(() {
+                              if (_photo != null) {
+                                _photo = null;
+                              } else {
+                                _photoPath = null;
+                              }
+                            }),
                           ),
                           if (_error != null) ...[
                             const SizedBox(height: 12),
@@ -255,9 +271,7 @@ class _AddEventPageState extends State<AddEventPage> {
                           const SizedBox(height: 16),
                           FilledButton(
                             onPressed: _sending ? null : _send,
-                            child: Text(
-                              widget.editId == null ? S.publish : S.save,
-                            ),
+                            child: Text(_id == null ? S.publish : S.save),
                           ),
                         ],
                       ),

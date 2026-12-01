@@ -2,12 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
 import '../l10n/strings.dart';
-import '../services/location.dart';
 import '../services/notifications.dart';
 import '../services/submissions.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/shell.dart';
+import '../services/route.dart';
 
 class EventsPage extends StatefulWidget {
   const EventsPage({super.key});
@@ -20,6 +20,9 @@ class _EventsPageState extends State<EventsPage> {
   final _service = SubmissionService.instance;
   late Future<List<CityEvent>> _future = _service.events();
   late final _me = _service.myId();
+  bool _past = false;
+
+  void _load() => _future = _past ? _service.pastEvents() : _service.events();
 
   @override
   Widget build(BuildContext context) {
@@ -45,19 +48,41 @@ class _EventsPageState extends State<EventsPage> {
                       onPressed: () =>
                           Navigator.of(context).pushNamed('/events/add'),
                       icon: const Icon(Icons.add),
-                      label: const Text(S.addEvent),
+                      label: Text(S.addEvent),
                     ),
                     const _NotifyButton(),
                     OutlinedButton(
-                      onPressed: () => setState(() {
-                        _future = _service.events();
-                      }),
-                      child: const Text(S.refresh),
+                      onPressed: () => setState(_load),
+                      child: Text(S.refresh),
                     ),
                   ],
                 ),
                 const SizedBox(height: 20),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final (past, label) in [
+                      (false, S.upcoming),
+                      (true, S.past),
+                    ])
+                      AppChip(
+                        label: label,
+                        active: _past == past,
+                        onTap: () {
+                          if (_past == past) return;
+                          setState(() {
+                            _past = past;
+                            _load();
+                          });
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 16),
                 FutureBuilder(
+                  // Ключ не даёт показать список другой вкладки при загрузке.
+                  key: ValueKey(_past),
                   future: _future,
                   builder: (context, snapshot) {
                     if (!_service.connected) {
@@ -69,7 +94,10 @@ class _EventsPageState extends State<EventsPage> {
                     final list = snapshot.data;
                     if (list == null) return const Skeletons();
                     if (list.isEmpty) {
-                      return Text(S.noEvents, style: context.body);
+                      return Text(
+                        _past ? S.noPast : S.noUpcoming,
+                        style: context.body,
+                      );
                     }
                     return FutureBuilder(
                       future: _me,
@@ -78,6 +106,7 @@ class _EventsPageState extends State<EventsPage> {
                           for (final e in list)
                             _EventCard(
                               e,
+                              past: _past,
                               mine: me.data != null && me.data == e.authorId,
                             ),
                         ],
@@ -150,9 +179,9 @@ class _NotifyButtonState extends State<_NotifyButton> {
 }
 
 class _EventCard extends StatelessWidget {
-  const _EventCard(this.event, {required this.mine});
+  const _EventCard(this.event, {required this.mine, required this.past});
   final CityEvent event;
-  final bool mine;
+  final bool mine, past;
 
   @override
   Widget build(BuildContext context) {
@@ -174,7 +203,10 @@ class _EventCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            Text(event.when, style: context.caption),
+            Text(
+              [event.when, ?(past ? S.ended : event.soonLabel())].join(' · '),
+              style: context.caption,
+            ),
             const SizedBox(height: 8),
             Text(event.title, style: context.h3),
             const SizedBox(height: 4),
@@ -183,23 +215,23 @@ class _EventCard extends StatelessWidget {
               const SizedBox(height: 8),
               Text(event.description!, style: context.texts.bodyMedium),
             ],
-            if (event.lat != null) ...[
+            if (!past && event.lat != null) ...[
               const SizedBox(height: 12),
               OutlinedButton.icon(
-                onPressed: () =>
-                    openLink(context, routeUri(event.lat!, event.lng!)),
+                onPressed: () => Navigator.of(context)
+                    .pushNamed(routePath(event.lat!, event.lng!, event.title)),
                 icon: const Icon(Icons.directions_outlined),
-                label: const Text(S.route),
+                label: Text(S.route),
               ),
             ],
-            if (mine) ...[
+            if (mine && !past) ...[
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: () =>
                     Navigator.of(context)
                         .pushNamed('/events/add?edit=${event.id}'),
                 icon: const Icon(Icons.edit_outlined),
-                label: const Text(S.edit),
+                label: Text(S.edit),
               ),
             ],
           ],

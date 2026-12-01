@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/models.dart';
 import '../l10n/strings.dart';
 import '../theme.dart';
+import '../l10n/lang.dart';
 
 class SectionTitle extends StatelessWidget {
   const SectionTitle(this.title, {super.key, this.note, this.small = false});
@@ -288,7 +289,7 @@ class PlaceCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       [
-                        place.typeLabel,
+                        tr(place.typeLabel),
                         priceText(place),
                         if (distance != null) S.km(distance!),
                       ].join(' · '),
@@ -488,7 +489,7 @@ class _LoadedState extends State<Loaded> {
                 onPressed: () => setState(() {
                   _future = widget.load();
                 }),
-                child: const Text(S.retry),
+                child: Text(S.retry),
               ),
             ],
           );

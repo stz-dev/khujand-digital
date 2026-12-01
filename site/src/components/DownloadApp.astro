@@ -1,0 +1,24 @@
+---
+// Кнопка скачивания APK. Файл лежит в последнем выпуске на GitHub.
+---
+<section class="download panel reveal">
+  <div>
+    <h3>Приложение для телефона</h3>
+    <p class="muted">Android. Маршруты, ивенты с уведомлениями и поиск с ИИ.</p>
+    <p class="muted small">Телефон может попросить разрешить установку из браузера. На iPhone пользуйтесь сайтом.</p>
+  </div>
+  <a id="apk" class="button" href="https://github.com/stz-dev/khujand-digital/releases/latest/download/khujand-digital.apk">⬇ Скачать приложение</a>
+</section>
+
+<script>
+  const button = document.querySelector<HTMLAnchorElement>("#apk")!;
+  // Пока выпуска нет, кнопка не ведёт на пустую страницу.
+  fetch("https://api.github.com/repos/stz-dev/khujand-digital/releases/latest")
+    .then((r) => {
+      if (r.status !== 404) return;
+      button.removeAttribute("href");
+      button.setAttribute("aria-disabled", "true");
+      button.textContent = "Приложение скоро появится";
+    })
+    .catch(() => {});
+</script>

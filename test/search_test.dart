@@ -7,7 +7,6 @@ import 'package:khujand_digital/data/models.dart';
 import 'package:khujand_digital/data/repository.dart';
 import 'package:khujand_digital/hours.dart';
 import 'package:khujand_digital/search.dart';
-import 'package:khujand_digital/services/gemini.dart';
 import 'package:khujand_digital/widgets/clustering.dart';
 
 void main() {
@@ -96,24 +95,6 @@ void main() {
       places.every((p) => p.lat! > 40.2 && p.lat! < 40.4 && p.avgPrice == null),
       isTrue,
     );
-  });
-
-  test('ответ нейросети: незнакомые значения отбрасываются', () {
-    final parsed = GeminiSearch.conditionsFrom({
-      'category': 'casino',
-      'price': 'low',
-      'features': ['wifi', 'pool'],
-      'tags': ['самса', 'drop table'],
-      'words': <String>[],
-      'nearby': true,
-      'openNow': false,
-    });
-    expect(parsed.nearby, isTrue);
-    expect(parsed.conditions, {
-      const PriceIs(PriceLevel.low),
-      const HasFeature(Feature.wifi),
-      const HasTag('самса'),
-    });
   });
 
   test('метки объединяются издалека и расходятся вблизи', () {

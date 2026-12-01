@@ -71,7 +71,7 @@ class _AccountPageState extends State<AccountPage> {
         await _service.signOut();
         await _load();
       },
-      child: const Text(S.signOut),
+      child: Text(S.signOut),
     ),
   ];
 
@@ -103,7 +103,7 @@ class _AccountPageState extends State<AccountPage> {
       autocorrect: false,
       maxLength: 20,
       autofillHints: const [AutofillHints.username],
-      decoration: const InputDecoration(
+      decoration: InputDecoration(
         labelText: S.username,
         helperText: S.usernameHint,
         counterText: '',

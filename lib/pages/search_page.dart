@@ -6,13 +6,14 @@ import '../data/models.dart';
 import '../data/repository.dart';
 import '../l10n/strings.dart';
 import '../search.dart';
-import '../services/gemini.dart';
+import '../services/ai.dart';
 import '../services/location.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/khujand_map.dart';
 import '../widgets/search_field.dart';
 import '../widgets/shell.dart';
+import '../l10n/lang.dart';
 
 class SearchPage extends StatefulWidget {
   const SearchPage({
@@ -26,7 +27,7 @@ class SearchPage extends StatefulWidget {
   });
 
   final PlaceRepository repository;
-  final GeminiSearch ai;
+  final AiSearch ai;
   final String initialQuery;
   final String? initialCategory;
   final bool smallOnly, mapView;
@@ -47,6 +48,7 @@ class _SearchPageState extends State<SearchPage> {
   GeoPoint? _location;
   LocationResult? _failure;
   _AiState _ai = _AiState.off;
+  Map<String, String> _picks = const {};
   int _request = 0;
   int _shown = AppConfig.pageSize;
 
@@ -87,34 +89,35 @@ class _SearchPageState extends State<SearchPage> {
     _askAi(text);
   }
 
-  /// Сначала сразу показывается обычный разбор, затем его уточняет нейросеть.
+  /// Сначала сразу обычный поиск, затем нейросеть поднимает лучшее наверх.
   Future<void> _askAi(String text) async {
     final request = ++_request;
-    final local = parseQuery(text);
-    if (!widget.ai.enabled || text.trim().isEmpty) {
-      _ai = _AiState.off;
-      return;
-    }
+    _picks = const {};
+    _ai = _AiState.off;
+    if (text.trim().isEmpty || !await widget.ai.enabled()) return;
+    if (!mounted || request != _request) return;
     setState(() => _ai = _AiState.working);
     try {
-      final parsed = await widget.ai.parse(text);
       final places = await widget.repository.load();
+      // Нейросети отдаются подходящие места, а если их нет — похожие.
+      final applied = usable(places, _conditions);
+      List<Place> matching(Set<Condition> c) =>
+          search(places, c, from: _location, now: DateTime.now());
+      var found = matching(applied);
+      if (found.isEmpty) {
+        found = [
+          for (final p in matching(const {}))
+            if (applied.any((c) => matches(p, c, now: DateTime.now()))) p,
+        ];
+      }
+      if (found.isEmpty) found = matching(const {});
+      final picks = await widget.ai.pick(text, found, appLang.name);
       // Пока ждали ответ, человек мог изменить запрос.
       if (!mounted || request != _request) return;
-      bool empty(Set<Condition> c) => search(
-        places,
-        usable(places, c),
-        from: _location,
-        now: DateTime.now(),
-      ).isEmpty;
-      final worse =
-          parsed.conditions.isEmpty ||
-          (empty(parsed.conditions) && !empty(local.conditions));
       _update(() {
-        if (!worse) _parsed = {...parsed.conditions};
-        _ai = worse ? _AiState.off : _AiState.done;
+        _picks = picks;
+        _ai = picks.isEmpty ? _AiState.none : _AiState.done;
       });
-      if (parsed.nearby && !local.nearby) _locate();
     } catch (_) {
       if (mounted && request == _request) {
         setState(() => _ai = _AiState.failed);
@@ -159,12 +162,12 @@ class _SearchPageState extends State<SearchPage> {
 
   void _cancelAi() {
     _request++;
-    if (_ai == _AiState.working) _ai = _AiState.off;
+    _picks = const {};
+    _ai = _AiState.off;
   }
 
   void _reset() => _update(() {
     _cancelAi();
-    _ai = _AiState.off;
     _query = '';
     _parsed = {};
     _manual.clear();
@@ -194,7 +197,7 @@ class _SearchPageState extends State<SearchPage> {
                     width: double.infinity,
                     child: FilledButton(
                       onPressed: () => Navigator.pop(sheet),
-                      child: const Text(S.apply),
+                      child: Text(S.apply),
                     ),
                   ),
                 ),
@@ -259,7 +262,7 @@ class _SearchPageState extends State<SearchPage> {
           const SmallOnly(),
         ], single: false),
         group(S.openNow, const [OpenNow()], single: false, note: S.openNowNote),
-        TextButton(onPressed: _reset, child: const Text(S.reset)),
+        TextButton(onPressed: _reset, child: Text(S.reset)),
         const SizedBox(height: 16),
       ],
     );
@@ -287,6 +290,7 @@ class _SearchPageState extends State<SearchPage> {
                 child: Text(switch (_ai) {
                   _AiState.working => '${S.aiWorking} ${S.aiPrivacy}',
                   _AiState.failed => S.aiFailed,
+                  _AiState.none => S.aiNone,
                   _ => '${S.aiDone}. ${S.aiPrivacy}',
                 }, style: context.caption),
               ),
@@ -383,13 +387,21 @@ class _SearchPageState extends State<SearchPage> {
     final now = DateTime.now();
     final conditions = _conditions;
     final applied = usable(places, conditions);
-    final found = search(places, applied, from: _location, now: now);
+    final matching = search(places, applied, from: _location, now: now);
+    final byId = {for (final p in places) p.id: p};
+    final found = [
+      for (final id in _picks.keys) ?byId[id],
+      for (final p in matching)
+        if (!_picks.containsKey(p.id)) p,
+    ];
 
     PlaceCard card(Place p) => PlaceCard(
       p,
       key: ValueKey(p.id),
       distance: distanceTo(p, _location),
-      reason: reasonFor(p, conditions),
+      reason: _picks.containsKey(p.id)
+          ? '✨ ${_picks[p.id]}'
+          : reasonFor(p, conditions),
     );
 
     return Column(
@@ -408,10 +420,10 @@ class _SearchPageState extends State<SearchPage> {
             title: S.emptyTitle,
             text: S.emptyText,
             actions: [
-              FilledButton(onPressed: _reset, child: const Text(S.reset)),
+              FilledButton(onPressed: _reset, child: Text(S.reset)),
               OutlinedButton(
                 onPressed: () => openAddPlace(context),
-                child: const Text(S.addPlace),
+                child: Text(S.addPlace),
               ),
             ],
           ),
@@ -435,7 +447,7 @@ class _SearchPageState extends State<SearchPage> {
             Center(
               child: OutlinedButton(
                 onPressed: () => setState(() => _shown += AppConfig.pageSize),
-                child: const Text(S.showMore),
+                child: Text(S.showMore),
               ),
             ),
           ],
@@ -549,4 +561,4 @@ class _SearchPageState extends State<SearchPage> {
   }
 }
 
-enum _AiState { off, working, done, failed }
+enum _AiState { off, working, done, none, failed }

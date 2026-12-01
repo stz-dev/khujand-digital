@@ -11,6 +11,7 @@ import '../widgets/common.dart';
 import '../widgets/khujand_map.dart';
 import '../widgets/search_field.dart';
 import '../widgets/shell.dart';
+import '../l10n/lang.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key, required this.repository});
@@ -90,7 +91,7 @@ class _HomeContent extends StatelessWidget {
                 children: [
                   for (final q in S.quickQueries)
                     AppChip(
-                      label: q,
+                      label: tr(q),
                       onTap: () => _openSearch(context, {'q': q}),
                     ),
                   AppChip(
@@ -103,12 +104,12 @@ class _HomeContent extends StatelessWidget {
             ],
           ),
         ),
-        const SectionTitle(S.wishes),
+        SectionTitle(S.wishes),
         CategoryBlocks(
           onSelect: (c) => _openSearch(context, {'category': c.name}),
         ),
         if (places.any((p) => p.id.startsWith('org-'))) ...[
-          const SectionTitle(S.featured),
+          SectionTitle(S.featured),
           CardGrid(
             children: [
               for (final p in places.where((p) => p.id.startsWith('org-')))
@@ -116,7 +117,7 @@ class _HomeContent extends StatelessWidget {
             ],
           ),
         ],
-        const SectionTitle(S.mapTitle),
+        SectionTitle(S.mapTitle),
         Raised(
           radius: Radii.l,
           child: SizedBox(
@@ -128,10 +129,10 @@ class _HomeContent extends StatelessWidget {
         FilledButton.icon(
           onPressed: () => _openSearch(context, {'view': 'map'}),
           icon: const Icon(Icons.map_outlined),
-          label: const Text(S.openMap),
+          label: Text(S.openMap),
         ),
         if (collections.isNotEmpty) ...[
-          const SectionTitle(S.collections),
+          SectionTitle(S.collections),
           for (final (collection, items) in collections) ...[
             Padding(
               padding: const EdgeInsets.only(top: 16, bottom: 12),
@@ -180,14 +181,14 @@ class _HomeContent extends StatelessWidget {
                     side: const BorderSide(color: Brand.ink, width: 1.5),
                   ),
                   onPressed: () => _openSearch(context, {'small': '1'}),
-                  child: const Text(S.showAll),
+                  child: Text(S.showAll),
                 ),
               ],
             ),
           ),
         ],
         if (recent.isNotEmpty) ...[
-          const SectionTitle(S.recent),
+          SectionTitle(S.recent),
           CardGrid(
             children: [for (final p in recent) PlaceCard(p, showDate: true)],
           ),
@@ -256,7 +257,7 @@ class _AddCta extends StatelessWidget {
             ),
             onPressed: () => openAddPlace(context),
             icon: const Icon(Icons.add),
-            label: const Text(S.addPlace),
+            label: Text(S.addPlace),
           ),
         ],
       ),
@@ -287,7 +288,7 @@ class _OwnersCta extends StatelessWidget {
           const SizedBox(height: 16),
           OutlinedButton(
             onPressed: () => showSoon(context, S.soonOwner),
-            child: const Text(S.ownersAction),
+            child: Text(S.ownersAction),
           ),
         ],
       ),
@@ -300,7 +301,7 @@ class _Footer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const blocks = [
+    final blocks = [
       (S.aboutTitle, S.aboutText),
       (S.checkTitle, S.checkText),
       (S.contactsTitle, S.contactsText),

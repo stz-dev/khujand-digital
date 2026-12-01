@@ -4,12 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
 import '../l10n/strings.dart';
-import '../services/location.dart';
 import '../services/submissions.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/khujand_map.dart';
 import '../widgets/shell.dart';
+import '../services/route.dart';
+import '../l10n/lang.dart';
 
 class PlacePage extends StatelessWidget {
   const PlacePage({super.key, required this.repository, required this.id});
@@ -32,7 +33,7 @@ class PlacePage extends StatelessWidget {
                   actions: [
                     FilledButton(
                       onPressed: () => goHome(context),
-                      child: const Text(S.toHome),
+                      child: Text(S.toHome),
                     ),
                   ],
                 );
@@ -67,7 +68,7 @@ class _PlaceContent extends StatelessWidget {
         TextButton.icon(
           onPressed: () => Navigator.of(context).pop(),
           icon: const Icon(Icons.arrow_back),
-          label: const Text(S.back),
+          label: Text(S.back),
         ),
         const SizedBox(height: 8),
         ClipRRect(
@@ -79,7 +80,7 @@ class _PlaceContent extends StatelessWidget {
         Semantics(header: true, child: Text(place.name, style: context.h2)),
         const SizedBox(height: 8),
         Text(
-          '${place.typeLabel} · ${priceText(place)}',
+          '${tr(place.typeLabel)} · ${priceText(place)}',
           style: context.caption,
         ),
         const SizedBox(height: 8),
@@ -108,14 +109,14 @@ class _PlaceContent extends StatelessWidget {
                 onPressed: () =>
                     openLink(context, Uri(scheme: 'tel', path: place.phone)),
                 icon: const Icon(Icons.call_outlined),
-                label: const Text(S.call),
+                label: Text(S.call),
               ),
             if (located)
               FilledButton.icon(
-                onPressed: () =>
-                    openLink(context, routeUri(place.lat!, place.lng!)),
+                onPressed: () => Navigator.of(context)
+                    .pushNamed(routePath(place.lat!, place.lng!, place.name)),
                 icon: const Icon(Icons.directions_outlined),
-                label: const Text(S.route),
+                label: Text(S.route),
               ),
             if (place.instagram != null)
               OutlinedButton.icon(
@@ -124,7 +125,7 @@ class _PlaceContent extends StatelessWidget {
                   Uri.https('www.instagram.com', '/${place.instagram}'),
                 ),
                 icon: const Icon(Icons.photo_camera_outlined),
-                label: const Text(S.instagram),
+                label: Text(S.instagram),
               ),
             OutlinedButton.icon(
               onPressed: () async {
@@ -141,16 +142,16 @@ class _PlaceContent extends StatelessWidget {
                 if (context.mounted) showMessage(context, S.linkCopied);
               },
               icon: const Icon(Icons.share_outlined),
-              label: const Text(S.share),
+              label: Text(S.share),
             ),
             _EditButton(place),
           ],
         ),
         if (place.description.isNotEmpty) ...[
-          const SectionTitle(S.about, small: true),
+          SectionTitle(S.about, small: true),
           Text(place.description, style: context.body),
         ],
-        const SectionTitle(S.address, small: true),
+        SectionTitle(S.address, small: true),
         Text(
           place.address.isEmpty
               ? S.unknown
@@ -179,11 +180,11 @@ class _PlaceContent extends StatelessWidget {
             Text(S.demoCoords, style: context.caption),
           ],
         ],
-        const SectionTitle(S.fieldPhone, small: true),
+        SectionTitle(S.fieldPhone, small: true),
         Text(place.phone ?? S.unknown, style: context.body),
         if (place.phoneNote != null)
           Text(place.phoneNote!, style: context.caption),
-        const SectionTitle(S.hours, small: true),
+        SectionTitle(S.hours, small: true),
         if (place.hours != null)
           Text('${S.daily} ${place.hours!.label}', style: context.body)
         else if (place.openingHours != null) ...[
@@ -192,7 +193,7 @@ class _PlaceContent extends StatelessWidget {
         ] else
           Text(S.hoursUnknown, style: context.body),
         if (place.menu.isNotEmpty) ...[
-          const SectionTitle(S.menu, small: true),
+          SectionTitle(S.menu, small: true),
           for (final item in place.menu)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
@@ -205,7 +206,7 @@ class _PlaceContent extends StatelessWidget {
             ),
         ],
         if (place.pros.isNotEmpty || place.cons.isNotEmpty) ...[
-          const SectionTitle(S.prosCons, small: true),
+          SectionTitle(S.prosCons, small: true),
           for (final text in place.pros)
             _Point(Icons.add_circle_outline, S.pro, text),
           for (final text in place.cons)
@@ -213,7 +214,7 @@ class _PlaceContent extends StatelessWidget {
           if (place.prosBasis != null)
             Text(place.prosBasis!, style: context.caption),
         ],
-        const SectionTitle(S.reviews, small: true),
+        SectionTitle(S.reviews, small: true),
         _Reviews(place),
         const SizedBox(height: 32),
         const Divider(),
@@ -225,11 +226,11 @@ class _PlaceContent extends StatelessWidget {
             OutlinedButton.icon(
               onPressed: () => showSoon(context, S.soonReport),
               icon: const Icon(Icons.flag_outlined),
-              label: const Text(S.report),
+              label: Text(S.report),
             ),
             TextButton(
               onPressed: () => showSoon(context, S.soonOwner),
-              child: const Text(S.ownersTitle),
+              child: Text(S.ownersTitle),
             ),
           ],
         ),
@@ -262,7 +263,7 @@ class _EditButtonState extends State<_EditButton> {
             Navigator.of(context)
                 .pushNamed('/add?replace=${Uri.encodeQueryComponent(p.id)}'),
         icon: const Icon(Icons.edit_outlined),
-        label: const Text(S.suggestEdit),
+        label: Text(S.suggestEdit),
       );
     },
   );
@@ -497,7 +498,7 @@ class _ReviewFormState extends State<_ReviewForm> {
           ),
         ),
         const SizedBox(height: 12),
-        FilledButton(onPressed: _send, child: const Text(S.send)),
+        FilledButton(onPressed: _send, child: Text(S.send)),
         const SizedBox(height: 8),
         Text(S.demoNotSent, style: context.caption),
       ],

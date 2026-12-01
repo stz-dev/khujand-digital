@@ -13,6 +13,8 @@ import '../theme.dart';
 import 'clustering.dart';
 import 'common.dart';
 import 'shell.dart';
+import '../services/route.dart';
+import '../l10n/lang.dart';
 
 const _city = LatLng(AppConfig.cityLat, AppConfig.cityLng);
 
@@ -48,7 +50,17 @@ class KhujandMap extends StatefulWidget {
     this.onPick,
     this.picked,
     this.searchable = false,
+    this.start,
+    this.line,
+    this.locateOnStart = false,
   });
+
+  /// Начало маршрута и его линия.
+  final GeoPoint? start;
+  final List<GeoPoint>? line;
+
+  /// Сразу показать, где человек (для форм добавления).
+  final bool locateOnStart;
 
   /// Строка поиска улиц и ориентиров поверх карты.
   final bool searchable;
@@ -82,7 +94,50 @@ class _KhujandMapState extends State<KhujandMap> {
   bool _searching = false;
 
   /// Целый уровень масштаба: от него зависит, какие метки объединены.
-  late int _level = widget.focus != null ? 16 : 13;
+  late int _level = widget.focus != null || widget.picked != null ? 16 : 13;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.locateOnStart && KhujandMap.tilesEnabled) _showMe();
+  }
+
+  /// Тихо отмечает человека; ошибки не показываются.
+  Future<void> _showMe() async {
+    final point = (await locate()).point;
+    if (!mounted || point == null) return;
+    setState(() => _me = point);
+    if (widget.picked == null) {
+      _controller.move(LatLng(point.lat, point.lng), 16);
+    }
+  }
+
+  @override
+  void didUpdateWidget(KhujandMap old) {
+    super.didUpdateWidget(old);
+    final line = widget.line;
+    final picked = widget.picked;
+    if (line != null && line != old.line && line.length > 1) {
+      // Камера подстраивается после отрисовки нового кадра.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _controller.fitCamera(
+          CameraFit.coordinates(
+            coordinates: [for (final p in line) LatLng(p.lat, p.lng)],
+            padding: const EdgeInsets.all(48),
+            maxZoom: 17,
+          ),
+        );
+      });
+    } else if (widget.onPick != null && old.picked == null && picked != null) {
+      // Точка из черновика загрузилась после карты.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _controller.camera.zoom < 15) {
+          _controller.move(LatLng(picked.lat, picked.lng), 16);
+        }
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -143,6 +198,7 @@ class _KhujandMapState extends State<KhujandMap> {
       _searching = false;
     });
     _controller.move(LatLng(place.lat, place.lng), 17);
+    widget.onPick?.call(GeoPoint(place.lat, place.lng));
   }
 
   Widget _searchBox(BuildContext context) {
@@ -186,7 +242,7 @@ class _KhujandMapState extends State<KhujandMap> {
                 padding: EdgeInsets.zero,
                 children: [
                   if (results.isEmpty)
-                    const ListTile(title: Text(S.locationNotFound)),
+                    ListTile(title: Text(S.locationNotFound)),
                   for (final r in results)
                     ListTile(
                       title: Text(r.name),
@@ -217,8 +273,10 @@ class _KhujandMapState extends State<KhujandMap> {
       options: MapOptions(
         initialCenter: focus?.lat != null
             ? LatLng(focus!.lat!, focus.lng!)
+            : widget.picked != null
+            ? LatLng(widget.picked!.lat, widget.picked!.lng)
             : _city,
-        initialZoom: focus != null ? 16 : 13,
+        initialZoom: focus != null || widget.picked != null ? 16 : 13,
         minZoom: 10,
         maxZoom: 18,
         backgroundColor: context.colors.surface,
@@ -253,8 +311,33 @@ class _KhujandMapState extends State<KhujandMap> {
               child: tile,
             ),
           ),
+        if (widget.line case final line?)
+          PolylineLayer(
+            polylines: [
+              Polyline(
+                points: [for (final p in line) LatLng(p.lat, p.lng)],
+                strokeWidth: 6,
+                color: Brand.violet,
+                borderStrokeWidth: 3,
+                borderColor: Colors.white,
+              ),
+            ],
+          ),
         MarkerLayer(
           markers: [
+            if (widget.start case final start?)
+              Marker(
+                point: LatLng(start.lat, start.lng),
+                width: 22,
+                height: 22,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Brand.lime,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Brand.ink, width: 3),
+                  ),
+                ),
+              ),
             for (final group in clusterPlaces(widget.places, _level))
               if (group.places.length > 1)
                 _cluster(group)
@@ -528,7 +611,7 @@ class _Preview extends StatelessWidget {
                       ),
                       Text(
                         [
-                          place.typeLabel,
+                          tr(place.typeLabel),
                           if (place.avgPrice != null) priceText(place),
                           if (distance != null) S.km(distance!),
                           if (place.isDemo) S.demoExample,
@@ -553,13 +636,13 @@ class _Preview extends StatelessWidget {
                 FilledButton(
                   onPressed: () =>
                       Navigator.of(context).pushNamed('/place/${place.id}'),
-                  child: const Text(S.details),
+                  child: Text(S.details),
                 ),
                 OutlinedButton.icon(
-                  onPressed: () =>
-                      openLink(context, routeUri(place.lat!, place.lng!)),
+                  onPressed: () => Navigator.of(context)
+                      .pushNamed(routePath(place.lat!, place.lng!, place.name)),
                   icon: const Icon(Icons.directions_outlined),
-                  label: const Text(S.route),
+                  label: Text(S.route),
                 ),
               ],
             ),

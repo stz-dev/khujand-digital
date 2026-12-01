@@ -45,7 +45,7 @@ class _LoginNoticeState extends State<LoginNotice> {
                       });
                     }
                   },
-                  child: const Text(S.signInOrUp),
+                  child: Text(S.signInOrUp),
                 ),
               ],
             ),

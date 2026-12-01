@@ -1,5 +1,5 @@
 import '../config.dart';
-import '../l10n/strings.dart';
+import '../l10n/lang.dart';
 
 enum Category {
   food('Поесть'),
@@ -9,8 +9,11 @@ enum Category {
   service('Услуги'),
   space('Учёба и коворкинги');
 
-  const Category(this.label);
-  final String label;
+  const Category(this.ru);
+
+  /// Русское название: им же пользуется поиск.
+  final String ru;
+  String get label => tr(ru);
 }
 
 enum PlaceKind {
@@ -18,17 +21,21 @@ enum PlaceKind {
   service('Услуга'),
   goods('Товары');
 
-  const PlaceKind(this.label);
-  final String label;
+  const PlaceKind(this.ru);
+
+  /// Русское название: им же пользуется поиск.
+  final String ru;
+  String get label => tr(ru);
 }
 
 enum PriceLevel {
-  low(S.priceLow),
-  medium(S.priceMedium),
-  high(S.priceHigh);
+  low('Недорого'),
+  medium('Средне'),
+  high('Дорого');
 
-  const PriceLevel(this.label);
-  final String label;
+  const PriceLevel(this.ru);
+  final String ru;
+  String get label => tr(ru);
 
   static PriceLevel? of(int? price) {
     if (price == null) return null;
@@ -46,8 +53,11 @@ enum Feature {
   takeaway('Навынос'),
   wifi('Wi-Fi');
 
-  const Feature(this.label);
-  final String label;
+  const Feature(this.ru);
+
+  /// Русское название: им же пользуется поиск.
+  final String ru;
+  String get label => tr(ru);
 }
 
 enum SourceStatus { owner, editor, partial, unverified, user, osm }

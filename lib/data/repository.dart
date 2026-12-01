@@ -50,6 +50,15 @@ class PlaceRepository {
   ];
 
   Future<List<Place>> load() async {
+    final (places, hidden) = await loadAll();
+    return [
+      for (final p in places)
+        if (!hidden.contains(p.id)) p,
+    ];
+  }
+
+  /// Все карточки вместе с номерами удалённых: нужно администратору.
+  Future<(List<Place>, Set<String>)> loadAll() async {
     final bundled = await (_bundled ??= _loadBundled());
     // Если сервер заявок недоступен, остальные места всё равно показываются.
     final approved = await SubmissionService.instance.published().catchError(
@@ -58,10 +67,7 @@ class PlaceRepository {
     final hidden = await SubmissionService.instance.hidden().catchError(
       (Object _) => <String>{},
     );
-    return [
-      for (final p in mergePlaces(bundled, approved))
-        if (!hidden.contains(p.id)) p,
-    ];
+    return (mergePlaces(bundled, approved), hidden);
   }
 }
 
@@ -71,4 +77,8 @@ class DemoRepository extends PlaceRepository {
 
   @override
   Future<List<Place>> load() async => demoPlaces;
+
+  @override
+  Future<(List<Place>, Set<String>)> loadAll() async =>
+      (demoPlaces, <String>{});
 }

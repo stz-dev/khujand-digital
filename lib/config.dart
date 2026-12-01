@@ -23,14 +23,6 @@ abstract final class AppConfig {
   /// Показывать вымышленные примеры вместе с настоящими местами.
   static const showDemo = bool.fromEnvironment('SHOW_DEMO');
 
-  /// Ключ задаётся только при локальной сборке из secrets.json.
-  /// В репозитории и на публичном сайте его нет.
-  static const geminiKey = String.fromEnvironment('GEMINI_API_KEY');
-  static const geminiModel = String.fromEnvironment(
-    'GEMINI_MODEL',
-    defaultValue: 'gemini-4-hydrogen',
-  );
-
   /// Адрес проекта и публичный (anon) ключ Supabase.
   static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
   static const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
