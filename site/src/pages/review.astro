@@ -24,7 +24,9 @@ import Base from "../layouts/Base.astro";
       button.disabled = true;
       try {
         const result = await vote(item, approve);
-        toast(result.status === "published" ? "Опубликовано. Спасибо!" : result.status === "rejected" ? "Заявка отклонена." : "Голос принят.");
+        toast(result.status === "published" ? "Подтверждено. Спасибо!"
+          : result.status === "hidden" ? "Место убрано с карты и отправлено модератору."
+          : result.status === "rejected" ? "Заявка отклонена." : "Голос принят.");
         await load();
       } catch (e) {
         toast(errorText(e));
@@ -36,6 +38,7 @@ import Base from "../layouts/Base.astro";
     return h("article", { class: "panel stack" },
       cover({ photo: photoUrl(d.photo), category: d.category }, "cover cover--event"),
       h("span", { class: d.action === "delete" ? "demo demo--danger" : "demo" }, d.action === "delete" ? "Удаление карточки" : d.replaces ? "Правка карточки" : "Новое место"),
+      d.status === "published" && h("span", { class: "badge badge--new" }, "Уже на карте · не проверено"),
       h("h3", { "data-no-i18n": true }, item.title),
       h("span", { class: "muted" }, [categories[d.category as Category], d.address].filter(Boolean).join(" · ")),
       d.replaces && h("a", { href: link(`place/?id=${encodeURIComponent(d.replaces)}`) }, "Посмотреть прежнюю карточку"),
@@ -46,15 +49,15 @@ import Base from "../layouts/Base.astro";
       h("progress", { max: needed, value: item.approvals, "aria-label": "Одобрения" }),
       h("span", { class: "muted" }, `Одобрили ${item.approvals} из ${needed} · против: ${item.rejections}`),
       item.mine ? h("div", { class: "stack" }, h("strong", {}, "Это ваша заявка: ждём других людей"),
-          d.action !== "delete" && h("a", { class: "button button--small button--ghost", href: link(`add/?edit=${item.id}`) }, "Изменить"))
+          d.action !== "delete" && d.status !== "published" && h("a", { class: "button button--small button--ghost", href: link(`add/?edit=${item.id}`) }, "Изменить"))
         : item.my_vote !== null ? h("strong", {}, item.my_vote ? "Вы одобрили" : "Вы проголосовали против")
         : currentUser() ? h("div", { class: "row" }, button("Всё верно", true, ""), button("Неверно", false, "button--ghost")) : null,
     );
   }
 
   async function load() {
-    const { approvals_needed: needed, items } = await reviewQueue();
-    $("#rule").textContent = `Заявка публикуется, когда её одобрят ${needed} человека, кроме автора. Свои заявки одобрить нельзя.`;
+    const { approvals_needed: needed, rejections_needed: against = 3, items } = await reviewQueue();
+    $("#rule").textContent = `Место подтверждается, когда «Всё верно» нажмут ${needed} человека, кроме автора. Если голосов против больше ${against}, место убирается с карты и уходит модератору.`;
     if (!items.length) return say("Сейчас проверять нечего.");
     box.replaceChildren(...items.map((i) => itemCard(i, needed)));
   }

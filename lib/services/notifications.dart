@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
 
 import '../l10n/strings.dart';
+import '../theme.dart';
 import 'submissions.dart';
 import '../l10n/lang.dart';
 
@@ -37,7 +38,7 @@ abstract final class EventNotifications {
     if (_ready) return;
     await _plugin.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        android: AndroidInitializationSettings('@drawable/ic_notification'),
       ),
     );
     _ready = true;
@@ -96,6 +97,7 @@ abstract final class EventNotifications {
           android: AndroidNotificationDetails(
             'events',
             S.events,
+            color: Brand.violet,
             importance: Importance.high,
             priority: Priority.high,
           ),

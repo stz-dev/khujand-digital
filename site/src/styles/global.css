@@ -279,3 +279,6 @@ body { background:
 .download h3 { margin: 0 0 4px; }
 .download p { margin: 0 0 4px; }
 .download .button[aria-disabled] { opacity: .6; cursor: default; }
+
+.badge--new { background: var(--sand); border: 1.5px dashed #9A6B00; color: #14161F; }
+.pin--new { border: 3px dashed #FFE9B3; box-shadow: 0 0 0 2px #9A6B00, 0 2px 4px rgba(0,0,0,.35); }

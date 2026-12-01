@@ -195,7 +195,11 @@ class _AdminPageState extends State<AdminPage> {
 
   List<Widget> _requests(_Data data) => [
     if (data.requests.isEmpty) Text(S.noRequests, style: context.body),
-    for (final r in data.requests)
+    // Ждущие модератора показываются первыми.
+    for (final r in [
+      ...data.requests.where((r) => r['flagged'] == true),
+      ...data.requests.where((r) => r['flagged'] != true),
+    ])
       _row(
         '${r['name']}',
         [
@@ -204,13 +208,21 @@ class _AdminPageState extends State<AdminPage> {
               : r['replaces'] != null
               ? S.kindEdit
               : S.kindNew,
-          S.requestStatus('${r['status']}'),
+          r['flagged'] == true
+              ? S.waitingModerator
+              : r['status'] == 'published' && r['verified'] == false
+              ? S.notVerified
+              : S.requestStatus('${r['status']}'),
+          if (r['flagged'] == true)
+            r['ai_status'] == 'rejected'
+                ? '${S.aiSays}: ${r['ai_note'] ?? ''}'
+                : S.peopleSayWrong,
           if (r['address'] case final String a when a.isNotEmpty) a,
         ].join(' · '),
         [
-          if (r['status'] != 'published')
+          if (r['status'] != 'published' || r['verified'] == false)
             _button(
-              S.publish,
+              r['status'] == 'published' ? S.confirmPlace : S.publish,
               () => _act(
                 () => _service.adminSetStatus('${r['id']}', 'published'),
                 S.votePublished,
@@ -263,6 +275,8 @@ class _AdminPageState extends State<AdminPage> {
       const SizedBox(height: 8),
       number(_approve, S.approvalsNeeded),
       number(_reject, S.rejectionsNeeded),
+      Text(S.rejectionsNote, style: context.caption),
+      const SizedBox(height: 8),
       _button(S.save, () {
         final yes = int.tryParse(_approve.text) ?? 0;
         final no = int.tryParse(_reject.text) ?? 0;

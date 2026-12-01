@@ -32,7 +32,7 @@ async function check() {
     toast(`Новый ивент: ${event.title}`);
     if (Notification.permission !== "granted") continue;
     const worker = await navigator.serviceWorker?.getRegistration();
-    await worker?.showNotification(event.title, { body, tag: event.id, data: link("events/") });
+    await worker?.showNotification(event.title, { body, tag: event.id, data: link("events/"), icon: link("logo.png?v=2") });
   }
 }
 

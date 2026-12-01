@@ -19,6 +19,7 @@ import 'pages/settings_page.dart';
 import 'services/ai.dart';
 import 'services/notifications.dart';
 import 'theme.dart';
+import 'widgets/splash.dart';
 import 'pages/route_page.dart';
 import 'services/route.dart';
 import 'pages/admin_page.dart';
@@ -29,7 +30,12 @@ Future<void> main() async {
   await loadLang();
   // Без этого экранные дикторы в веб-версии не видят содержимое страницы.
   if (kIsWeb) SemanticsBinding.instance.ensureSemantics();
-  runApp(KhujandApp(fontTheme: (base) => GoogleFonts.onestTextTheme(base)));
+  runApp(
+    KhujandApp(
+      fontTheme: (base) => GoogleFonts.onestTextTheme(base),
+      splash: true,
+    ),
+  );
 }
 
 class KhujandApp extends StatefulWidget {
@@ -40,7 +46,11 @@ class KhujandApp extends StatefulWidget {
     this.initialDark,
     this.repository = const PlaceRepository(),
     this.ai,
+    this.splash = false,
   });
+
+  /// Заставка при запуске; в тестах выключена.
+  final bool splash;
 
   /// Подключает шрифт Onest. В тестах не передаётся, чтобы не ходить в сеть.
   final TextTheme Function(TextTheme)? fontTheme;
@@ -146,8 +156,22 @@ class KhujandAppState extends State<KhujandApp> {
     return MaterialPageRoute<void>(settings: settings, builder: (_) => page);
   }
 
+  /// Заставка стоит выше приложения и не повторяется при смене языка.
   @override
   Widget build(BuildContext context) {
+    final app = _app(context);
+    return widget.splash
+        ? Directionality(
+            textDirection: TextDirection.ltr,
+            child: MediaQuery.fromView(
+              view: View.of(context),
+              child: SplashGate(child: app),
+            ),
+          )
+        : app;
+  }
+
+  Widget _app(BuildContext context) {
     return MaterialApp(
       // Смена языка пересоздаёт экраны, чтобы все тексты обновились.
       key: ValueKey(appLang),

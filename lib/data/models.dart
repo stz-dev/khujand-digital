@@ -63,7 +63,7 @@ enum Feature {
 enum SourceStatus { owner, editor, partial, unverified, user, osm }
 
 /// Что показывать на метке: устаревшая информация важнее источника.
-enum TrustBadge { owner, editor, partial, unverified, user, osm, stale }
+enum TrustBadge { owner, editor, partial, unverified, user, osm, stale, fresh }
 
 class MenuItem {
   const MenuItem(this.name, this.price);
@@ -153,6 +153,7 @@ class Place {
     this.rowId,
     this.authorId,
     this.replaces,
+    this.verified = true,
   });
 
   /// Курируемая карточка: только переданные сведения, остальное неизвестно.
@@ -239,6 +240,9 @@ class Place {
   final List<String> sources;
   final String? addressNote, phoneNote;
 
+  /// false: добавлено жителем и ещё не подтверждено людьми.
+  final bool verified;
+
   /// Заявка жителя: номер, автор и карточка, которую она исправляет.
   final String? rowId, authorId, replaces;
 
@@ -272,6 +276,7 @@ class Place {
     phoneNote: u.phone == null || u.phone == phone ? phoneNote : null,
     rowId: u.rowId,
     authorId: u.authorId,
+    verified: u.verified,
     isSmall: isSmall,
   );
 
@@ -284,6 +289,7 @@ class Place {
       : reviews.fold(0, (sum, r) => sum + r.rating) / reviews.length;
 
   TrustBadge badge(DateTime now) {
+    if (!verified) return TrustBadge.fresh;
     final checked = checkedAt;
     if (checked != null &&
         now.difference(checked).inDays > AppConfig.staleAfterDays) {

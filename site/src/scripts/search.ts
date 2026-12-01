@@ -45,6 +45,8 @@ export interface Place {
   avgPrice?: number;
   checkedAt?: string;
   source: "owner" | "editor" | "partial" | "unverified" | "user" | "osm";
+  /** false: добавлено жителем и ещё не подтверждено людьми. */
+  verified?: boolean;
   /** Имя тематической иллюстрации из assets/art. */
   art?: string;
   /** Адрес загруженного пользователем фото и путь в хранилище. */

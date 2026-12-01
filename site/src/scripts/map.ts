@@ -33,7 +33,7 @@ export function createMap(element: HTMLElement, options: { interactive?: boolean
 }
 
 const pin = (p: Place) =>
-  L.divIcon({ className: "", iconSize: [30, 30], html: `<span class="pin pin--${p.category}"></span>` });
+  L.divIcon({ className: "", iconSize: [30, 30], html: `<span class="pin pin--${p.category}${p.verified === false ? " pin--new" : ""}"></span>` });
 
 type Cluster = L.FeatureGroup & { addLayers(layers: L.Marker[]): void };
 
@@ -58,6 +58,7 @@ export function placeMarker(p: Place) {
     h("div", { class: "popup" },
       h("strong", { "data-no-i18n": true }, p.name),
       h("span", { class: "muted" }, `${p.typeLabel} · ${categories[p.category]}${p.isDemo ? " · Демо-пример" : ""}`),
+      p.verified === false && h("span", { class: "badge badge--new" }, "? Не проверено"),
       h("span", { class: "popup__actions" },
         h("a", { class: "button button--small", href: link(`place/?id=${encodeURIComponent(p.id)}`) }, "Подробнее"),
         h("a", { class: "button button--small button--ghost", href: routeUrl({ lat: p.lat!, lng: p.lng! }, p.name) }, "Маршрут"),

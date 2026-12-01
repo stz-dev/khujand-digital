@@ -156,9 +156,14 @@ class ReviewItem {
   bool get isPlace => kind == 'place';
 }
 
+/// Что стало с новым местом после проверки нейросетью.
+enum Checked { published, flagged, pending }
+
 class ReviewQueue {
-  const ReviewQueue(this.needed, this.items);
-  final int needed;
+  const ReviewQueue(this.needed, this.items, {this.against = 3});
+
+  /// Сколько «да» подтверждают и больше скольких «нет» скрывают место.
+  final int needed, against;
   final List<ReviewItem> items;
 }
 
@@ -223,6 +228,7 @@ class SubmissionService {
     Object? body,
     String? token,
     bool minimal = false,
+    bool returning = false,
     Duration timeout = _timeout,
   }) async {
     if (!connected) throw const BackendError('offline');
@@ -231,6 +237,7 @@ class SubmissionService {
         'apikey': key,
         'Content-Type': 'application/json',
         if (minimal) 'Prefer': 'return=minimal',
+        if (returning) 'Prefer': 'return=representation',
         // Новые публичные ключи (sb_publishable_…) не являются JWT.
         if (token != null)
           'Authorization': 'Bearer $token'
@@ -437,6 +444,8 @@ class SubmissionService {
             phone: row['phone'] as String?,
             instagram: row['instagram'] as String?,
             status: SourceStatus.user,
+            // До обновления базы поля нет: прежние одобренные проверены.
+            verified: row['verified'] != false,
             photo: photoUrl(row['photo'] as String?),
             rowId: row['id'] as String,
             authorId: row['author'] as String?,
@@ -485,16 +494,42 @@ class SubmissionService {
     return rows.map(CityEvent.fromJson).toList();
   }
 
-  Future<void> submit(Draft draft) async {
+  /// Новое место сразу проверяет нейросеть на сервере.
+  Future<Checked> submit(Draft draft) async {
     if (!connected) throw const BackendError('offline');
-    await _call(
+    final saved = await _call(
       'POST',
-      '/rest/v1/places',
+      '/rest/v1/places?select=id',
       body: draft.toJson()..removeWhere((_, v) => v == null || v == ''),
       token: await _token(),
-      minimal: true,
+      returning: true,
     );
     await saveDraft(null);
+    if (draft.replaces != null || saved is! List || saved.isEmpty) {
+      return Checked.pending;
+    }
+    return aiCheck('${saved.first['id']}');
+  }
+
+  Future<Checked> aiCheck(String id) async {
+    try {
+      final result = await _call(
+        'POST',
+        '/rest/v1/rpc/ai_check_place',
+        body: {'p_id': id},
+        token: await _token(),
+        timeout: const Duration(seconds: 15),
+      );
+      if (result is Map && result['status'] == 'published') {
+        return Checked.published;
+      }
+      return result is Map && result['ai'] == 'rejected'
+          ? Checked.flagged
+          : Checked.pending;
+    } catch (_) {
+      // Заявка уже сохранена: без проверки её подтвердят жители.
+      return Checked.pending;
+    }
   }
 
   /// Без [id] создаёт ивент, с [id] меняет свой; [asAdmin] — любой.
@@ -545,7 +580,7 @@ class SubmissionService {
     return ReviewQueue(data['approvals_needed'] as int, [
       for (final item in data['items'] as List)
         ReviewItem.fromJson(item as Map<String, dynamic>),
-    ]);
+    ], against: data['rejections_needed'] as int? ?? 3);
   }
 
   /// Возвращает новое состояние заявки: pending, published или rejected.

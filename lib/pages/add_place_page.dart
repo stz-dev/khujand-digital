@@ -43,6 +43,7 @@ class _AddPlacePageState extends State<AddPlacePage> {
   bool _tried = false;
   bool _sending = false;
   bool _sent = false;
+  Checked _checked = Checked.pending;
   Uint8List? _photo;
   String? _loadError;
   bool get _isNew =>
@@ -211,8 +212,9 @@ class _AddPlacePageState extends State<AddPlacePage> {
         return;
       } else if (widget.editId case final id?) {
         await _service.updatePlace(id, _draft!);
+        _checked = await _service.aiCheck(id);
       } else {
-        await _service.submit(_draft!);
+        _checked = await _service.submit(_draft!);
       }
       if (mounted) setState(() => _sent = true);
     } catch (e) {
@@ -353,8 +355,16 @@ class _AddPlacePageState extends State<AddPlacePage> {
 
   Widget _done(BuildContext context) => StateMessage(
     icon: Icons.check_circle_outline,
-    title: S.sentTitle,
-    text: S.sentText,
+    title: switch (_checked) {
+      Checked.published => S.onMapTitle,
+      Checked.flagged => S.moderatorTitle,
+      Checked.pending => S.sentTitle,
+    },
+    text: switch (_checked) {
+      Checked.published => S.onMapText,
+      Checked.flagged => S.moderatorText,
+      Checked.pending => S.sentText,
+    },
     actions: [
       FilledButton(
         onPressed: () => openTab(context, NavTab.review),
@@ -363,6 +373,7 @@ class _AddPlacePageState extends State<AddPlacePage> {
       OutlinedButton(
         onPressed: () => setState(() {
           _sent = false;
+          _checked = Checked.pending;
           _draft = Draft();
           _step = 0;
           _tried = false;

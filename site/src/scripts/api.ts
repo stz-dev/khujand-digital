@@ -154,6 +154,8 @@ export type UserPlace = Place & { replaces?: string; clearPhoto?: boolean };
 export const toPlace = (r: any): UserPlace => ({
   id: `user-${r.id}`, rowId: r.id, mine: !!r.author && r.author === myId(), replaces: r.replaces ?? undefined,
   clearPhoto: !!r.clear_photo,
+  // До обновления базы поля нет: прежние одобренные места проверены людьми.
+  verified: r.verified !== false,
   name: r.name, category: r.category, typeLabel: "Добавлено жителем",
   address: r.address ?? undefined, description: r.description ?? undefined,
   lat: r.lat ?? undefined, lng: r.lng ?? undefined, phone: r.phone ?? undefined,
@@ -269,12 +271,32 @@ export async function submit(table: string, row: object) {
   await call(`/rest/v1/${table}`, { method: "POST", body: JSON.stringify(row), headers: { Prefer: "return=minimal" } }, await token());
 }
 
+export type Checked = "published" | "flagged" | "pending";
+/** Нейросеть на сервере решает, показать ли новое место на карте сразу. */
+export async function aiCheck(id: string): Promise<Checked> {
+  try {
+    const result = await rpc("ai_check_place", { p_id: id });
+    return result?.status === "published" ? "published" : result?.ai === "rejected" ? "flagged" : "pending";
+  } catch {
+    // Заявка уже сохранена: без проверки её подтвердят жители.
+    return "pending";
+  }
+}
+
+/** Новое место: сохраняет и сразу отдаёт на проверку нейросети. */
+export async function submitPlace(row: NewPlace): Promise<Checked> {
+  const saved = await call("/rest/v1/places?select=id", {
+    method: "POST", body: JSON.stringify(row), headers: { Prefer: "return=representation" },
+  }, await token());
+  return row.replaces || row.action ? "pending" : aiCheck(saved[0].id);
+}
+
 export interface ReviewItem {
   kind: "place" | "event"; id: string; title: string; data: any;
   mine: boolean; my_vote: boolean | null; approvals: number; rejections: number;
 }
 
-export async function reviewQueue(): Promise<{ approvals_needed: number; items: ReviewItem[] }> {
+export async function reviewQueue(): Promise<{ approvals_needed: number; rejections_needed?: number; items: ReviewItem[] }> {
   // Смотреть очередь можно и без входа; голосовать — нет.
   const access = readSession() ? await token().catch(() => undefined) : undefined;
   return call("/rest/v1/rpc/review_queue", { method: "POST", body: "{}" }, access);

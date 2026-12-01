@@ -64,12 +64,13 @@ export const formatDateTime = (iso: string) =>
 
 export function badge(p: Place): HTMLElement {
   const stale = p.checkedAt && Date.now() - Date.parse(p.checkedAt) > staleAfterDays * 86400_000;
+  if (p.source === "user" && p.verified === false) return h("span", { class: "badge badge--new" }, "? Не проверено");
   const [cls, text] = stale
     ? ["badge--stale", "◷ Информация могла устареть"]
     : {
         owner: ["badge--owner", "✓ Подтверждено владельцем"],
         editor: ["badge--editor", "⛨ Проверено редакцией"],
-        user: ["badge--user", "✓ Одобрено жителями"],
+        user: ["badge--user", "✓ Проверено жителями"],
         partial: ["badge--stale", "◐ Частично подтверждено"],
         unverified: ["badge--osm", "? Требует дополнительной проверки"],
         osm: ["badge--osm", "Из OpenStreetMap, редакцией не проверено"],

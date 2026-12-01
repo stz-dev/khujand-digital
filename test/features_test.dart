@@ -1,6 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:khujand_digital/data/models.dart';
 import 'package:khujand_digital/data/repository.dart';
 import 'package:khujand_digital/l10n/lang.dart';
 import 'package:khujand_digital/l10n/strings.dart';
@@ -9,6 +12,7 @@ import 'package:khujand_digital/main.dart';
 import 'package:khujand_digital/services/route.dart';
 import 'package:khujand_digital/services/submissions.dart';
 import 'package:khujand_digital/widgets/khujand_map.dart';
+import 'package:khujand_digital/widgets/splash.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -96,6 +100,55 @@ void main() {
     expect(label(const Duration(hours: -7)), isNull);
   });
 
+  test('новое место: нейросеть решает, а сбой не теряет заявку', () async {
+    SharedPreferences.setMockInitialValues({
+      'account':
+          '{"access_token":"a","refresh_token":"r","expires_at":9999999999,'
+          '"user_id":"u","username":"u"}',
+    });
+    for (final (body, status, expected) in [
+      ('{"status":"published","ai":"ok"}', 200, Checked.published),
+      ('{"status":"pending","ai":"rejected"}', 200, Checked.flagged),
+      ('{"status":"pending","ai":"unavailable"}', 200, Checked.pending),
+      ('{"message":"x"}', 500, Checked.pending),
+    ]) {
+      final service = SubmissionService(
+        url: 'https://server',
+        key: 'public',
+        client: MockClient((request) async {
+          if (request.url.path.endsWith('/places')) {
+            expect(request.headers['Prefer'], 'return=representation');
+            return http.Response('[{"id":"1"}]', 201);
+          }
+          return http.Response(body, status);
+        }),
+      );
+      expect(
+        await service.submit(Draft(name: 'Кафе', category: Category.food)),
+        expected,
+      );
+    }
+  });
+
+  test('непроверенное место отмечено, прежние одобренные — нет', () async {
+    final service = SubmissionService(
+      url: 'https://server',
+      key: 'public',
+      client: MockClient(
+        (_) async => http.Response(
+          '[{"id":"1","name":"A","category":"food","verified":false},'
+          '{"id":"2","name":"B","category":"food"}]',
+          200,
+        ),
+      ),
+    );
+    final places = await service.published();
+    expect(places.map((p) => p.badge(DateTime.now())), [
+      TrustBadge.fresh,
+      TrustBadge.user,
+    ]);
+  });
+
   for (final lang in [Lang.tg, Lang.en]) {
     for (final route in [
       '/',
@@ -122,6 +175,25 @@ void main() {
       });
     }
   }
+
+  testWidgets('заставка показывается при запуске и уходит', (t) async {
+    await t.pumpWidget(
+      const KhujandApp(repository: DemoRepository(), splash: true),
+    );
+    await t.pump(const Duration(milliseconds: 600));
+    expect(find.byType(SplashGate), findsOneWidget);
+    expect(t.takeException(), isNull);
+    final splashText = find.descendant(
+      of: find.byType(ExcludeSemantics),
+      matching: find.text(S.appName),
+    );
+    expect(splashText, findsWidgets);
+    await t.pump(SplashGate.shown);
+    await t.pump(SplashGate.fade);
+    await t.pumpAndSettle();
+    expect(splashText, findsNothing);
+    expect(t.takeException(), isNull);
+  });
 
   testWidgets('смена языка в настройках переводит интерфейс', (t) async {
     t.view.physicalSize = const Size(400, 900);

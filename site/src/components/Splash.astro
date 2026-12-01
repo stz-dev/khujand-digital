@@ -1,0 +1,80 @@
+---
+// Заставка загрузки: значок собирается из частей (метка, дорога, река),
+// ниже — фигура Material 3 Expressive, меняющая форму.
+// Показывается при первом открытии и обновлении, не при переходах внутри сайта.
+const points = 72;
+/** Многоугольник с одинаковым числом точек, чтобы формы плавно переходили. */
+const shape = (waves: number, depth: number) =>
+  `polygon(${Array.from({ length: points }, (_, i) => {
+    const a = (i / points) * Math.PI * 2;
+    const r = (50 * (1 + depth * Math.cos(waves * a))) / (1 + depth);
+    return `${(50 + r * Math.cos(a)).toFixed(1)}% ${(50 + r * Math.sin(a)).toFixed(1)}%`;
+  }).join(",")})`;
+const shapes = [shape(8, 0.14), shape(4, 0.2), shape(0, 0), shape(6, 0.18), shape(2, 0.22)];
+const morph = `@keyframes sp-morph{${[...shapes, shapes[0]].map((s, i) => `${i * 20}%{clip-path:${s}}`).join("")}}`;
+---
+<div id="splash" class="splash" aria-hidden="true">
+  <svg viewBox="40 130 940 760" class="splash__logo">
+    <g class="sp-road">
+      <path d="M674 414 836 273" stroke="#111" stroke-width="170" />
+      <path class="sp-dash" d="M674 414 697 394M744 353 766 333M813 293 836 273" stroke="#fff" stroke-width="20" />
+    </g>
+    <g class="sp-river">
+      <path d="M674 610 836 751" stroke="#47B7F5" stroke-width="170" />
+      <path class="sp-wave" pathLength="1" d="M674 610C682 662 702 655 736 660S774 675 779 705S796 750 836 751" stroke="#fff" stroke-width="20" />
+    </g>
+    <path class="sp-base" d="M243 810H414" stroke="#fff" stroke-width="51" />
+    <g class="sp-pin">
+      <path fill="#fff" d="M328 188C453 188 554 289 554 414C554 540 446 640 360 735Q328 765 296 735C210 640 102 540 102 414C102 289 203 188 328 188Z" />
+      <path class="sp-star" fill="#5B3DF5" d="M328 302Q343 302 358 320Q366 330 386 328Q414 328 413 356Q411 376 422 384Q440 399 440 414Q440 429 422 444Q411 452 413 472Q414 500 386 499Q366 498 358 508Q343 526 328 526Q313 526 298 508Q290 498 270 499Q242 500 243 472Q245 452 234 444Q216 429 216 414Q216 399 234 384Q245 376 243 356Q242 328 270 328Q290 330 298 320Q313 302 328 302Z" />
+    </g>
+  </svg>
+  <strong class="splash__name">Khujand Digital</strong>
+  <span class="splash__loader"></span>
+</div>
+<style is:inline set:html={morph}></style>
+<style is:global>
+  .splash { position: fixed; inset: 0; z-index: 3000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
+    background: linear-gradient(135deg, #6747F8, #5333E6); color: #fff;
+    /* Страховка: даже без скриптов заставка уходит. */
+    animation: sp-out .4s ease 3.2s forwards; }
+  .splash--out { animation: sp-out .4s cubic-bezier(.3,0,.8,.15) forwards; }
+  .no-splash .splash { display: none; }
+  .splash__logo { width: min(240px, 60vw); height: auto; overflow: visible; fill: none; stroke-linecap: round; }
+  .splash__name { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; animation: sp-rise .5s .35s cubic-bezier(.2,.8,.2,1) both; }
+  .splash__loader { width: 52px; height: 52px; background: #C8F560; animation: sp-morph 2.6s cubic-bezier(.5,0,.2,1) infinite, sp-spin 2.6s linear infinite; }
+  .sp-pin { animation: sp-drop .75s cubic-bezier(.34,1.56,.64,1) both; }
+  .sp-star { transform-origin: 328px 414px; animation: sp-spin 3s .2s cubic-bezier(.4,0,.2,1) infinite; }
+  .sp-base { transform-origin: 328px 810px; animation: sp-stretch .5s .45s cubic-bezier(.34,1.56,.64,1) both; }
+  .sp-road { animation: sp-slide-top .6s .2s cubic-bezier(.34,1.4,.64,1) both; }
+  .sp-river { animation: sp-slide-bottom .6s .32s cubic-bezier(.34,1.4,.64,1) both; }
+  .sp-dash { animation: sp-fade .3s .75s ease both; }
+  .sp-wave { stroke-dasharray: 1; animation: sp-draw .7s .75s ease both; }
+  @keyframes sp-out { to { opacity: 0; transform: scale(1.06); visibility: hidden; } }
+  @keyframes sp-spin { to { transform: rotate(360deg); } }
+  @keyframes sp-drop { from { transform: translateY(-260px); opacity: 0; } }
+  @keyframes sp-stretch { from { transform: scaleX(0); opacity: 0; } }
+  @keyframes sp-slide-top { from { transform: translate(190px, -150px); opacity: 0; } }
+  @keyframes sp-slide-bottom { from { transform: translate(190px, 150px); opacity: 0; } }
+  @keyframes sp-fade { from { opacity: 0; } }
+  @keyframes sp-draw { from { stroke-dashoffset: 1; } }
+  @keyframes sp-rise { from { transform: translateY(14px); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    .splash { animation-delay: .6s; }
+    .splash * { animation: none !important; }
+  }
+</style>
+<script is:inline>
+  (() => {
+    const splash = document.getElementById("splash");
+    if (document.documentElement.classList.contains("no-splash")) return splash.remove();
+    const started = performance.now();
+    const leave = () => setTimeout(() => {
+      splash.classList.add("splash--out");
+      setTimeout(() => splash.remove(), 450);
+    }, Math.max(0, 1500 - (performance.now() - started)));
+    // Не ждём картинки карты дольше 2,6 секунды.
+    const limit = setTimeout(leave, 2600);
+    addEventListener("DOMContentLoaded", () => { clearTimeout(limit); leave(); }, { once: true });
+  })();
+</script>

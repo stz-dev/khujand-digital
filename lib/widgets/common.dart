@@ -126,6 +126,11 @@ class StatusBadge extends StatelessWidget {
       TrustBadge.user => (null, Icons.help_outline, S.statusUser),
       TrustBadge.stale => (Brand.sand, Icons.schedule, S.statusStale),
       TrustBadge.osm => (null, Icons.public, S.statusOsm),
+      TrustBadge.fresh => (
+        Brand.sand,
+        Icons.new_releases_outlined,
+        S.notVerified,
+      ),
     };
     final fg = fill == null ? c.text2 : Brand.ink;
     return Container(

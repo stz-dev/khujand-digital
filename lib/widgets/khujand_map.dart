@@ -526,7 +526,11 @@ class _KhujandMapState extends State<KhujandMap> {
       decoration: BoxDecoration(
         color: fill,
         shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 2),
+        // Непроверенное место выделено толстой песочной каймой.
+        border: Border.all(
+          color: p.verified ? Colors.white : Brand.sand,
+          width: p.verified ? 2 : 4,
+        ),
         boxShadow: const [
           BoxShadow(color: Color(0x55000000), offset: Offset(0, 2)),
         ],
@@ -615,6 +619,7 @@ class _Preview extends StatelessWidget {
                           if (place.avgPrice != null) priceText(place),
                           if (distance != null) S.km(distance!),
                           if (place.isDemo) S.demoExample,
+                          if (!place.verified) S.notVerified,
                         ].join(' · '),
                         style: context.caption,
                       ),

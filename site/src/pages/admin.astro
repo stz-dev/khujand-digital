@@ -32,6 +32,7 @@ import Base from "../layouts/Base.astro";
         <input class="field" id="approve" type="number" min="1" max="50" value="3" />
         <label for="reject">Сколько голосов против отклоняют</label>
         <input class="field" id="reject" type="number" min="1" max="50" value="3" />
+        <p class="muted">Новое место уходит модератору, когда голосов против становится больше этого числа.</p>
         <p><button class="button button--small">Сохранить</button></p>
       </form>
       <form id="gemini" class="panel">
@@ -93,13 +94,16 @@ import Base from "../layouts/Base.astro";
   }
 
   function renderRequests(rows: any[]) {
+    // Ждущие модератора показываются первыми.
+    rows.sort((a, b) => Number(!!b.flagged) - Number(!!a.flagged));
     $("#requests").replaceChildren(...(rows.length ? rows.map((r) => h("div", { class: "panel admin-row" },
       h("div", {},
         h("strong", {}, r.name),
-        h("div", { class: "muted" }, [r.action === "delete" ? "Удаление карточки" : r.replaces ? "Правка карточки" : "Новое место", statuses[r.status], r.address].filter(Boolean).join(" · ")),
+        h("div", { class: "muted" }, [r.action === "delete" ? "Удаление карточки" : r.replaces ? "Правка карточки" : "Новое место", r.flagged ? "Ждёт модератора" : r.status === "published" && r.verified === false ? "Не проверено" : statuses[r.status], r.address].filter(Boolean).join(" · ")),
+        r.flagged ? h("div", { class: "badge badge--new" }, r.ai_status === "rejected" ? `Нейросеть: ${r.ai_note ?? "сомневается"}` : "Жители считают, что это неверно") : null,
         r.description ? h("div", {}, r.description) : null),
       h("div", { class: "row" },
-        r.status !== "published" ? button("Опубликовать", () => act(() => admin.setStatus(r.id, "published"), "Опубликовано."), "") : null,
+        r.status !== "published" || r.verified === false ? button(r.status === "published" ? "Подтвердить" : "Опубликовать", () => act(() => admin.setStatus(r.id, "published"), "Опубликовано."), "") : null,
         r.status !== "rejected" ? button("Отклонить", () => act(() => admin.setStatus(r.id, "rejected"), "Отклонено.")) : null,
         button("Удалить заявку", () => { if (confirm(`Удалить заявку «${r.name}» навсегда?`)) act(() => admin.deletePlace(r.id), "Заявка удалена."); }, "button--danger"))))
       : [h("p", {}, "Заявок нет.")]));

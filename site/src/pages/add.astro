@@ -7,7 +7,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
     <h1 class="page" id="heading">Добавить место</h1>
     <div id="need-login"></div>
     <p id="mode" class="panel" hidden></p>
-    <p class="muted">Место появится, когда его одобрят другие жители. Для ивентов есть <a href={`${base}events/add/`}>отдельная форма</a>.</p>
+    <p class="muted">Новое место проверит нейросеть: оно сразу появится на карте с меткой «Не проверено», а жители подтвердят его. Для ивентов есть <a href={`${base}events/add/`}>отдельная форма</a>.</p>
     <label for="name">Название</label>
     <input class="field" id="name" maxlength="80" required />
     <label for="category">Категория</label>
@@ -39,14 +39,14 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
     <button class="button" id="send">Отправить на проверку</button>
   </form>
   <div id="done" class="stack form" hidden>
-    <h2>Заявка отправлена</h2>
-    <p>Когда другие жители одобрят место, оно появится на карте.</p>
+    <h2 id="done-title">Заявка отправлена</h2>
+    <p id="done-text">Когда другие жители одобрят место, оно появится на карте.</p>
     <a class="button" href={`${base}review/`}>Открыть «На проверке»</a>
   </div>
 </Base>
 
 <script>
-  import { admin, connected, currentUser, errorText, photoUrl, row, submit, update, uploadPhoto } from "../scripts/api.ts";
+  import { admin, aiCheck, connected, currentUser, errorText, photoUrl, row, submitPlace, update, uploadPhoto, type Checked } from "../scripts/api.ts";
   import { pickPoint, showMe } from "../scripts/map.ts";
   import { distanceTo, similarName, type Category, type Point } from "../scripts/search.ts";
   import { $, h, link, loadPlaces, loginNotice, photoField } from "../scripts/ui.ts";
@@ -155,17 +155,27 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
         phone: value("phone") || undefined, instagram: instagram || undefined, description: value("about") || undefined,
         photo: path, clear_photo: !path && photo.removed,
       };
-      if (editId) await update("places", editId, values);
+      let checked: Checked = "pending";
+      if (!adminId) send.textContent = "Нейросеть проверяет…";
+      if (editId) { await update("places", editId, values); checked = await aiCheck(editId); }
       else if (adminId) {
         await admin.savePlace(adminRow, { ...values, replaces: adminRow ? undefined : adminId });
         location.href = link(`place/?id=${encodeURIComponent(adminId)}`);
         return;
-      } else await submit("places", { ...values, replaces: replaceId });
+      } else checked = await submitPlace({ ...values, replaces: replaceId });
+      if (checked === "published") {
+        $("#done-title").textContent = "Место уже на карте";
+        $("#done-text").textContent = "Пока с меткой «Не проверено»: она пропадёт, когда место подтвердят жители.";
+      } else if (checked === "flagged") {
+        $("#done-title").textContent = "Отправлено модератору";
+        $("#done-text").textContent = "Нейросеть сомневается в заявке. Место появится, если его одобрит модератор.";
+      }
       if (!editId && !replaceId) localStorage.removeItem(draftKey);
       $("#form").hidden = true;
       $("#done").hidden = false;
     } catch (err) {
       error.textContent = errorText(err);
+      send.textContent = "Отправить на проверку";
       send.disabled = false;
     }
   });

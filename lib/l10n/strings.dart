@@ -200,8 +200,9 @@ abstract final class S {
   static String get recent => tr('Новое и недавно подтверждённое');
   static String get showAll => tr('Показать все');
   static String get ctaTitle => tr('Знаете место, которого здесь нет?');
-  static String get ctaText =>
-      tr('Расскажите о нём. Мы проверим и опубликуем.');
+  static String get ctaText => tr(
+    'Расскажите о нём. Оно появится на карте, а жители проверят сведения.',
+  );
   static String get ownersTitle => tr('Это ваше заведение?');
   static String get ownersText => tr('Подтвердите и обновляйте информацию.');
   static String get ownersAction => tr('Подтвердить заведение');
@@ -266,8 +267,7 @@ abstract final class S {
 
   static String get statusOwner => tr('Подтверждено владельцем');
   static String get statusEditor => tr('Проверено редакцией');
-  static String get statusUser =>
-      tr('Добавлено пользователем, ещё не подтверждено');
+  static String get statusUser => tr('Проверено жителями');
   static String get statusStale => tr('Информация могла устареть');
   static String get confirmedOn => tr('Информация подтверждена');
   static String get notConfirmed => tr('Дата подтверждения неизвестна');
@@ -380,6 +380,31 @@ abstract final class S {
   static String get adminNote =>
       tr('Режим администратора: изменения видны всем сразу.');
   static String get removePhoto => tr('Убрать фото');
+
+  static String get notVerified => tr('Не проверено');
+  static String get onMapTitle => tr('Место уже на карте');
+  static String get onMapText => tr(
+    'Пока с меткой «Не проверено»: она пропадёт, когда место подтвердят жители.',
+  );
+  static String get moderatorTitle => tr('Отправлено модератору');
+  static String get moderatorText => tr(
+    'Нейросеть сомневается в заявке. Место появится, если его одобрит модератор.',
+  );
+  static String get voteVerified => tr('Подтверждено. Спасибо!');
+  static String get voteHidden =>
+      tr('Место убрано с карты и отправлено модератору.');
+  static String get waitingModerator => tr('Ждёт модератора');
+  static String get aiSays => tr('Нейросеть');
+  static String get peopleSayWrong => tr('Жители считают, что это неверно');
+  static String get confirmPlace => tr('Подтвердить');
+  static String get rejectionsNote => tr(
+    'Новое место уходит модератору, когда голосов против становится больше этого числа.',
+  );
+  static String reviewNumbers(int yes, int no) => pick(
+    'Место подтверждается, когда «Всё верно» нажмут $yes человека, кроме автора. Если голосов против больше $no, место убирается с карты и уходит модератору.',
+    'Ҷой пас аз тасдиқи $yes нафар (ғайр аз муаллиф) санҷида мешавад. Агар овозҳои зид аз $no зиёд бошанд, ҷой аз харита бардошта шуда, ба модератор меравад.',
+    'A place is verified once $yes people other than the author confirm it. With more than $no votes against, it is removed from the map and sent to a moderator.',
+  );
 
   static String direction(String? modifier) => switch (modifier) {
     'left' => pick('налево', 'ба чап', 'left'),

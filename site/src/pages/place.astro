@@ -49,6 +49,8 @@ import Base from "../layouts/Base.astro";
       h("span", { class: "muted" }, p.typeLabel),
       h("span", { class: "muted" }, `${priceText(p)} · ${rating(p)}`),
       h("div", {}, badge(p)),
+      p.verified === false && h("p", { class: "panel" }, "Место проверила только нейросеть. Знаете его? ",
+        h("a", { href: link("review/") }, "Подтвердите на вкладке «На проверке»"), "."),
       h("span", { class: "muted" }, p.checkedAt ? `Информация подтверждена: ${formatDate(p.checkedAt)}` : "Дата подтверждения неизвестна"),
       p.sources && h("span", { class: "muted" }, `Источники: ${p.sources.join(", ")}`),
       h("div", { class: "row" },

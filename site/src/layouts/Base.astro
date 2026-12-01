@@ -1,6 +1,7 @@
 ---
 import "@fontsource-variable/onest";
 import "../styles/global.css";
+import Splash from "../components/Splash.astro";
 import house from "lucide-static/icons/house.svg?raw";
 import search from "lucide-static/icons/search.svg?raw";
 import map from "lucide-static/icons/map.svg?raw";
@@ -37,13 +38,16 @@ const bottom = tabs.filter((t) => t.id !== "settings");
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={new URL(`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}logo.png`, Astro.site).href} />
-    <link rel="icon" type="image/png" href={`${base}favicon.png`} />
-    <link rel="apple-touch-icon" href={`${base}logo.png`} />
+    <link rel="icon" type="image/png" href={`${base}favicon.png?v=2`} />
+    <link rel="apple-touch-icon" href={`${base}touch-icon.png`} />
     <meta name="theme-color" content="#5B3DF5" />
     <link rel="preconnect" href="https://vdwcszrjwgxucjpxlfiu.supabase.co" crossorigin />
     <link rel="dns-prefetch" href="https://tile.openstreetmap.org" />
     <title>{fullTitle}</title>
     <script is:inline>
+      // Заставка нужна при первом открытии и обновлении, а не при переходах.
+      try { const again = performance.getEntriesByType("navigation")[0]?.type !== "reload" && sessionStorage.getItem("kd-splash");
+        if (again) document.documentElement.classList.add("no-splash"); else sessionStorage.setItem("kd-splash", "1"); } catch {}
       // Пока переводится, текст скрыт; страховка снимает это через 1,5 секунды.
       try { if (["tg", "en"].includes(localStorage.getItem("kd-lang"))) { document.documentElement.classList.add("i18n-wait"); setTimeout(() => document.documentElement.classList.remove("i18n-wait"), 1500); } } catch {}
       try { const t = localStorage.getItem("kd-theme"); if (t) document.documentElement.dataset.theme = t;
@@ -51,10 +55,11 @@ const bottom = tabs.filter((t) => t.id !== "settings");
     </script>
   </head>
   <body>
+    <Splash />
     <a class="skip" href="#main">К содержимому</a>
     <header class="header">
       <div class="container header__in">
-        <a class="logo" href={base}><img src={`${base}logo.png`} alt="" width="36" height="36" />Khujand Digital</a>
+        <a class="logo" href={base}><img src={`${base}logo.png?v=2`} alt="" width="36" height="36" />Khujand Digital</a>
         <nav class="tabs" aria-label="Разделы">
           {tabs.map((t) => <a href={base + t.href} aria-current={tab === t.id ? "page" : undefined}>{t.label}</a>)}
         </nav>

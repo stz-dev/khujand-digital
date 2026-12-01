@@ -32,7 +32,8 @@ class _ReviewPageState extends State<ReviewPage> {
       final status = await _service.vote(item, approve);
       if (!mounted) return;
       showMessage(context, switch (status) {
-        'published' => S.votePublished,
+        'published' => S.voteVerified,
+        'hidden' => S.voteHidden,
         'rejected' => S.voteRejected,
         _ => S.voteAccepted,
       });
@@ -80,6 +81,10 @@ class _ReviewPageState extends State<ReviewPage> {
                   : S.kindEdit,
               style: context.caption,
             ),
+            if (d['status'] == 'published') ...[
+              const SizedBox(height: 4),
+              const StatusBadge(TrustBadge.fresh),
+            ],
             const SizedBox(height: 4),
             Text(item.title, style: context.h3),
             Text(details, style: context.caption),
@@ -110,12 +115,14 @@ class _ReviewPageState extends State<ReviewPage> {
             const SizedBox(height: 12),
             if (item.mine) ...[
               Text(S.yourItem, style: context.texts.titleMedium),
-              TextButton.icon(
-                onPressed: () =>
-                    Navigator.of(context).pushNamed('/add?edit=${item.id}'),
-                icon: const Icon(Icons.edit_outlined),
-                label: Text(S.edit),
-              ),
+              // Показанное на карте автор меняет через «Предложить изменение».
+              if (d['status'] != 'published')
+                TextButton.icon(
+                  onPressed: () =>
+                      Navigator.of(context).pushNamed('/add?edit=${item.id}'),
+                  icon: const Icon(Icons.edit_outlined),
+                  label: Text(S.edit),
+                ),
             ] else if (item.myVote != null)
               Text(
                 item.myVote! ? S.youApproved : S.youRejected,
@@ -158,7 +165,18 @@ class _ReviewPageState extends State<ReviewPage> {
                   child: Text(S.reviewTitle, style: context.h2),
                 ),
                 const SizedBox(height: 8),
-                Text(S.reviewRule, style: context.body),
+                FutureBuilder(
+                  future: _future,
+                  builder: (context, snapshot) => Text(
+                    snapshot.data == null
+                        ? S.reviewRule
+                        : S.reviewNumbers(
+                            snapshot.data!.needed,
+                            snapshot.data!.against,
+                          ),
+                    style: context.body,
+                  ),
+                ),
                 const SizedBox(height: 12),
                 const LoginNotice(),
                 OutlinedButton(onPressed: _reload, child: Text(S.refresh)),
