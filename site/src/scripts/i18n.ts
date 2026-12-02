@@ -15,6 +15,14 @@ export function setLang(value: Lang) {
 
 type Pattern = [RegExp, (m: string[]) => string, (m: string[]) => string];
 const patterns: Pattern[] = [
+  [/^Участвуют: (\d+)$/, (m) => `Иштирок мекунанд: ${m[1]}`, (m) => `Going: ${m[1]}`],
+  [/^Участвовало: (\d+)$/, (m) => `Иштирок карданд: ${m[1]}`, (m) => `Attended: ${m[1]}`],
+  [/^Контакт: (.+)$/, (m) => `Тамос: ${m[1]}`, (m) => `Contact: ${m[1]}`],
+  [/^Таких логинов нет: (.+)$/, (m) => `Чунин логинҳо нестанд: ${m[1]}`, (m) => `No such logins: ${m[1]}`],
+  [/^ивентов: (\d+)$/, (m) => `чорабиниҳо: ${m[1]}`, (m) => `events: ${m[1]}`],
+  [/^отзывов: (\d+)$/, (m) => `тақризҳо: ${m[1]}`, (m) => `reviews: ${m[1]}`],
+  [/^(\d) из 5$/, (m) => `${m[1]} аз 5`, (m) => `${m[1]} out of 5`],
+  [/^Одобрили (\d+)$/, (m) => `Тасдиқ карданд: ${m[1]}`, (m) => `Approved: ${m[1]}`],
   [/^Найдено: (\d+)$/, (m) => `Ёфт шуд: ${m[1]}`, (m) => `Found: ${m[1]}`],
   [/^Мест: (\d+)$/, (m) => `Ҷойҳо: ${m[1]}`, (m) => `Places: ${m[1]}`],
   [/^Шаг (\d) из 3: (.+)$/, (m) => `Қадами ${m[1]} аз 3: ${t(m[2])}`, (m) => `Step ${m[1]} of 3: ${t(m[2])}`],
@@ -51,7 +59,7 @@ export function t(text: string): string {
   const entry = words[clean];
   if (entry) return wrap(entry[column]);
   // Значки в начале или конце строки не мешают переводу.
-  const icon = clean.match(/^([✨🔔◎←✓◐?⛨◷✕+]\s*)(.+)$/u);
+  const icon = clean.match(/^([✨🔔◎←✓◐?⛨◷✕⚙📷📞🔒🌍+]\s*)(.+)$/u);
   if (icon && words[icon[2]]) return wrap(icon[1] + words[icon[2]][column]);
   if (clean.endsWith(" ✕")) return wrap(`${t(clean.slice(0, -2))} ✕`);
   if (clean.includes(" · ")) return wrap(clean.split(" · ").map(t).join(" · "));

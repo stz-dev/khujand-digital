@@ -9,6 +9,7 @@ import Base from "../layouts/Base.astro";
       <button class="chip" type="button" data-tab="cards" aria-pressed="true">Карточки</button>
       <button class="chip" type="button" data-tab="requests" aria-pressed="false">Заявки</button>
       <button class="chip" type="button" data-tab="events" aria-pressed="false">Ивенты</button>
+      <button class="chip" type="button" data-tab="pictures" aria-pressed="false">Фото</button>
       <button class="chip" type="button" data-tab="settings" aria-pressed="false">Настройки</button>
     </div>
 
@@ -24,6 +25,7 @@ import Base from "../layouts/Base.astro";
 
     <section id="requests" class="stack" hidden></section>
     <section id="events" class="grid" hidden></section>
+    <section id="pictures" class="grid" hidden></section>
 
     <section id="settings" class="form stack" hidden>
       <form id="votes" class="panel">
@@ -59,8 +61,8 @@ import Base from "../layouts/Base.astro";
 </style>
 
 <script>
-  import { admin, aiRecommend, connected, currentUser, errorText, geminiStatus, hiddenCards, isAdmin, publishedEvents, publishedPlaces } from "../scripts/api.ts";
-  import { eventCard } from "../scripts/events.ts";
+  import { admin, adminPhotos, adminSetPhoto, aiRecommend, connected, currentUser, errorText, geminiStatus, hiddenCards, isAdmin, photoUrl, publishedEvents, publishedPlaces, type PhotoItem } from "../scripts/api.ts";
+  import { eventCards } from "../scripts/events.ts";
   import { merge } from "../scripts/merge.ts";
   import { categories, normalize, type Place } from "../scripts/search.ts";
   import { $, h, link, toast } from "../scripts/ui.ts";
@@ -109,6 +111,19 @@ import Base from "../layouts/Base.astro";
       : [h("p", {}, "Заявок нет.")]));
   }
 
+  function renderPhotos(list: PhotoItem[]) {
+    $("#pictures").replaceChildren(...(list.length ? list.map((f) => {
+      const place = all.find((p) => p.id === f.card);
+      return h("article", { class: "panel stack photo-check" },
+        h("img", { src: photoUrl(f.path), alt: "Фото на проверке", loading: "lazy" }),
+        h("strong", {}, place?.name ?? f.card),
+        h("span", { class: "muted" }, `${f.flagged ? "Ждёт модератора · " : ""}Одобрили ${f.approvals} · против: ${f.rejections}`),
+        h("div", { class: "row" },
+          button("Опубликовать", () => act(() => adminSetPhoto(f.id, "published"), "Опубликовано."), ""),
+          button("Отклонить", () => act(() => adminSetPhoto(f.id, "rejected"), "Отклонено."), "button--danger")));
+    }) : [h("p", {}, "Новых фото нет.")]));
+  }
+
   async function load() {
     const [curated, osm, users, gone, requests, events, ai] = await Promise.all([
       fetch(link("data/curated.json")).then((r) => r.json()),
@@ -120,7 +135,9 @@ import Base from "../layouts/Base.astro";
     hidden = gone;
     renderCards();
     renderRequests(requests);
-    $("#events").replaceChildren(...(events.length ? events.map((e) => eventCard(e, true)) : [h("p", {}, "Опубликованных ивентов нет.")]));
+    $("#events").replaceChildren(...(events.length ? await eventCards(events, true) : [h("p", {}, "Опубликованных ивентов нет.")]));
+    // Раздел фото появляется после обновления базы: остальное работает и без него.
+    adminPhotos().then(renderPhotos).catch((e) => $("#pictures").replaceChildren(h("p", {}, errorText(e))));
     $("#ai-state").textContent = ai.enabled ? "Ключ задан. Рекомендации включены." : "Ключ не задан. Работает обычный поиск.";
     $<HTMLInputElement>("#ai-model").value = ai.model;
   }

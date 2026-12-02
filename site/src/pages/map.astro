@@ -11,7 +11,13 @@ import Base from "../layouts/Base.astro";
       </form>
       <ul id="results" class="found" aria-live="polite" hidden></ul>
       <div class="map-row">
+        <button id="filter-button" class="button button--small button--ghost filter-button" type="button" aria-controls="filter-panel">⚙ Фильтры</button>
         <strong id="count" aria-live="polite">Загрузка…</strong>
+      </div>
+      <div id="filter-panel" class="panel filter-panel" hidden>
+        <span class="muted">Метки на карте</span>
+        <div id="layers" class="chips"></div>
+        <span class="muted">Категории мест</span>
         <div id="filters" class="chips"></div>
       </div>
     </div>
@@ -22,9 +28,10 @@ import Base from "../layouts/Base.astro";
 <script>
   import L from "leaflet";
   import { findLocation, type Found } from "../scripts/geocode.ts";
-  import { addLocateButton, createCluster, createMap, placeMarker } from "../scripts/map.ts";
-  import { categories, matches, type Category } from "../scripts/search.ts";
-  import { $, h, loadPlaces, routeUrl } from "../scripts/ui.ts";
+  import { eventStats, publishedEvents, type EventStat } from "../scripts/api.ts";
+  import { addLocateButton, createCluster, createMap, eventMarker, placeMarker } from "../scripts/map.ts";
+  import { categories, matches, type Category, type Place } from "../scripts/search.ts";
+  import { $, filterToggle, h, loadPlaces, routeUrl } from "../scripts/ui.ts";
 
   const map = createMap($("#map"));
   addLocateButton(map);
@@ -63,20 +70,67 @@ import Base from "../layouts/Base.astro";
   if (asked) { $<HTMLInputElement>("#q").value = asked.slice(0, 120); $<HTMLFormElement>("#where").requestSubmit(); }
   $("#q").addEventListener("input",() => { if (!$<HTMLInputElement>("#q").value) { results.hidden = true; pin?.remove(); } });
 
+  // Фильтр меток: что показывать и какие категории. Выбор запоминается.
+  interface Filter { places: boolean; events: boolean; verified: boolean; open: boolean; categories: Category[] }
+  const filterKey = "kd-map-filter";
+  const filter: Filter = { places: true, events: true, verified: false, open: false, categories: [] };
+  try { Object.assign(filter, JSON.parse(localStorage.getItem(filterKey) ?? "{}")); } catch {}
+  const badgeCount = filterToggle($<HTMLButtonElement>("#filter-button"), $("#filter-panel"), "kd-filters-map");
+  // Панель меняет высоту карты.
+  $("#filter-button").addEventListener("toggled", () => map.invalidateSize());
+  const eventLayer = L.layerGroup().addTo(map);
+
+  let markers: (readonly [Place, L.Marker])[] = [];
+  let events: L.Marker[] = [];
+  let loaded = false;
+  const chip = (label: string, pressed: boolean, onclick: () => void) =>
+    h("button", { class: "chip", type: "button", "aria-pressed": String(pressed), onclick }, label);
+  function change(apply: () => void) {
+    apply();
+    try { localStorage.setItem(filterKey, JSON.stringify(filter)); } catch {}
+    render();
+  }
+  function render() {
+    const visible = !filter.places ? [] : markers.filter(([p]) =>
+      (!filter.categories.length || filter.categories.some((value) => matches(p, { type: "category", value })))
+      && (!filter.verified || p.verified !== false)
+      && (!filter.open || matches(p, { type: "open" })));
+    cluster.clearLayers();
+    cluster.addLayers(visible.map(([, marker]) => marker));
+    eventLayer.clearLayers();
+    if (filter.events) events.forEach((e) => eventLayer.addLayer(e));
+    if (loaded) $("#count").textContent = filter.events && events.length
+      ? `Мест: ${visible.length} · ивентов: ${events.length}` : `Мест: ${visible.length}`;
+    badgeCount(filter.categories.length + Number(!filter.places) + Number(!filter.events) + Number(filter.verified) + Number(filter.open));
+    $("#layers").replaceChildren(
+      chip("Места", filter.places, () => change(() => (filter.places = !filter.places))),
+      chip("Ивенты", filter.events, () => change(() => (filter.events = !filter.events))),
+      chip("Только проверенные", filter.verified, () => change(() => (filter.verified = !filter.verified))),
+      chip("Открыто сейчас", filter.open, () => change(() => (filter.open = !filter.open))),
+    );
+    $("#filters").replaceChildren(...Object.entries(categories).map(([id, label]) => {
+      const value = id as Category;
+      return chip(label, filter.categories.includes(value), () => change(() => {
+        filter.categories = filter.categories.includes(value) ? filter.categories.filter((c) => c !== value) : [...filter.categories, value];
+      }));
+    }));
+  }
+  render();
+
   loadPlaces()
     .then((places) => {
-      const markers = places.filter((p) => p.lat !== undefined).map((p) => [p, placeMarker(p)] as const);
-      let selected: Category | undefined;
-      const render = () => {
-        const visible = markers.filter(([p]) => !selected || matches(p, { type: "category", value: selected }));
-        cluster.clearLayers();
-        cluster.addLayers(visible.map(([, m]) => m));
-        $("#count").textContent = `Мест: ${visible.length}`;
-        $("#filters").replaceChildren(...Object.entries(categories).map(([id, label]) =>
-          h("button", { class: "chip", type: "button", "aria-pressed": String(selected === id),
-            onclick: () => { selected = selected === id ? undefined : (id as Category); render(); } }, label)));
-      };
+      markers = places.filter((p) => p.lat !== undefined).map((p) => [p, placeMarker(p)] as const);
+      loaded = true;
       render();
     })
     .catch(() => { $("#count").textContent = "Не удалось загрузить места."; });
+
+  publishedEvents()
+    .then(async (list) => {
+      const located = list.filter((e) => e.lat != null && e.lng != null);
+      const stats = await eventStats(located.map((e) => e.id)).catch(() => new Map<string, EventStat>());
+      events = located.map((e) => eventMarker(e, stats.get(e.id)?.count));
+      render();
+    })
+    .catch(() => {});
 </script>

@@ -131,6 +131,9 @@ class Place {
     this.hours,
     this.phone,
     this.instagram,
+    this.telegram,
+    this.whatsapp,
+    this.website,
     this.isSmall = false,
     this.addedAt,
     this.tags = const [],
@@ -218,7 +221,7 @@ class Place {
 
   /// Только подтверждённые часы. Неподтверждённые не заносятся.
   final Hours? hours;
-  final String? phone, instagram;
+  final String? phone, instagram, telegram, whatsapp, website;
   final bool isSmall;
   final List<String> tags;
   final Set<Feature> features;
@@ -263,6 +266,9 @@ class Place {
     lng: u.lng ?? lng,
     phone: u.phone ?? phone,
     instagram: u.instagram ?? instagram,
+    telegram: u.telegram ?? telegram,
+    whatsapp: u.whatsapp ?? whatsapp,
+    website: u.website ?? website,
     hours: hours,
     openingHours: openingHours,
     avgPrice: avgPrice,

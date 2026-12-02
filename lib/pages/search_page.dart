@@ -11,6 +11,7 @@ import '../services/location.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/khujand_map.dart';
+import '../widgets/map_events.dart';
 import '../widgets/search_field.dart';
 import '../widgets/shell.dart';
 import '../l10n/lang.dart';
@@ -51,6 +52,66 @@ class _SearchPageState extends State<SearchPage> {
   Map<String, String> _picks = const {};
   int _request = 0;
   int _shown = AppConfig.pageSize;
+
+  /// Панели фильтров, которые прячутся своей кнопкой.
+  bool _markers = false;
+  bool _side = true;
+
+  /// Фильтр меток карты.
+  bool _showPlaces = true, _showEvents = true, _verifiedOnly = false;
+  final Set<Category> _categories = {};
+
+  int get _markerFilters =>
+      _categories.length +
+      (_showPlaces ? 0 : 1) +
+      (_showEvents ? 0 : 1) +
+      (_verifiedOnly ? 1 : 0);
+
+  bool _onMap(Place p) =>
+      _showPlaces &&
+      (_categories.isEmpty || _categories.any(p.inCategory)) &&
+      (!_verifiedOnly || p.verified);
+
+  Widget _markerPanel(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(S.mapMarkers, style: context.caption),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          AppChip(
+            label: S.placesLayer,
+            active: _showPlaces,
+            onTap: () => setState(() => _showPlaces = !_showPlaces),
+          ),
+          AppChip(
+            label: S.events,
+            active: _showEvents,
+            onTap: () => setState(() => _showEvents = !_showEvents),
+          ),
+          AppChip(
+            label: S.verifiedOnly,
+            active: _verifiedOnly,
+            onTap: () => setState(() => _verifiedOnly = !_verifiedOnly),
+          ),
+          for (final c in Category.values)
+            AppChip(
+              label: c.label,
+              active: _categories.contains(c),
+              onTap: () => setState(
+                () => _categories.contains(c)
+                    ? _categories.remove(c)
+                    : _categories.add(c),
+              ),
+            ),
+          AppChip(label: S.moreFilters, icon: Icons.tune, onTap: _openFilters),
+        ],
+      ),
+      const SizedBox(height: 12),
+    ],
+  );
 
   /// Фильтры слушают это значение, чтобы лист снизу обновлялся сразу.
   final _revision = ValueNotifier(0);
@@ -377,8 +438,24 @@ class _SearchPageState extends State<SearchPage> {
             active: _location != null,
             onTap: _locate,
           ),
-        if (filters)
-          AppChip(label: S.filters, icon: Icons.tune, onTap: _openFilters),
+        if (_map)
+          AppChip(
+            label: [
+              _markers ? S.hideFilters : S.filters,
+              if (_markerFilters > 0) '$_markerFilters',
+            ].join(' · '),
+            icon: _markers ? Icons.close : Icons.tune,
+            active: _markers,
+            onTap: () => setState(() => _markers = !_markers),
+          )
+        else if (filters)
+          AppChip(label: S.filters, icon: Icons.tune, onTap: _openFilters)
+        else
+          AppChip(
+            label: _side ? S.hideFilters : S.filters,
+            icon: _side ? Icons.close : Icons.tune,
+            onTap: () => setState(() => _side = !_side),
+          ),
       ],
     );
   }
@@ -490,14 +567,24 @@ class _SearchPageState extends State<SearchPage> {
                 const SizedBox(height: 12),
                 ConstrainedBox(
                   constraints: BoxConstraints(
-                    maxHeight: MediaQuery.sizeOf(context).height * 0.25,
+                    maxHeight:
+                        MediaQuery.sizeOf(context).height *
+                        (_markers ? 0.4 : 0.25),
                   ),
                   child: SingleChildScrollView(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         ..._notes(context),
-                        _toolbar(context, found.length, filters: true),
+                        _toolbar(
+                          context,
+                          found.where(_onMap).length,
+                          filters: true,
+                        ),
+                        if (_markers) ...[
+                          const SizedBox(height: 12),
+                          _markerPanel(context),
+                        ],
                       ],
                     ),
                   ),
@@ -506,7 +593,16 @@ class _SearchPageState extends State<SearchPage> {
             ),
           ),
         ),
-        Expanded(child: KhujandMap(places: found, searchable: true)),
+        Expanded(
+          child: MapEvents(
+            builder: (events, counts) => KhujandMap(
+              places: found.where(_onMap).toList(),
+              events: _showEvents ? events : const [],
+              eventCounts: counts,
+              searchable: true,
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -544,8 +640,10 @@ class _SearchPageState extends State<SearchPage> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        SizedBox(width: 280, child: _filters(context)),
-                        const SizedBox(width: 24),
+                        if (_side) ...[
+                          SizedBox(width: 280, child: _filters(context)),
+                          const SizedBox(width: 24),
+                        ],
                         Expanded(child: _results(context, places)),
                       ],
                     )

@@ -24,6 +24,9 @@ abstract final class AppConfig {
   static const showDemo = bool.fromEnvironment('SHOW_DEMO');
 
   /// Адрес проекта и публичный (anon) ключ Supabase.
+  /// Сайт проекта: на нём открываются ссылки-приглашения.
+  static const siteUrl = 'https://stz-dev.github.io/khujand-digital/';
+
   static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
   static const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
 

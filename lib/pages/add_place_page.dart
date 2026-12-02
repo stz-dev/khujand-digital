@@ -87,6 +87,9 @@ class _AddPlacePageState extends State<AddPlacePage> {
             lng: p.lng,
             phone: p.phone ?? '',
             instagram: p.instagram ?? '',
+            telegram: p.telegram ?? '',
+            whatsapp: p.whatsapp ?? '',
+            website: p.website ?? '',
             description: p.description,
             replaces: p.id,
             photo: widget.adminId == null ? null : _service.photoPath(p.photo),
@@ -117,7 +120,7 @@ class _AddPlacePageState extends State<AddPlacePage> {
         !_isNew && widget.editId == null ||
             d.lat != null ||
             d.address.trim().length >= 5,
-      _ => _instagramOk && _phoneOk,
+      _ => _instagramOk && _phoneOk && _telegramOk && _whatsappOk && _websiteOk,
     };
   }
 
@@ -125,6 +128,13 @@ class _AddPlacePageState extends State<AddPlacePage> {
     final value = _draft!.phone.trim();
     return value.isEmpty || RegExp(r'^\+?[0-9 ()-]{5,25}$').hasMatch(value);
   }
+
+  bool _matches(String value, String pattern) =>
+      value.trim().isEmpty || RegExp(pattern).hasMatch(value.trim());
+  bool get _telegramOk => _matches(_draft!.telegram, r'^@?[A-Za-z0-9_]{4,32}$');
+  bool get _whatsappOk => _matches(_draft!.whatsapp, r'^\+?[0-9 ()-]{5,25}$');
+  bool get _websiteOk =>
+      _matches(_draft!.website, r'^https?://[^\s<>"]{3,150}$');
 
   bool get _instagramOk {
     final value = _draft!.instagram.trim();
@@ -324,6 +334,29 @@ class _AddPlacePageState extends State<AddPlacePage> {
             (v) => d.instagram = v,
             max: 31,
             error: _instagramOk ? null : S.pageNameOnly,
+          ),
+          _field(
+            S.telegramField,
+            d.telegram,
+            (v) => d.telegram = v,
+            max: 33,
+            error: _telegramOk ? null : S.badTelegram,
+          ),
+          _field(
+            S.whatsappField,
+            d.whatsapp,
+            (v) => d.whatsapp = v,
+            max: 25,
+            keyboard: TextInputType.phone,
+            error: _whatsappOk ? null : S.badWhatsapp,
+          ),
+          _field(
+            S.websiteField,
+            d.website,
+            (v) => d.website = v,
+            max: 150,
+            keyboard: TextInputType.url,
+            error: _websiteOk ? null : S.badWebsite,
           ),
           _field(
             S.fieldDescription,

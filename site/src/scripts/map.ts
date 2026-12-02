@@ -4,9 +4,12 @@ import { MarkerClusterGroup, type MarkerCluster } from "leaflet.markercluster";
 import "leaflet/dist/leaflet.css";
 import { categories, type Place, type Point } from "./search.ts";
 import { findLocation, type Found } from "./geocode.ts";
-import { h, link, locate, routeUrl, toast } from "./ui.ts";
+import { formatDateTime, h, link, locate, routeUrl, scoreText, toast } from "./ui.ts";
+import type { EventItem } from "./api.ts";
 
 const city: L.LatLngTuple = [40.2833, 69.6222];
+// Всплывающее окно не прячется под кнопками в верхней части карты.
+L.Popup.mergeOptions({ autoPanPaddingTopLeft: L.point(12, 72) });
 
 export function createMap(element: HTMLElement, options: { interactive?: boolean; center?: Point; zoom?: number } = {}) {
   const interactive = options.interactive ?? true;
@@ -58,10 +61,34 @@ export function placeMarker(p: Place) {
     h("div", { class: "popup" },
       h("strong", { "data-no-i18n": true }, p.name),
       h("span", { class: "muted" }, `${p.typeLabel} · ${categories[p.category]}${p.isDemo ? " · Демо-пример" : ""}`),
+      p.score && h("span", { class: "score" }, scoreText(p.score)),
       p.verified === false && h("span", { class: "badge badge--new" }, "? Не проверено"),
+      p.phone && h("a", { href: `tel:${p.phone.replace(/[^+\d]/g, "")}` }, p.phone),
       h("span", { class: "popup__actions" },
         h("a", { class: "button button--small", href: link(`place/?id=${encodeURIComponent(p.id)}`) }, "Подробнее"),
         h("a", { class: "button button--small button--ghost", href: routeUrl({ lat: p.lat!, lng: p.lng! }, p.name) }, "Маршрут"),
+      ),
+    ),
+  );
+  return marker;
+}
+
+/** Метка ивента: отдельная форма, чтобы не путать с местами. */
+export function eventMarker(e: EventItem, count?: number) {
+  const marker = L.marker([e.lat!, e.lng!], {
+    icon: L.divIcon({ className: "", iconSize: [34, 34], html: `<span class="pin-event${e.visibility === "private" ? " pin-event--private" : ""}">★</span>` }),
+    title: e.title, alt: e.title, zIndexOffset: 1000,
+  });
+  marker.bindPopup(() =>
+    h("div", { class: "popup" },
+      h("strong", { "data-no-i18n": true }, e.title),
+      h("span", { class: "demo" }, formatDateTime(e.starts_at)),
+      h("span", { class: "muted", "data-no-i18n": true }, e.place_name),
+      e.visibility === "private" && h("span", { class: "muted" }, "🔒 Для друзей"),
+      count !== undefined && h("span", {}, `Участвуют: ${count}`),
+      h("span", { class: "popup__actions" },
+        h("a", { class: "button button--small", href: link(`events/?id=${e.id}`) }, "Подробнее"),
+        h("a", { class: "button button--small button--ghost", href: routeUrl({ lat: e.lat!, lng: e.lng! }, e.title) }, "Маршрут"),
       ),
     ),
   );

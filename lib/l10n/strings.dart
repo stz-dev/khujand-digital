@@ -515,4 +515,86 @@ abstract final class S {
     'rejected' => pick('Отклонено', 'Рад шуд', 'Rejected'),
     _ => pick('На проверке', 'Дар санҷиш', 'Under review'),
   };
+  static String get website => tr('Сайт');
+  static String get contacts => tr('Контакты');
+  static String get phoneUnknown => tr('Телефон неизвестен');
+  static String get exampleReviews => tr('Отзывы (демо-пример)');
+  static String get hideFilters => tr('Скрыть фильтры');
+  static String get moreFilters => tr('Все фильтры');
+  static String get mapMarkers => tr('Метки на карте');
+  static String get placesLayer => tr('Места');
+  static String get verifiedOnly => tr('Только проверенные');
+  static String get friendsOnly => tr('Для друзей');
+  static String get joinEvent => tr('Участвовать');
+  static String get youGoing => tr('Вы участвуете');
+  static String get editInvite => tr('Изменить и пригласить');
+  static String get whoSees => tr('Кто увидит ивент');
+  static String get publicEvent => tr('Открытый: видят все');
+  static String get privateEvent => tr('Закрытый: только для друзей');
+  static String get friendLogins => tr('Логины друзей через запятую');
+  static String get loginsNote => tr(
+    'После сохранения появится ссылка-приглашение. Если убрать человека из списка, старая ссылка перестанет работать.',
+  );
+  static String get organizerContact => tr('Контакт организатора (по желанию)');
+  static String get copyLink => tr('Скопировать ссылку');
+  static String get privateSaved => tr('Ивент видят только вы и приглашённые.');
+  static String get enterInvite => tr('Ввести приглашение');
+  static String get inviteHint => tr('Ссылка или код приглашения');
+  static String get joinInvite => tr('Присоединиться');
+  static String get inviteAccepted =>
+      tr('Приглашение принято: ивент появился в списке.');
+  static String get inviteLogin =>
+      tr('Чтобы принять приглашение, войдите в аккаунт.');
+  static String get badInvite =>
+      tr('Ссылка-приглашение больше не действует. Попросите у автора новую.');
+  static String get eventOver => tr('Этот ивент уже прошёл.');
+  static String get noAccess => tr('Не найдено или у вас нет доступа.');
+  static String get notReady =>
+      tr('База данных ещё не обновлена: выполните supabase/migration_6.sql.');
+  static String get telegramField => tr('Telegram (по желанию, только имя)');
+  static String get whatsappField => tr('WhatsApp (по желанию, номер)');
+  static String get websiteField => tr('Сайт (по желанию)');
+  static String get badTelegram => tr('В Telegram укажите только имя.');
+  static String get badWhatsapp => tr('В WhatsApp укажите номер телефона.');
+  static String get badWebsite =>
+      tr('Адрес сайта должен начинаться с https://');
+  static String get communityOff => tr('Отзывы и фото пока недоступны.');
+  static String get residentPhotos => tr('Фото жителей');
+  static String get noPhotos => tr('Пока нет фото.');
+  static String get placePhoto => tr('Фото места');
+  static String get waitingReview => tr('Ждёт проверки');
+  static String get deletePhoto => tr('Удалить фото');
+  static String get deletePhotoQuestion => tr('Удалить это фото?');
+  static String get photoDeleted => tr('Фото удалено.');
+  static String get addPhotos => tr('Добавить фото');
+  static String get uploading => tr('Загружаем…');
+  static String get photoAdded => tr('Фото добавлено.');
+  static String get photoSent => tr('Фото отправлено на проверку жителям.');
+  static String get photosNote =>
+      tr('До 4 за раз. Только свои снимки: их проверят жители.');
+  static String get userReviews => tr('Отзывы');
+  static String get reviewOptional =>
+      tr('Что понравилось, а что нет (по желанию)');
+  static String get updateReview => tr('Обновить отзыв');
+  static String get thanksReview => tr('Спасибо за отзыв!');
+  static String get noReviewsFirst => tr('Пока нет отзывов. Будьте первым.');
+  static String get deleteReviewQuestion => tr('Удалить этот отзыв?');
+  static String get reviewDeleted => tr('Отзыв удалён.');
+  static String get newPhotos => tr('Новые фото');
+  static String get noNewPhotos => tr('Новых фото нет.');
+  static String get photoQuestion => tr('На снимке действительно это место?');
+  static String get yourPhoto => tr('Это ваше фото: ждём других людей');
+  static String get photoToModerator => tr('Фото отправлено модератору.');
+  static String get photosTab => tr('Фото');
+  static String going(int n) =>
+      pick('Участвуют: $n', 'Иштирок мекунанд: $n', 'Going: $n');
+  static String attended(int n) =>
+      pick('Участвовало: $n', 'Иштирок карданд: $n', 'Attended: $n');
+  static String contactIs(String c) =>
+      pick('Контакт: $c', 'Тамос: $c', 'Contact: $c');
+  static String unknownLogins(String l) => pick(
+    'Таких логинов нет: $l',
+    'Чунин логинҳо нестанд: $l',
+    'No such logins: $l',
+  );
 }

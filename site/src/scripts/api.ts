@@ -36,7 +36,10 @@ const messages: Record<string, string> = {
   upload_denied: "Сервер не принял фото. Войдите в аккаунт ещё раз.",
   not_admin: "Это может только администратор.",
   bad_model: "Проверьте название модели.",
-  not_ready: "База данных ещё не обновлена: выполните supabase/update_now.sql.",
+  not_ready: "База данных ещё не обновлена: выполните supabase/migration_6.sql.",
+  bad_invite: "Ссылка-приглашение больше не действует. Попросите у автора новую.",
+  event_over: "Этот ивент уже прошёл.",
+  not_found: "Не найдено или у вас нет доступа.",
 };
 export const errorText = (e: unknown) =>
   (e instanceof ApiError && messages[e.code]) || "Не получилось. Проверьте интернет и попробуйте ещё раз.";
@@ -159,7 +162,8 @@ export const toPlace = (r: any): UserPlace => ({
   name: r.name, category: r.category, typeLabel: "Добавлено жителем",
   address: r.address ?? undefined, description: r.description ?? undefined,
   lat: r.lat ?? undefined, lng: r.lng ?? undefined, phone: r.phone ?? undefined,
-  instagram: r.instagram ?? undefined, photo: photoUrl(r.photo), photoPath: r.photo ?? undefined, source: "user",
+  instagram: r.instagram ?? undefined, telegram: r.telegram ?? undefined, whatsapp: r.whatsapp ?? undefined,
+  website: r.website ?? undefined, photo: photoUrl(r.photo), photoPath: r.photo ?? undefined, source: "user",
 });
 
 export async function publishedPlaces(): Promise<UserPlace[]> {
@@ -210,9 +214,13 @@ export async function aiRecommend(query: string, cards: AiCard[], lang: string):
   return answer?.picks ?? [];
 }
 
+/** Пропуск, если человек вошёл: так он видит и закрытые ивенты. */
+const maybeToken = () => (readSession() ? token().catch(() => undefined) : Promise.resolve(undefined));
+const read = async (path: string) => call(path, {}, await maybeToken());
+
 /** Строка события для администратора: автор может быть другим. */
 export async function eventRow(id: string): Promise<any> {
-  const rows = await call(`/rest/v1/events?select=*&id=eq.${encodeURIComponent(id)}`);
+  const rows = await read(`/rest/v1/events?select=*&id=eq.${encodeURIComponent(id)}`);
   if (!rows.length) throw new ApiError("not_found");
   return rows[0];
 }
@@ -235,34 +243,37 @@ export interface EventItem {
   id: string; title: string; starts_at: string; place_name: string;
   description?: string | null; lat?: number | null; lng?: number | null;
   published_at?: string | null; status: string; photo?: string | null; author?: string;
+  contact?: string | null; visibility?: "public" | "private";
 }
 
 export async function publishedEvents(): Promise<EventItem[]> {
   if (!connected) return [];
   // Ивент считается идущим ещё 6 часов после начала.
   const since = new Date(Date.now() - 6 * 3600_000).toISOString();
-  return call(`/rest/v1/events?select=*&status=eq.published&starts_at=gte.${since}&order=starts_at&limit=200`);
+  return read(`/rest/v1/events?select=*&status=eq.published&starts_at=gte.${since}&order=starts_at&limit=200`);
 }
 
 /** Прошедшие ивенты, самые свежие первыми. */
 export async function pastEvents(): Promise<EventItem[]> {
   if (!connected) return [];
   const now = new Date(Date.now() - 6 * 3600_000).toISOString();
-  return call(`/rest/v1/events?select=*&status=eq.published&starts_at=lt.${now}&order=starts_at.desc&limit=30`);
+  return read(`/rest/v1/events?select=*&status=eq.published&starts_at=lt.${now}&order=starts_at.desc&limit=30`);
 }
 
 export async function newEventsSince(iso: string): Promise<EventItem[]> {
   if (!connected) return [];
-  return call(`/rest/v1/events?select=*&status=eq.published&published_at=gt.${encodeURIComponent(iso)}&order=published_at&limit=20`);
+  return read(`/rest/v1/events?select=*&status=eq.published&published_at=gt.${encodeURIComponent(iso)}&order=published_at&limit=20`);
 }
 
 export interface NewPlace {
   name: string; category: Category; address?: string; lat?: number; lng?: number;
-  phone?: string; instagram?: string; description?: string; photo?: string; replaces?: string;
+  phone?: string; instagram?: string; telegram?: string; whatsapp?: string; website?: string;
+  description?: string; photo?: string; replaces?: string;
   action?: "delete"; clear_photo?: boolean;
 }
 export interface NewEvent {
   title: string; starts_at: string; place_name: string; description?: string; lat?: number; lng?: number; photo?: string;
+  contact?: string; visibility?: "private";
 }
 
 export async function submit(table: "places", row: NewPlace): Promise<void>;
@@ -307,3 +318,51 @@ export async function vote(item: ReviewItem, approve: boolean): Promise<{ status
     method: "POST", body: JSON.stringify({ p_kind: item.kind, p_item: item.id, p_approve: approve }),
   }, await token());
 }
+
+/** Новый ивент; возвращает его номер, чтобы сразу пригласить людей. */
+export async function submitEvent(row: NewEvent): Promise<string> {
+  const saved = await call("/rest/v1/events?select=id", {
+    method: "POST", body: JSON.stringify(row), headers: { Prefer: "return=representation" },
+  }, await token());
+  return saved[0].id;
+}
+
+// ---------- участие и приглашения ----------
+export interface EventStat { id: string; count: number; going: boolean }
+export async function eventStats(ids: string[]): Promise<Map<string, EventStat>> {
+  if (!connected || !ids.length) return new Map();
+  const list: EventStat[] = await call("/rest/v1/rpc/event_stats", { method: "POST", body: JSON.stringify({ p_ids: ids }) }, await maybeToken());
+  return new Map(list.map((s) => [s.id, s]));
+}
+export const joinEvent = (id: string, going: boolean): Promise<{ count: number; going: boolean }> => rpc("join_event", { p_id: id, p_going: going });
+export interface Access { code: string; logins: string[]; unknown?: string[] }
+export const eventAccess = (id: string): Promise<Access> => rpc("event_access", { p_id: id });
+export const setInvites = (id: string, logins: string[]): Promise<Access> => rpc("set_event_invites", { p_id: id, p_logins: logins });
+export const joinByCode = (code: string): Promise<string> => rpc("join_by_code", { p_code: code });
+
+// ---------- отзывы и фото ----------
+export interface UserReview { id: string; login: string; stars: number; text: string | null; date: string; mine: boolean }
+export interface PlacePhoto { id: string; path: string; status: string; mine: boolean }
+export async function placeExtra(card: string): Promise<{ reviews: UserReview[]; photos: PlacePhoto[] }> {
+  return call("/rest/v1/rpc/place_extra", { method: "POST", body: JSON.stringify({ p_card: card }) }, await maybeToken());
+}
+/** Средняя оценка и число отзывов по карточкам. */
+export async function ratings(): Promise<Record<string, [number, number]>> {
+  if (!connected) return {};
+  return call("/rest/v1/rpc/ratings", { method: "POST", body: "{}" });
+}
+export const saveReview = (card: string, stars: number, text: string) => rpc("save_review", { p_card: card, p_stars: stars, p_text: text });
+export const deleteReview = (id: string) => rpc("delete_review", { p_id: id });
+export const addPlacePhoto = async (card: string, file: File): Promise<string> => rpc("add_place_photo", { p_card: card, p_path: await uploadPhoto(file) });
+export const deletePlacePhoto = (id: string) => rpc("delete_place_photo", { p_id: id });
+
+export interface PhotoItem {
+  id: string; card: string; path: string; mine?: boolean; my_vote?: boolean | null;
+  approvals: number; rejections: number; flagged?: boolean;
+}
+export async function photoQueue(): Promise<{ approvals_needed: number; rejections_needed: number; items: PhotoItem[] }> {
+  return call("/rest/v1/rpc/photo_queue", { method: "POST", body: "{}" }, await maybeToken());
+}
+export const votePhoto = (id: string, approve: boolean): Promise<{ status: string }> => rpc("vote_photo", { p_id: id, p_approve: approve });
+export const adminPhotos = (): Promise<PhotoItem[]> => rpc("admin_photos");
+export const adminSetPhoto = (id: string, status: "published" | "rejected") => rpc("admin_set_photo", { p_id: id, p_status: status });

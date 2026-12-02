@@ -31,6 +31,9 @@ class PlaceRepository {
 
   static Future<List<Place>>? _bundled;
 
+  /// Средняя оценка и число отзывов жителей по номеру карточки.
+  static Map<String, (double, int)> scores = const {};
+
   static Future<List<Place>> _read(
     String file,
     Place Function(Map<String, dynamic>) parse,
@@ -61,12 +64,14 @@ class PlaceRepository {
   Future<(List<Place>, Set<String>)> loadAll() async {
     final bundled = await (_bundled ??= _loadBundled());
     // Если сервер заявок недоступен, остальные места всё равно показываются.
-    final approved = await SubmissionService.instance.published().catchError(
-      (Object _) => <Place>[],
-    );
-    final hidden = await SubmissionService.instance.hidden().catchError(
-      (Object _) => <String>{},
-    );
+    final service = SubmissionService.instance;
+    final (approved, hidden, rated) = await (
+      service.published().catchError((Object _) => <Place>[]),
+      service.hidden().catchError((Object _) => <String>{}),
+      // До обновления базы оценок нет: прежние остаются.
+      service.ratings().catchError((Object _) => scores),
+    ).wait;
+    scores = rated;
     return (mergePlaces(bundled, approved), hidden);
   }
 }

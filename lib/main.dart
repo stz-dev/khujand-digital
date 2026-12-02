@@ -136,7 +136,10 @@ class KhujandAppState extends State<KhujandApp> {
         name: uri.queryParameters['name'],
       );
     } else if (uri.path == '/events') {
-      page = const EventsPage();
+      page = EventsPage(
+        targetId: uri.queryParameters['id'],
+        invite: uri.queryParameters['invite'],
+      );
     } else if (uri.path == '/events/add') {
       page = AddEventPage(
         editId: uri.queryParameters['edit'],
@@ -145,7 +148,7 @@ class KhujandAppState extends State<KhujandApp> {
     } else if (uri.path == '/admin') {
       page = AdminPage(repository: widget.repository);
     } else if (uri.path == '/review') {
-      page = const ReviewPage();
+      page = ReviewPage(repository: widget.repository);
     } else if (uri.path == '/account') {
       page = const AccountPage();
     } else if (uri.path == '/settings') {

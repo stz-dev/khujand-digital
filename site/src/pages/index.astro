@@ -86,16 +86,17 @@ const blocks = [
 
 <script>
   import { publishedEvents } from "../scripts/api.ts";
-  import { eventCard } from "../scripts/events.ts";
+  import { eventCards } from "../scripts/events.ts";
   import { $, card, h, loadPlaces } from "../scripts/ui.ts";
 
   const all = loadPlaces();
   all.then((places) => $("#featured").replaceChildren(...places.filter((p) => p.id.startsWith("org-")).map((p) => card(p))))
     .catch(() => $("#featured").replaceChildren(h("p", { class: "muted" }, "Не удалось загрузить каталог.")));
 
-  publishedEvents()
-    .then((list) => $("#events").replaceChildren(
-      ...(list.length ? list.slice(0, 3).map((e) => eventCard(e)) : [h("p", { class: "muted" }, "Пока нет опубликованных ивентов.")]),
+  const upcoming = publishedEvents();
+  upcoming
+    .then(async (list) => $("#events").replaceChildren(
+      ...(list.length ? await eventCards(list.slice(0, 3)) : [h("p", { class: "muted" }, "Пока нет опубликованных ивентов.")]),
     ))
     .catch(() => $("#events").replaceChildren(h("p", { class: "muted" }, "Не удалось загрузить ивенты.")));
 
@@ -103,10 +104,11 @@ const blocks = [
   new IntersectionObserver(async (entries, observer) => {
     if (!entries[0].isIntersecting) return;
     observer.disconnect();
-    const [{ createMap, createCluster, placeMarker }, places] = await Promise.all([import("../scripts/map.ts"), all]);
+    const [{ createMap, createCluster, eventMarker, placeMarker }, places] = await Promise.all([import("../scripts/map.ts"), all]);
     const map = createMap($("#map"), { interactive: false });
     const cluster = createCluster();
     cluster.addLayers(places.filter((p) => p.lat !== undefined).map(placeMarker));
     map.addLayer(cluster);
+    upcoming.then((list) => list.filter((e) => e.lat != null && e.lng != null).forEach((e) => eventMarker(e).addTo(map))).catch(() => {});
   }, { rootMargin: "200px" }).observe($("#map"));
 </script>

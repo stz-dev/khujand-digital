@@ -1,17 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
+import '../data/repository.dart';
 import '../l10n/strings.dart';
 import '../services/submissions.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/community.dart';
 import '../widgets/login_notice.dart';
 import '../widgets/shell.dart';
 import '../services/route.dart';
 
 /// Жители проверяют новые места и ивенты. Своё одобрить нельзя.
 class ReviewPage extends StatefulWidget {
-  const ReviewPage({super.key});
+  const ReviewPage({super.key, this.repository = const PlaceRepository()});
+  final PlaceRepository repository;
 
   @override
   State<ReviewPage> createState() => _ReviewPageState();
@@ -203,10 +206,152 @@ class _ReviewPageState extends State<ReviewPage> {
                     );
                   },
                 ),
+                _PhotoQueue(widget.repository),
               ],
             ),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// Новые фото мест. Раздела нет, пока сервер его не отдаёт.
+class _PhotoQueue extends StatefulWidget {
+  const _PhotoQueue(this.repository);
+  final PlaceRepository repository;
+
+  @override
+  State<_PhotoQueue> createState() => _PhotoQueueState();
+}
+
+class _PhotoQueueState extends State<_PhotoQueue> {
+  final _service = SubmissionService.instance;
+  List<PhotoItem> _items = const [];
+  Map<String, String> _names = const {};
+  int _needed = 3;
+  bool _loaded = false;
+  bool _busy = false;
+  bool _signedIn = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final queue = await _service.photoQueue();
+      final names = queue.items.isEmpty
+          ? <String, String>{}
+          : {for (final p in await widget.repository.load()) p.id: p.name};
+      final user = await _service.currentUser();
+      if (!mounted) return;
+      setState(() {
+        _items = queue.items;
+        _needed = queue.needed;
+        _names = names;
+        _signedIn = user != null;
+        _loaded = _service.connected;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loaded = false);
+    }
+  }
+
+  Future<void> _vote(PhotoItem item, bool approve) async {
+    setState(() => _busy = true);
+    try {
+      final status = await _service.votePhoto(item.id, approve);
+      if (!mounted) return;
+      showMessage(context, switch (status) {
+        'published' => S.voteVerified,
+        'hidden' => S.photoToModerator,
+        _ => S.voteAccepted,
+      });
+      await _load();
+    } catch (e) {
+      if (mounted) showMessage(context, errorMessage(e));
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Widget _card(BuildContext context, PhotoItem item) {
+    final url = _service.photoUrl(item.path)!;
+    return Raised(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(Radii.s),
+              child: AspectRatio(
+                aspectRatio: 4 / 3,
+                child: InkWell(
+                  onTap: () => showPhoto(context, url),
+                  child: Image.network(
+                    url,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) =>
+                        const Icon(Icons.broken_image_outlined),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextButton(
+              onPressed: () =>
+                  Navigator.of(context).pushNamed('/place/${item.card}'),
+              child: Text(_names[item.card] ?? S.placeNotFound),
+            ),
+            Text(S.photoQuestion, style: context.body),
+            const SizedBox(height: 8),
+            Text(
+              S.votes(item.approvals, _needed, item.rejections),
+              style: context.caption,
+            ),
+            const SizedBox(height: 8),
+            if (item.mine)
+              Text(S.yourPhoto, style: context.texts.titleMedium)
+            else if (item.myVote != null)
+              Text(
+                item.myVote! ? S.youApproved : S.youRejected,
+                style: context.texts.titleMedium,
+              )
+            else if (_signedIn)
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  FilledButton(
+                    onPressed: _busy ? null : () => _vote(item, true),
+                    child: Text(S.approve),
+                  ),
+                  OutlinedButton(
+                    onPressed: _busy ? null : () => _vote(item, false),
+                    child: Text(S.reject),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_loaded) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SectionTitle(S.newPhotos),
+        if (_items.isEmpty)
+          Text(S.noNewPhotos, style: context.body)
+        else
+          CardGrid(children: [for (final i in _items) _card(context, i)]),
       ],
     );
   }

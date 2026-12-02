@@ -5,13 +5,16 @@ import Base from "../layouts/Base.astro";
   <h1 class="page">На проверке</h1>
   <div id="need-login"></div>
   <p id="rule">Проверьте новые места, правки и удаления. Свои заявки одобрить нельзя.</p>
+  <h2>Места</h2>
   <div id="items" class="grid"><p>Загрузка…</p></div>
+  <h2>Новые фото</h2>
+  <div id="photos" class="grid"><p>Загрузка…</p></div>
 </Base>
 
 <script>
-  import { connected, currentUser, errorText, photoUrl, reviewQueue, vote, type ReviewItem } from "../scripts/api.ts";
-  import { categories, type Category } from "../scripts/search.ts";
-  import { $, cover, h, link, loginNotice, routeUrl, toast } from "../scripts/ui.ts";
+  import { connected, currentUser, errorText, photoQueue, photoUrl, reviewQueue, vote, votePhoto, type PhotoItem, type ReviewItem } from "../scripts/api.ts";
+  import { categories, type Category, type Place } from "../scripts/search.ts";
+  import { $, cover, h, link, loadPlaces, loginNotice, routeUrl, toast } from "../scripts/ui.ts";
 
   if (!currentUser()) $("#need-login").replaceChildren(loginNotice());
 
@@ -45,6 +48,9 @@ import Base from "../layouts/Base.astro";
       d.description && h("span", { "data-no-i18n": true }, d.description),
       d.phone && h("span", { class: "muted" }, `Телефон: ${d.phone}`),
       d.instagram && h("span", { class: "muted" }, `Instagram: ${d.instagram}`),
+      d.telegram && h("span", { class: "muted" }, `Telegram: ${d.telegram}`),
+      d.whatsapp && h("span", { class: "muted" }, `WhatsApp: ${d.whatsapp}`),
+      d.website && h("span", { class: "muted", "data-no-i18n": true }, d.website),
       d.lat != null && h("a", { href: routeUrl({ lat: d.lat, lng: d.lng }, item.title) }, "Посмотреть точку на карте"),
       h("progress", { max: needed, value: item.approvals, "aria-label": "Одобрения" }),
       h("span", { class: "muted" }, `Одобрили ${item.approvals} из ${needed} · против: ${item.rejections}`),
@@ -62,6 +68,43 @@ import Base from "../layouts/Base.astro";
     box.replaceChildren(...items.map((i) => itemCard(i, needed)));
   }
 
-  if (!connected) say("Сервер проверки ещё не подключён.");
-  else load().catch((e) => say(errorText(e)));
+  const gallery = $("#photos");
+  function photoCard(item: PhotoItem, needed: number, place?: Place) {
+    const act = async (approve: boolean, button: HTMLButtonElement) => {
+      button.disabled = true;
+      try {
+        const result = await votePhoto(item.id, approve);
+        toast(result.status === "published" ? "Подтверждено. Спасибо!" : result.status === "hidden" ? "Фото отправлено модератору." : "Голос принят.");
+        await loadPhotos();
+      } catch (e) {
+        toast(errorText(e));
+        button.disabled = false;
+      }
+    };
+    const button = (label: string, approve: boolean, cls: string) =>
+      h("button", { class: `button button--small ${cls}`, type: "button", onclick: (e: Event) => act(approve, e.currentTarget as HTMLButtonElement) }, label);
+    return h("article", { class: "panel stack photo-check" },
+      h("img", { src: photoUrl(item.path), alt: "Фото на проверке", loading: "lazy" }),
+      place ? h("a", { href: link(`place/?id=${encodeURIComponent(place.id)}`), "data-no-i18n": true }, place.name) : h("span", { class: "muted" }, "Место не найдено"),
+      h("span", { class: "muted" }, "На снимке действительно это место?"),
+      h("progress", { max: needed, value: item.approvals, "aria-label": "Одобрения" }),
+      h("span", { class: "muted" }, `Одобрили ${item.approvals} из ${needed} · против: ${item.rejections}`),
+      item.mine ? h("strong", {}, "Это ваше фото: ждём других людей")
+        : item.my_vote != null ? h("strong", {}, item.my_vote ? "Вы одобрили" : "Вы проголосовали против")
+        : currentUser() ? h("div", { class: "row" }, button("Всё верно", true, ""), button("Неверно", false, "button--ghost")) : null,
+    );
+  }
+  async function loadPhotos() {
+    const { approvals_needed: needed, items } = await photoQueue();
+    const places = items.length ? await loadPlaces() : [];
+    gallery.replaceChildren(...(items.length
+      ? items.map((i) => photoCard(i, needed, places.find((p) => p.id === i.card)))
+      : [h("p", {}, "Новых фото нет.")]));
+  }
+
+  if (!connected) { say("Сервер проверки ещё не подключён."); gallery.replaceChildren(); }
+  else {
+    load().catch((e) => say(errorText(e)));
+    loadPhotos().catch((e) => gallery.replaceChildren(h("p", {}, errorText(e))));
+  }
 </script>

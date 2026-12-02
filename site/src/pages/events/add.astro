@@ -6,13 +6,25 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
   <form id="form" class="form" novalidate>
     <h1 class="page" id="heading">Добавить ивент</h1>
     <div id="need-login"></div>
-    <p class="muted">Ивент появится сразу. Изменить его сможете только вы с этого устройства.</p>
+    <p class="muted">Ивент появится сразу. Изменить его сможете только вы.</p>
+    <fieldset class="panel stack visibility">
+      <legend>Кто увидит ивент</legend>
+      <label class="switch"><input type="radio" name="visibility" value="public" checked /> <span>🌍 Открытый: видят все</span></label>
+      <label class="switch"><input type="radio" name="visibility" value="private" /> <span>🔒 Закрытый: только для друзей</span></label>
+      <div id="friends" class="stack" hidden>
+        <label for="logins">Логины друзей, через запятую или с новой строки</label>
+        <textarea class="field" id="logins" rows="3" maxlength="2500" placeholder="ali, madina_99" autocapitalize="none" spellcheck="false"></textarea>
+        <p class="muted small">После сохранения появится ссылка-приглашение. Если убрать человека из списка, старая ссылка перестанет работать.</p>
+      </div>
+    </fieldset>
     <label for="title">Название</label>
     <input class="field" id="title" maxlength="100" required />
     <label for="when">Дата и время (по Худжанду)</label>
     <input class="field" id="when" type="datetime-local" required />
     <label for="place">Где проходит</label>
     <input class="field" id="place" maxlength="120" required />
+    <label for="contact">Контакт организатора (по желанию)</label>
+    <input class="field" id="contact" maxlength="100" placeholder="+992 … или @telegram" />
     <label for="about">Описание</label>
     <textarea class="field" id="about" rows="4" maxlength="800"></textarea>
     <label>Точка на карте (по желанию)</label>
@@ -26,16 +38,22 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
   </form>
   <div id="done" class="stack form" hidden>
     <h2>Готово</h2>
-    <p>Ивент виден всем.</p>
+    <p id="done-text">Ивент виден всем.</p>
+    <div id="share" class="panel stack" hidden>
+      <label for="invite-link">Ссылка-приглашение для друзей</label>
+      <input class="field" id="invite-link" readonly />
+      <button id="copy" class="button button--small" type="button">Скопировать ссылку</button>
+      <p id="unknown" class="error" hidden></p>
+    </div>
     <a class="button" href={`${base}events/`}>Открыть ивенты</a>
   </div>
 </Base>
 
 <script>
-  import { admin, connected, currentUser, errorText, eventRow, photoUrl, row, submit, update, uploadPhoto } from "../../scripts/api.ts";
+  import { admin, connected, currentUser, errorText, eventAccess, eventRow, photoUrl, row, setInvites, submitEvent, update, uploadPhoto, type Access } from "../../scripts/api.ts";
   import { pickPoint, showMe } from "../../scripts/map.ts";
   import type { Point } from "../../scripts/search.ts";
-  import { $, link, loginNotice, photoField } from "../../scripts/ui.ts";
+  import { $, link, loginNotice, photoField, toast } from "../../scripts/ui.ts";
 
   const value = (id: string) => $<HTMLInputElement>(`#${id}`).value.trim();
   const error = $("#error");
@@ -50,9 +68,18 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 
   // Черновик нового ивента вместе с точкой на карте.
   const draftKey = "kd-event-draft";
-  const fields = ["title", "when", "place", "about"];
+  const fields = ["title", "when", "place", "about", "contact", "logins"];
+  const radios = [...document.querySelectorAll<HTMLInputElement>("input[name=visibility]")];
+  const isPrivate = () => radios.some((r) => r.checked && r.value === "private");
+  const setPrivate = (yes: boolean) => {
+    radios.forEach((r) => (r.checked = (r.value === "private") === yes));
+    $("#friends").hidden = !yes;
+  };
+  radios.forEach((r) => r.addEventListener("change", () => ($("#friends").hidden = !isPrivate())));
+  const logins = () => value("logins").split(/[\s,;]+/).filter(Boolean);
+  let wasPrivate = false;
   const saveDraft = () => {
-    if (!editId) localStorage.setItem(draftKey, JSON.stringify({ ...Object.fromEntries(fields.map((id) => [id, value(id)])), point }));
+    if (!editId) localStorage.setItem(draftKey, JSON.stringify({ ...Object.fromEntries(fields.map((id) => [id, value(id)])), point, closed: isPrivate() }));
   };
   const when = $<HTMLInputElement>("#when");
   // Дата не дальше года вперёд.
@@ -61,6 +88,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
     try {
       const draft = JSON.parse(localStorage.getItem(draftKey) ?? "{}");
       for (const id of fields) if (draft[id]) $<HTMLInputElement>(`#${id}`).value = draft[id];
+      setPrivate(!!draft.closed);
       if (draft.point) { map.fire("click", { latlng: draft.point }); map.setView([draft.point.lat, draft.point.lng], 15); }
     } catch {}
     if (!point) showMe(map, { quiet: true }).catch(() => {});
@@ -75,7 +103,11 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
     send.disabled = true;
     const set = (id: string, v?: string | null) => ($<HTMLInputElement>(`#${id}`).value = v ?? "");
     (adminId ? eventRow(adminId) : row("events", editId)).then((d) => {
-      set("title", d.title); set("place", d.place_name); set("about", d.description);
+      set("title", d.title); set("place", d.place_name); set("about", d.description); set("contact", d.contact);
+      wasPrivate = d.visibility === "private";
+      setPrivate(wasPrivate);
+      if (wasPrivate) eventAccess(editId).then((access) => { set("logins", access.logins.join(", ")); showShare(access); $("#form").append($("#share")); })
+        .catch((e) => (error.textContent = errorText(e)));
       // Показываем время Худжанда (UTC+5).
       set("when", new Date(Date.parse(d.starts_at) + 5 * 3600_000).toISOString().slice(0, 16));
       photo.set(d.photo ?? undefined, photoUrl(d.photo));
@@ -83,6 +115,20 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
       send.disabled = false;
     }).catch((e) => (error.textContent = errorText(e)));
   }
+
+  function showShare(access: Access) {
+    const url = new URL(link(`events/?invite=${access.code}`), location.origin).href;
+    $<HTMLInputElement>("#invite-link").value = url;
+    $("#share").hidden = false;
+    const missing = access.unknown ?? [];
+    $("#unknown").hidden = !missing.length;
+    $("#unknown").textContent = `Таких логинов нет: ${missing.join(", ")}`;
+  }
+  $("#copy").addEventListener("click", async () => {
+    const field = $<HTMLInputElement>("#invite-link");
+    try { await navigator.clipboard.writeText(field.value); toast("Ссылка скопирована"); }
+    catch { field.select(); }
+  });
 
   $("#form").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -101,10 +147,21 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
         title: value("title"), starts_at: starts.toISOString(), place_name: value("place"),
         description: value("about") || undefined, ...point, photo: path,
       };
-      if (adminId) { await admin.saveEvent(adminId, values); location.href = link("events/"); return; }
-      if (editId) await update("events", editId, values);
-      else await submit("events", values);
+      const closed = isPrivate();
+      // При правке пустые поля стираются, поэтому передаются явно.
+      const changed = { ...values, contact: value("contact") || null, visibility: closed ? "private" : "public" };
+      if (adminId) { await admin.saveEvent(adminId, changed); location.href = link("events/"); return; }
+      let id = editId;
+      if (id) await update("events", id, changed);
+      else id = await submitEvent({ ...values, contact: value("contact") || undefined, visibility: closed ? "private" : undefined });
       localStorage.removeItem(draftKey);
+      if (closed) {
+        // Ивент уже сохранён: при ошибке приглашения его можно поправить позже.
+        $("#done").append($("#share"));
+        $("#done-text").textContent = "Ивент видят только вы и приглашённые.";
+        try { showShare(await setInvites(id!, logins())); }
+        catch (err) { $("#done-text").textContent = errorText(err); }
+      }
       $("#form").hidden = true;
       $("#done").hidden = false;
     } catch (err) {

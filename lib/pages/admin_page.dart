@@ -9,7 +9,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/shell.dart';
 
-enum _Tab { cards, requests, events, settings }
+enum _Tab { cards, requests, events, photos, settings }
 
 class _Data {
   const _Data(this.places, this.hidden, this.requests, this.events, this.ai);
@@ -37,6 +37,7 @@ class _AdminPageState extends State<AdminPage> {
   final _model = TextEditingController();
   _Tab _tab = _Tab.cards;
   _Data? _data;
+  List<PhotoItem> _photos = const [];
   String? _problem;
   String _find = '';
   bool _busy = false;
@@ -63,6 +64,10 @@ class _AdminPageState extends State<AdminPage> {
         return;
       }
       final (places, hidden) = await widget.repository.loadAll();
+      // Раздел фото появляется после обновления базы.
+      final photos = await _service.adminPhotos().catchError(
+        (Object _) => <PhotoItem>[],
+      );
       final data = _Data(
         places,
         hidden,
@@ -73,6 +78,7 @@ class _AdminPageState extends State<AdminPage> {
       if (!mounted) return;
       setState(() {
         _data = data;
+        _photos = photos;
         _problem = null;
         _model.text = data.ai.model;
       });
@@ -261,6 +267,52 @@ class _AdminPageState extends State<AdminPage> {
       ]),
   ];
 
+  List<Widget> _pictures(_Data data) {
+    final names = {for (final p in data.places) p.id: p.name};
+    return [
+      if (_photos.isEmpty) Text(S.noNewPhotos, style: context.body),
+      for (final f in _photos) ...[
+        ClipRRect(
+          borderRadius: BorderRadius.circular(Radii.s),
+          child: Image.network(
+            _service.photoUrl(f.path)!,
+            height: 200,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined),
+          ),
+        ),
+        const SizedBox(height: 8),
+        _row(
+          names[f.card] ?? f.card,
+          [
+            if (f.flagged) S.waitingModerator,
+            S.votes(
+              f.approvals,
+              int.tryParse(_approve.text) ?? 3,
+              f.rejections,
+            ),
+          ].join(' · '),
+          [
+            _button(
+              S.publish,
+              () => _act(
+                () => _service.adminSetPhoto(f.id, true),
+                S.votePublished,
+              ),
+            ),
+            _button(
+              S.decline,
+              () => _act(
+                () => _service.adminSetPhoto(f.id, false),
+                S.voteRejected,
+              ),
+            ),
+          ],
+        ),
+      ],
+    ];
+  }
+
   List<Widget> _settings(_Data data) {
     Widget number(TextEditingController c, String label) => Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -369,6 +421,7 @@ class _AdminPageState extends State<AdminPage> {
                             (_Tab.cards, S.cards),
                             (_Tab.requests, S.requests),
                             (_Tab.events, S.events),
+                            (_Tab.photos, S.photosTab),
                             (_Tab.settings, S.settings),
                           ])
                             AppChip(
@@ -383,6 +436,7 @@ class _AdminPageState extends State<AdminPage> {
                         _Tab.cards => _cards(data),
                         _Tab.requests => _requests(data),
                         _Tab.events => _events(data),
+                        _Tab.photos => _pictures(data),
                         _Tab.settings => _settings(data),
                       },
                     ],

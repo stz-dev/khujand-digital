@@ -134,8 +134,8 @@ void main() {
     expect(find.text(S.found(1)), findsOneWidget);
   });
 
-  testWidgets('форма отзыва проверяет поля и честно говорит о демо', (t) async {
-    _size(t, 1280, 3000);
+  testWidgets('форма отзыва требует оценку и сервер', (t) async {
+    _size(t, 1280, 4000);
     await t.pumpWidget(
       const KhujandApp(
         repository: DemoRepository(),
@@ -143,14 +143,14 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
-    await t.tap(find.text(S.send));
+    final send = find.widgetWithText(FilledButton, S.leaveReview);
+    await t.tap(send);
     await t.pumpAndSettle();
     expect(find.text(S.needRating), findsOneWidget);
     await t.tap(find.byTooltip(S.stars(4)));
-    await t.enterText(find.byType(TextField), 'Хорошо');
-    await t.tap(find.text(S.send));
+    await t.tap(send);
     await t.pumpAndSettle();
-    expect(find.text(S.demoNotSent), findsOneWidget);
+    expect(find.text(S.serverOff), findsOneWidget);
   });
 
   testWidgets('ошибка загрузки показывает повтор', (t) async {
@@ -272,6 +272,7 @@ void main() {
             'approvals_needed': 3,
             'items': [item('mine', true), item('other', false)],
           },
+          '/rest/v1/rpc/photo_queue' => {'approvals_needed': 3, 'items': []},
           _ => {'status': 'pending', 'approvals': ++votes, 'rejections': 0},
         };
         return http.Response.bytes(utf8.encode(jsonEncode(body)), 200);

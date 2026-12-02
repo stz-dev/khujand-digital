@@ -8,6 +8,8 @@ import '../config.dart';
 import '../data/models.dart';
 import '../l10n/strings.dart';
 
+part 'community.dart';
+
 /// Заявка на новое место.
 class Draft {
   Draft({
@@ -18,6 +20,9 @@ class Draft {
     this.lng,
     this.phone = '',
     this.instagram = '',
+    this.telegram = '',
+    this.whatsapp = '',
+    this.website = '',
     this.description = '',
     this.photo,
     this.replaces,
@@ -27,7 +32,14 @@ class Draft {
   /// Человек убрал уже загруженное фото.
   bool clearPhoto;
 
-  String name, address, phone, instagram, description;
+  String name,
+      address,
+      phone,
+      instagram,
+      telegram,
+      whatsapp,
+      website,
+      description;
 
   /// Путь загруженного фото и карточка, которую исправляет заявка.
   String? photo, replaces;
@@ -42,6 +54,9 @@ class Draft {
     'lng': lng,
     'phone': phone.trim(),
     'instagram': instagram.trim(),
+    'telegram': telegram.trim(),
+    'whatsapp': whatsapp.trim(),
+    'website': website.trim(),
     'description': description.trim(),
     'photo': photo,
     'replaces': replaces,
@@ -56,6 +71,9 @@ class Draft {
     lng: (json['lng'] as num?)?.toDouble(),
     phone: json['phone'] as String? ?? '',
     instagram: json['instagram'] as String? ?? '',
+    telegram: json['telegram'] as String? ?? '',
+    whatsapp: json['whatsapp'] as String? ?? '',
+    website: json['website'] as String? ?? '',
     description: json['description'] as String? ?? '',
     photo: json['photo'] as String?,
     replaces: json['replaces'] as String?,
@@ -75,9 +93,15 @@ class CityEvent {
     this.publishedAt,
     this.photo,
     this.authorId,
+    this.contact,
+    this.closed = false,
   });
 
   final String id, title, placeName;
+  final String? contact;
+
+  /// Виден только автору и приглашённым.
+  final bool closed;
   final DateTime startsAt;
   final String? description, publishedAt;
   final double? lat, lng;
@@ -94,6 +118,8 @@ class CityEvent {
     publishedAt: json['published_at'] as String?,
     photo: json['photo'] as String?,
     authorId: json['author'] as String?,
+    contact: json['contact'] as String?,
+    closed: json['visibility'] == 'private',
   );
 
   /// Ивент считается идущим ещё столько после начала.
@@ -188,6 +214,10 @@ class BackendError implements Exception {
     'weak_password' => S.weakPassword,
     'confirm_email' => S.confirmEmail,
     'slow_down' => S.slowDown,
+    'bad_invite' => S.badInvite,
+    'event_over' => S.eventOver,
+    'not_found' => S.noAccess,
+    'not_ready' => S.notReady,
     _ => S.sendFailed,
   };
 
@@ -252,6 +282,10 @@ class SubmissionService {
     final data = text.isEmpty ? null : jsonDecode(text);
     if (response.statusCode >= 300) {
       final map = data is Map ? data : const {};
+      // PGRST202/204 и 42703: функции или столбца ещё нет.
+      if (const {'PGRST202', 'PGRST204', '42703'}.contains(map['code'])) {
+        throw const BackendError('not_ready');
+      }
       throw BackendError(
         '${map['message'] ?? map['error_code'] ?? map['msg'] ?? response.statusCode}',
       );
@@ -354,6 +388,16 @@ class SubmissionService {
   Future<String> _token() =>
       _signingIn ??= _refresh().whenComplete(() => _signingIn = null);
 
+  /// Пропуск, если человек вошёл: так он видит и закрытые ивенты.
+  Future<String?> _maybeToken() async {
+    if (await currentUser() == null) return null;
+    try {
+      return await _token();
+    } catch (_) {
+      return null;
+    }
+  }
+
   String? photoUrl(String? path) =>
       path == null ? null : '$url/storage/v1/object/public/photos/$path';
 
@@ -399,15 +443,23 @@ class SubmissionService {
     return rows.first as Map<String, dynamic>;
   }
 
+  /// Поля, которые при правке можно стереть.
+  static const _clearable = {'telegram', 'whatsapp', 'website', 'contact'};
+
+  static Map<String, dynamic> _changes(Map<String, dynamic> values) => {
+    for (final e in values.entries)
+      if (e.value != null && e.value != '')
+        e.key: e.value
+      else if (_clearable.contains(e.key))
+        e.key: null,
+  };
+
   Future<void> _update(String function, String id, Map<String, dynamic> v) =>
       _token().then(
         (token) => _call(
           'POST',
           '/rest/v1/rpc/$function',
-          body: {
-            'p_id': id,
-            'p': v..removeWhere((_, value) => value == null || value == ''),
-          },
+          body: {'p_id': id, 'p': _changes(v)},
           token: token,
         ),
       );
@@ -415,8 +467,14 @@ class SubmissionService {
   Future<void> updatePlace(String id, Draft draft) =>
       _update('update_place', id, draft.toJson()..remove('replaces'));
 
-  Future<List<Map<String, dynamic>>> _rows(String path) async =>
-      (await _call('GET', path) as List).cast<Map<String, dynamic>>();
+  Future<List<Map<String, dynamic>>> _rows(
+    String path, {
+    bool signed = false,
+  }) async => (await _call(
+    'GET',
+    path,
+    token: signed ? await _maybeToken() : null,
+  ) as List).cast<Map<String, dynamic>>();
 
   Future<List<Place>> published() async {
     if (!connected) return const [];
@@ -443,6 +501,9 @@ class SubmissionService {
             lng: (row['lng'] as num?)?.toDouble(),
             phone: row['phone'] as String?,
             instagram: row['instagram'] as String?,
+            telegram: row['telegram'] as String?,
+            whatsapp: row['whatsapp'] as String?,
+            website: row['website'] as String?,
             status: SourceStatus.user,
             // До обновления базы поля нет: прежние одобренные проверены.
             verified: row['verified'] != false,
@@ -468,6 +529,7 @@ class SubmissionService {
     final rows = await _rows(
       '/rest/v1/events?select=*&status=eq.published'
       '&starts_at=gte.${_endedBefore()}&order=starts_at&limit=200',
+      signed: true,
     );
     return rows.map(CityEvent.fromJson).toList();
   }
@@ -481,6 +543,7 @@ class SubmissionService {
     final rows = await _rows(
       '/rest/v1/events?select=*&status=eq.published'
       '&starts_at=lt.${_endedBefore()}&order=starts_at.desc&limit=30',
+      signed: true,
     );
     return rows.map(CityEvent.fromJson).toList();
   }
@@ -490,6 +553,7 @@ class SubmissionService {
       '/rest/v1/events?select=*&status=eq.published'
       '&published_at=gt.${Uri.encodeQueryComponent(since)}'
       '&order=published_at&limit=20',
+      signed: true,
     );
     return rows.map(CityEvent.fromJson).toList();
   }
@@ -533,7 +597,8 @@ class SubmissionService {
   }
 
   /// Без [id] создаёт ивент, с [id] меняет свой; [asAdmin] — любой.
-  Future<void> saveEvent({
+  /// Возвращает номер ивента.
+  Future<String> saveEvent({
     String? id,
     bool asAdmin = false,
     required String title,
@@ -543,6 +608,8 @@ class SubmissionService {
     double? lat,
     double? lng,
     String? photo,
+    String contact = '',
+    bool closed = false,
   }) async {
     if (!connected) throw const BackendError('offline');
     final values = <String, dynamic>{
@@ -554,18 +621,26 @@ class SubmissionService {
       'lng': ?lng,
       'photo': ?photo,
     };
-    if (id != null && asAdmin) {
-      await _rpc('admin_save_event', {'p_id': id, 'p': values});
-      return;
+    if (id != null) {
+      values['contact'] = contact.isEmpty ? null : contact;
+      values['visibility'] = closed ? 'private' : 'public';
+      if (asAdmin) {
+        await _rpc('admin_save_event', {'p_id': id, 'p': values});
+      } else {
+        await _update('update_event', id, values);
+      }
+      return id;
     }
-    if (id != null) return _update('update_event', id, values);
-    await _call(
+    if (contact.isNotEmpty) values['contact'] = contact;
+    if (closed) values['visibility'] = 'private';
+    final saved = await _call(
       'POST',
-      '/rest/v1/events',
+      '/rest/v1/events?select=id',
       body: values,
       token: await _token(),
-      minimal: true,
+      returning: true,
     );
+    return saved is List && saved.isNotEmpty ? '${saved.first['id']}' : '';
   }
 
   Future<ReviewQueue> reviewQueue() async {
@@ -642,10 +717,7 @@ class SubmissionService {
 
   /// Без [id] создаёт правку карточки, указанной в draft.replaces.
   Future<void> adminSavePlace(String? id, Draft draft) =>
-      _rpc('admin_save_place', {
-        'p_id': id,
-        'p': draft.toJson()..removeWhere((_, v) => v == null || v == ''),
-      });
+      _rpc('admin_save_place', {'p_id': id, 'p': _changes(draft.toJson())});
 
   Future<void> adminSetStatus(String id, String status) =>
       _rpc('admin_set_status', {'p_id': id, 'p_status': status});
@@ -668,6 +740,7 @@ class SubmissionService {
   Future<CityEvent> event(String id) async {
     final rows = await _rows(
       '/rest/v1/events?select=*&id=eq.${Uri.encodeQueryComponent(id)}',
+      signed: true,
     );
     if (rows.isEmpty) throw const BackendError('not_found');
     return CityEvent.fromJson(rows.first);

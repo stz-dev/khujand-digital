@@ -8,6 +8,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
     <a class="button" href={`${base}events/add/`}>+ Добавить ивент</a>
     <button id="notify" class="button button--ghost" type="button" aria-pressed="false">🔔 Включить уведомления</button>
   </div>
+  <p id="invite" class="panel" role="status" hidden></p>
   <p id="notify-status" class="muted" role="status">Уведомления о новых ивентах приходят, пока сайт открыт. При закрытом — в Android-приложении.</p>
   <div class="chips segmented" role="tablist" aria-label="Какие ивенты показать">
     <button class="chip" type="button" role="tab" id="tab-soon" aria-selected="true" aria-pressed="true" aria-controls="soon">Ближайшие</button>
@@ -18,10 +19,10 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 </Base>
 
 <script>
-  import { connected, errorText, isAdmin, pastEvents, publishedEvents, type EventItem } from "../../scripts/api.ts";
-  import { eventCard } from "../../scripts/events.ts";
+  import { connected, currentUser, errorText, isAdmin, joinByCode, pastEvents, publishedEvents, type EventItem } from "../../scripts/api.ts";
+  import { eventCards } from "../../scripts/events.ts";
   import { notificationsOn, setNotifications } from "../../scripts/notify.ts";
-  import { $, h } from "../../scripts/ui.ts";
+  import { $, h, link } from "../../scripts/ui.ts";
 
   const notify = $<HTMLButtonElement>("#notify");
   const isOn = () => notificationsOn() && "Notification" in window && Notification.permission === "granted";
@@ -51,20 +52,53 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
   $("#tab-past").addEventListener("click", () => { history.replaceState(null, "", "#past"); show("past"); });
   if (location.hash === "#past") show("past");
 
-  const fill = (id: string, list: EventItem[], admin: boolean, empty: string, past = false) => {
+  const fill = async (id: "soon" | "past", list: EventItem[], admin: boolean, empty: string) => {
     const box = $(`#${id} .grid`);
-    box.replaceChildren(...(list.length ? list.map((e) => eventCard(e, admin, past)) : [h("p", { class: "muted" }, empty)]));
+    box.replaceChildren(...(list.length ? await eventCards(list, admin, id === "past") : [h("p", { class: "muted" }, empty)]));
     $(`#tab-${id}`).textContent = `${id === "soon" ? "Ближайшие" : "Прошедшие"} · ${list.length}`;
   };
+
+  const params = new URLSearchParams(location.search);
+  /** Ссылка-приглашение: events/?invite=код. Возвращает номер открывшегося ивента. */
+  async function acceptInvite(): Promise<string | null> {
+    const code = params.get("invite");
+    if (!code) return params.get("id");
+    const note = $("#invite");
+    note.hidden = false;
+    if (!currentUser()) {
+      note.replaceChildren("Вас пригласили на закрытый ивент. ",
+        h("a", { href: link(`account/?next=${encodeURIComponent(location.pathname + location.search)}`) }, "Войдите или создайте аккаунт"), ", чтобы увидеть его.");
+      return null;
+    }
+    try {
+      const id = await joinByCode(code);
+      note.textContent = "Приглашение принято: ивент появился в списке.";
+      history.replaceState(null, "", `?id=${id}`);
+      return id;
+    } catch (e) {
+      note.textContent = errorText(e);
+      return null;
+    }
+  }
+
+  async function load() {
+    const target = await acceptInvite();
+    const admin = await isAdmin().catch(() => false);
+    await Promise.all([
+      publishedEvents().then((list) => fill("soon", list, admin, "Ближайших ивентов пока нет. Добавьте первый."))
+        .catch((e) => $("#soon .grid").replaceChildren(h("p", {}, errorText(e)))),
+      pastEvents().then((list) => fill("past", list, admin, "Прошедших ивентов пока нет."))
+        .catch((e) => $("#past .grid").replaceChildren(h("p", {}, errorText(e)))),
+    ]);
+    // Переход с карты или по приглашению: показываем нужную карточку.
+    const card = target && document.getElementById(`event-${target}`);
+    if (!card) return;
+    if (card.closest("#past")) show("past");
+    card.classList.add("event--target", "reveal--in");
+    card.scrollIntoView({ block: "center" });
+  }
+
   if (!connected) {
     for (const id of ["soon", "past"]) $(`#${id} .grid`).replaceChildren(h("p", {}, "Сервер ивентов ещё не подключён."));
-  } else {
-    const admin = isAdmin().catch(() => false);
-    Promise.all([publishedEvents(), admin])
-      .then(([list, yes]) => fill("soon", list, yes, "Ближайших ивентов пока нет. Добавьте первый."))
-      .catch((e) => $("#soon .grid").replaceChildren(h("p", {}, errorText(e))));
-    Promise.all([pastEvents(), admin])
-      .then(([list, yes]) => fill("past", list, yes, "Прошедших ивентов пока нет.", true))
-      .catch((e) => $("#past .grid").replaceChildren(h("p", {}, errorText(e))));
-  }
+  } else load();
 </script>

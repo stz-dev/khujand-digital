@@ -9,6 +9,7 @@ import '../theme.dart';
 import '../widgets/category_blocks.dart';
 import '../widgets/common.dart';
 import '../widgets/khujand_map.dart';
+import '../widgets/map_events.dart';
 import '../widgets/search_field.dart';
 import '../widgets/shell.dart';
 import '../l10n/lang.dart';
@@ -122,7 +123,13 @@ class _HomeContent extends StatelessWidget {
           radius: Radii.l,
           child: SizedBox(
             height: context.isPhone ? 260 : 360,
-            child: KhujandMap(places: places, interactive: false),
+            child: MapEvents(
+              builder: (events, _) => KhujandMap(
+                places: places,
+                events: events,
+                interactive: false,
+              ),
+            ),
           ),
         ),
         const SizedBox(height: 16),

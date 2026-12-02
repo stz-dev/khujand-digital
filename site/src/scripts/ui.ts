@@ -1,5 +1,5 @@
 // Общие помощники страниц. Пользовательский текст вставляется только как текст.
-import { hiddenCards, publishedPlaces } from "./api.ts";
+import { hiddenCards, publishedPlaces, ratings } from "./api.ts";
 import { merge } from "./merge.ts";
 import { staleAfterDays, type Place, type Point } from "./search.ts";
 
@@ -39,14 +39,16 @@ export function loadPlaces(): Promise<Place[]> {
 }
 
 async function fetchPlaces(): Promise<Place[]> {
-  const [curated, osm, users, hidden] = await Promise.all([
+  const [curated, osm, users, hidden, scores] = await Promise.all([
     json("data/curated.json"),
     json("data/places.json"),
     // Недоступный сервер заявок не должен прятать остальные места.
     publishedPlaces().catch(() => []),
     hiddenCards().catch(() => []),
+    ratings().catch((): Record<string, [number, number]> => ({})),
   ]);
-  return merge([...curated.places, ...osm.places.map((p: Place) => ({ ...p, source: "osm" }))], users, hidden);
+  return merge([...curated.places, ...osm.places.map((p: Place) => ({ ...p, source: "osm" }))], users, hidden)
+    .map((p) => (scores[p.id] ? { ...p, score: scores[p.id] } : p));
 }
 
 const artFor = { food: "food", coffee: "coffee", friends: "cafe", shop: "shop", service: "service", space: "cowork" };
@@ -83,7 +85,12 @@ export const priceText = (p: Place) => (p.avgPrice ? `≈ ${p.avgPrice} сомо
 export const routeUrl = (p: Point, name?: string) =>
   link(`route/?to=${p.lat.toFixed(6)},${p.lng.toFixed(6)}${name ? `&name=${encodeURIComponent(name.slice(0, 80))}` : ""}`);
 
+/** «★★★★☆» по числу от 0 до 5. */
+export const stars = (value: number) => "★★★★★".slice(0, Math.round(value)) + "☆☆☆☆☆".slice(Math.round(value));
+export const scoreText = (score: [number, number]) => `★ ${Number(score[0]).toFixed(1)} (${score[1]})`;
+
 export function rating(p: Place): string {
+  if (p.score) return scoreText(p.score);
   const list = p.reviews ?? [];
   if (!list.length) return "Пока нет оценок";
   const average = list.reduce((s, r) => s + r[0], 0) / list.length;
@@ -100,7 +107,7 @@ export function card(p: Place, extra: { distance?: number; reason?: string; ai?:
       p.description && h("span", { class: "two-lines" }, p.description),
       h("span", { class: "muted" }, p.address ? `${p.address}${p.addressNote ? " (уточняется)" : ""}` : "Адрес неизвестен"),
       extra.reason && h("span", { class: "reason" }, `Почему подходит: ${extra.reason}`),
-      p.reviews && h("span", { class: "muted" }, rating(p)),
+      (p.score || p.reviews) && h("span", { class: p.score ? "score" : "muted" }, rating(p)),
       badge(p),
       p.checkedAt && h("span", { class: "muted" }, `Информация подтверждена: ${formatDate(p.checkedAt)}`),
     ),
@@ -159,4 +166,25 @@ export function photoField(input: HTMLInputElement) {
     get path() { return saved?.path; },
     get removed() { return removed; },
   };
+}
+
+/** Кнопка, которая показывает и прячет панель фильтров. Выбор запоминается. */
+export function filterToggle(button: HTMLButtonElement, panel: HTMLElement, key: string) {
+  let open = false;
+  let count = 0;
+  try { open = localStorage.getItem(key) === "1"; } catch {}
+  const paint = () => {
+    panel.hidden = !open;
+    button.setAttribute("aria-expanded", String(open));
+    button.textContent = `${open ? "✕ Скрыть фильтры" : "⚙ Фильтры"}${count ? ` · ${count}` : ""}`;
+  };
+  button.addEventListener("click", () => {
+    open = !open;
+    try { localStorage.setItem(key, open ? "1" : "0"); } catch {}
+    paint();
+    button.dispatchEvent(new CustomEvent("toggled"));
+  });
+  paint();
+  /** Число включённых фильтров на кнопке. */
+  return (active: number) => { count = active; paint(); };
 }

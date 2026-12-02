@@ -1,5 +1,4 @@
-import 'dart:typed_data';
-
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../config.dart';
@@ -28,6 +27,13 @@ class _AddEventPageState extends State<AddEventPage> {
   final _title = TextEditingController();
   final _place = TextEditingController();
   final _about = TextEditingController();
+  final _contact = TextEditingController();
+  final _logins = TextEditingController();
+  bool _closed = false;
+
+  /// Приглашение после сохранения закрытого ивента.
+  EventAccess? _access;
+  String? _inviteError;
   DateTime? _date;
   TimeOfDay? _time;
   GeoPoint? _point;
@@ -58,12 +64,19 @@ class _AddEventPageState extends State<AddEventPage> {
         _title.text = event.title;
         _place.text = event.placeName;
         _about.text = event.description ?? '';
+        _contact.text = event.contact ?? '';
+        _closed = event.closed;
         _date = DateTime(t.year, t.month, t.day);
         _time = TimeOfDay(hour: t.hour, minute: t.minute);
         _photoPath = event.photo;
         if (event.lat != null) _point = GeoPoint(event.lat!, event.lng!);
-        _sending = false;
       });
+      if (event.closed) {
+        final access = await service.eventAccess(id);
+        if (mounted) _logins.text = access.logins.join(', ');
+      }
+      // Пока приглашённые не загружены, сохранять нельзя: список бы стёрся.
+      if (mounted) setState(() => _sending = false);
     } catch (e) {
       if (mounted) setState(() => _error = errorMessage(e));
     }
@@ -74,6 +87,8 @@ class _AddEventPageState extends State<AddEventPage> {
     _title.dispose();
     _place.dispose();
     _about.dispose();
+    _contact.dispose();
+    _logins.dispose();
     super.dispose();
   }
 
@@ -108,8 +123,10 @@ class _AddEventPageState extends State<AddEventPage> {
         _photoPath = await SubmissionService.instance.uploadPhoto(_photo!);
         _photo = null;
       }
-      await SubmissionService.instance.saveEvent(
+      final id = await SubmissionService.instance.saveEvent(
         id: _id,
+        contact: _contact.text.trim(),
+        closed: _closed,
         asAdmin: widget.adminId != null,
         photo: _photoPath,
         title: _title.text.trim(),
@@ -119,6 +136,18 @@ class _AddEventPageState extends State<AddEventPage> {
         lat: _point?.lat,
         lng: _point?.lng,
       );
+      // Список приглашённых меняет только автор из своей формы.
+      if (_closed && widget.adminId == null && id.isNotEmpty) {
+        try {
+          _access = await SubmissionService.instance.setInvites(
+            id,
+            parseLogins(_logins.text),
+          );
+        } catch (e) {
+          // Ивент уже сохранён: приглашения можно поправить позже.
+          _inviteError = errorMessage(e);
+        }
+      }
       if (mounted) setState(() => _sent = true);
     } catch (e) {
       if (mounted) setState(() => _error = errorMessage(e));
@@ -162,8 +191,27 @@ class _AddEventPageState extends State<AddEventPage> {
                     ? StateMessage(
                         icon: Icons.check_circle_outline,
                         title: S.eventSaved,
-                        text: S.eventSavedText,
+                        text:
+                            _inviteError ??
+                            (_closed ? S.privateSaved : S.eventSavedText),
                         actions: [
+                          if (_access case final access?) ...[
+                            SelectableText(access.link),
+                            OutlinedButton.icon(
+                              onPressed: () async {
+                                await Clipboard.setData(
+                                  ClipboardData(text: access.link),
+                                );
+                                if (context.mounted) {
+                                  showMessage(context, S.linkCopied);
+                                }
+                              },
+                              icon: const Icon(Icons.link),
+                              label: Text(S.copyLink),
+                            ),
+                            if (access.unknown.isNotEmpty)
+                              Text(S.unknownLogins(access.unknown.join(', '))),
+                          ],
                           FilledButton(
                             onPressed: () => openTab(context, NavTab.events),
                             child: Text(S.events),
@@ -182,6 +230,32 @@ class _AddEventPageState extends State<AddEventPage> {
                           ),
                           const SizedBox(height: 16),
                           const LoginNotice(),
+                          Text(S.whoSees, style: context.texts.titleMedium),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              AppChip(
+                                label: S.publicEvent,
+                                icon: Icons.public,
+                                active: !_closed,
+                                onTap: () => setState(() => _closed = false),
+                              ),
+                              AppChip(
+                                label: S.privateEvent,
+                                icon: Icons.lock_outline,
+                                active: _closed,
+                                onTap: () => setState(() => _closed = true),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          if (_closed && widget.adminId == null) ...[
+                            _field(_logins, S.friendLogins, 2500, lines: 2),
+                            Text(S.loginsNote, style: context.caption),
+                            const SizedBox(height: 16),
+                          ],
                           _field(_title, S.fieldName, 100),
                           Wrap(
                             spacing: 12,
@@ -230,6 +304,7 @@ class _AddEventPageState extends State<AddEventPage> {
                           ),
                           const SizedBox(height: 16),
                           _field(_place, S.eventPlace, 120),
+                          _field(_contact, S.organizerContact, 100),
                           _field(_about, S.fieldDescription, 800, lines: 3),
                           Text(S.pickOnMapOptional, style: context.body),
                           const SizedBox(height: 8),

@@ -7,6 +7,7 @@ import '../l10n/strings.dart';
 import '../services/submissions.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/community.dart';
 import '../widgets/khujand_map.dart';
 import '../widgets/shell.dart';
 import '../services/route.dart';
@@ -180,10 +181,28 @@ class _PlaceContent extends StatelessWidget {
             Text(S.demoCoords, style: context.caption),
           ],
         ],
-        SectionTitle(S.fieldPhone, small: true),
-        Text(place.phone ?? S.unknown, style: context.body),
+        SectionTitle(S.contacts, small: true),
+        Text(
+          place.phone == null ? S.phoneUnknown : '📞 ${place.phone}',
+          style: context.body,
+        ),
         if (place.phoneNote != null)
           Text(place.phoneNote!, style: context.caption),
+        if (_contacts(place) case final list when list.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final (icon, label, uri) in list)
+                OutlinedButton.icon(
+                  onPressed: () => openLink(context, uri),
+                  icon: Icon(icon),
+                  label: Text(label),
+                ),
+            ],
+          ),
+        ],
         SectionTitle(S.hours, small: true),
         if (place.hours != null)
           Text('${S.daily} ${place.hours!.label}', style: context.body)
@@ -214,7 +233,6 @@ class _PlaceContent extends StatelessWidget {
           if (place.prosBasis != null)
             Text(place.prosBasis!, style: context.caption),
         ],
-        SectionTitle(S.reviews, small: true),
         _Reviews(place),
         const SizedBox(height: 32),
         const Divider(),
@@ -290,67 +308,49 @@ class _Point extends StatelessWidget {
   }
 }
 
-/// Свои отзывы и внешние сведения всегда раздельно.
-class _Reviews extends StatefulWidget {
+/// Telegram, WhatsApp и сайт: ссылки собираются только из проверенных значений.
+List<(IconData, String, Uri)> _contacts(Place p) {
+  final telegram = p.telegram?.replaceFirst('@', '');
+  final whatsapp = p.whatsapp?.replaceAll(RegExp(r'\D'), '');
+  final site = p.website;
+  return [
+    if (telegram != null && RegExp(r'^[A-Za-z0-9_]{4,32}$').hasMatch(telegram))
+      (Icons.send_outlined, 'Telegram', Uri.https('t.me', '/$telegram')),
+    if (whatsapp != null && whatsapp.length >= 5)
+      (Icons.chat_outlined, 'WhatsApp', Uri.https('wa.me', '/$whatsapp')),
+    if (site != null && RegExp(r'^https?://[^\s<>"]+$').hasMatch(site))
+      if (Uri.tryParse(site) case final uri?) (Icons.public, S.website, uri),
+  ];
+}
+
+/// Свои отзывы и фото отдельно от внешних сведений.
+class _Reviews extends StatelessWidget {
   const _Reviews(this.place);
   final Place place;
 
   @override
-  State<_Reviews> createState() => _ReviewsState();
-}
-
-class _ReviewsState extends State<_Reviews> {
-  bool _external = false;
-
-  @override
   Widget build(BuildContext context) {
-    final place = widget.place;
     final editorial = place.editorial;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            AppChip(
-              label: S.ownReviews,
-              active: !_external,
-              onTap: () => setState(() => _external = false),
-            ),
-            AppChip(
-              label: S.externalReviews,
-              active: _external,
-              onTap: () => setState(() => _external = true),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-        // Offstage сохраняет черновик отзыва при переключении вкладок.
-        Offstage(
-          offstage: _external,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (place.reviews.isEmpty) Text(S.noRatings, style: context.body),
-              for (final r in place.reviews)
-                _Box(
-                  children: [
-                    Text(
-                      '${S.example} · ${S.stars(r.rating)} · ${formatDate(r.date)}',
-                      style: context.caption,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(r.text, style: context.body),
-                  ],
+        PlaceCommunity(place),
+        if (place.reviews.isNotEmpty) ...[
+          SectionTitle(S.exampleReviews, small: true),
+          for (final r in place.reviews)
+            _Box(
+              children: [
+                Text(
+                  '${S.example} · ${S.stars(r.rating)} · ${formatDate(r.date)}',
+                  style: context.caption,
                 ),
-              const SizedBox(height: 8),
-              const _ReviewForm(),
-            ],
-          ),
-        ),
-        if (_external) ...[
+                const SizedBox(height: 4),
+                Text(r.text, style: context.body),
+              ],
+            ),
+        ],
+        if (editorial != null || place.external.isNotEmpty) ...[
+          SectionTitle(S.externalReviews, small: true),
           if (editorial != null)
             _Box(
               children: [
@@ -386,8 +386,6 @@ class _ReviewsState extends State<_Reviews> {
                   ),
               ],
             ),
-          if (editorial == null && place.external.isEmpty)
-            Text(S.noExternal, style: context.body),
         ],
       ],
     );
@@ -413,95 +411,6 @@ class _Box extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: children,
       ),
-    );
-  }
-}
-
-class _ReviewForm extends StatefulWidget {
-  const _ReviewForm();
-
-  @override
-  State<_ReviewForm> createState() => _ReviewFormState();
-}
-
-class _ReviewFormState extends State<_ReviewForm> {
-  final _text = TextEditingController();
-  int _rating = 0;
-  bool _tried = false;
-  bool _done = false;
-
-  @override
-  void dispose() {
-    _text.dispose();
-    super.dispose();
-  }
-
-  void _send() {
-    setState(() {
-      _tried = true;
-      _done = _rating > 0 && _text.text.trim().isNotEmpty;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final error = Theme.of(context).colorScheme.error;
-    if (_done) {
-      return _Box(
-        children: [
-          Semantics(
-            liveRegion: true,
-            child: Row(
-              children: [
-                const Icon(Icons.check_circle_outline),
-                const SizedBox(width: 8),
-                Expanded(child: Text(S.demoNotSent, style: context.body)),
-              ],
-            ),
-          ),
-        ],
-      );
-    }
-    return _Box(
-      children: [
-        Text(S.leaveReview, style: context.h3),
-        const SizedBox(height: 12),
-        Text(S.yourRating, style: context.caption),
-        Wrap(
-          children: [
-            for (var i = 1; i <= 5; i++)
-              IconButton(
-                tooltip: S.stars(i),
-                isSelected: i <= _rating,
-                onPressed: () => setState(() => _rating = i),
-                icon: const Icon(Icons.star_outline_rounded, size: 30),
-                selectedIcon: Icon(
-                  Icons.star_rounded,
-                  size: 30,
-                  color: context.colors.accent,
-                ),
-              ),
-          ],
-        ),
-        if (_tried && _rating == 0)
-          Text(S.needRating, style: context.caption.copyWith(color: error)),
-        const SizedBox(height: 12),
-        TextField(
-          controller: _text,
-          minLines: 3,
-          maxLines: 6,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            labelText: S.yourReview,
-            alignLabelWithHint: true,
-            errorText: _tried && _text.text.trim().isEmpty ? S.needText : null,
-          ),
-        ),
-        const SizedBox(height: 12),
-        FilledButton(onPressed: _send, child: Text(S.send)),
-        const SizedBox(height: 8),
-        Text(S.demoNotSent, style: context.caption),
-      ],
     );
   }
 }

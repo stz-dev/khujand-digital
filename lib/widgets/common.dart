@@ -2,6 +2,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
+import '../data/repository.dart';
 import '../l10n/strings.dart';
 import '../theme.dart';
 import '../l10n/lang.dart';
@@ -234,9 +235,11 @@ class RatingLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rating = place.rating;
+    // Оценки жителей с сервера; у примеров — свои.
+    final score = PlaceRepository.scores[place.id];
+    final rating = score?.$1 ?? place.rating;
     if (rating == null) return Text(S.noRatings, style: context.caption);
-    final count = place.reviews.length;
+    final count = score?.$2 ?? place.reviews.length;
     final few = count < 3 ? ', ${S.fewRatings}' : '';
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -325,7 +328,8 @@ class PlaceCard extends StatelessWidget {
                         style: context.caption.copyWith(color: c.accent),
                       ),
                     ],
-                    if (place.reviews.isNotEmpty) ...[
+                    if (place.reviews.isNotEmpty ||
+                        PlaceRepository.scores.containsKey(place.id)) ...[
                       const SizedBox(height: 8),
                       RatingLine(place),
                     ],

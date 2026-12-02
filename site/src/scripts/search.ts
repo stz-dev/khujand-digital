@@ -39,6 +39,11 @@ export interface Place {
   lng?: number;
   phone?: string;
   instagram?: string;
+  telegram?: string;
+  whatsapp?: string;
+  website?: string;
+  /** Средняя оценка жителей и число отзывов. */
+  score?: [number, number];
   openingHours?: string;
   /** Подтверждённые часы, минуты от полуночи. */
   hours?: [number, number];

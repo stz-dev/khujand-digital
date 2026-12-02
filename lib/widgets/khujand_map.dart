@@ -5,6 +5,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../config.dart';
 import '../data/models.dart';
+import '../data/repository.dart';
+import '../services/submissions.dart';
 import '../l10n/strings.dart';
 import '../search.dart';
 import '../services/geocode.dart';
@@ -53,7 +55,13 @@ class KhujandMap extends StatefulWidget {
     this.start,
     this.line,
     this.locateOnStart = false,
+    this.events = const [],
+    this.eventCounts = const {},
   });
+
+  /// Ивенты с точкой на карте и число участников по номеру.
+  final List<CityEvent> events;
+  final Map<String, int> eventCounts;
 
   /// Начало маршрута и его линия.
   final GeoPoint? start;
@@ -87,6 +95,7 @@ class KhujandMap extends StatefulWidget {
 class _KhujandMapState extends State<KhujandMap> {
   final _controller = MapController();
   Place? _selected;
+  CityEvent? _event;
   GeoPoint? _me;
   bool _locating = false;
   FoundLocation? _found;
@@ -267,6 +276,7 @@ class _KhujandMapState extends State<KhujandMap> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final focus = widget.focus;
     final selected = widget.places.contains(_selected) ? _selected : null;
+    final event = widget.events.contains(_event) ? _event : null;
 
     final map = FlutterMap(
       mapController: _controller,
@@ -293,7 +303,10 @@ class _KhujandMapState extends State<KhujandMap> {
           if (widget.onPick != null) {
             widget.onPick!(GeoPoint(point.latitude, point.longitude));
           } else {
-            setState(() => _selected = null);
+            setState(() {
+              _selected = null;
+              _event = null;
+            });
           }
         },
       ),
@@ -345,6 +358,8 @@ class _KhujandMapState extends State<KhujandMap> {
                 _marker(group.places.single, false),
             // Выбранная метка рисуется последней, то есть сверху.
             if (selected != null) _marker(selected, true),
+            for (final e in widget.events)
+              if (e.lat != null) _eventMarker(e),
             if (_me != null)
               Marker(
                 point: LatLng(_me!.lat, _me!.lng),
@@ -439,6 +454,22 @@ class _KhujandMapState extends State<KhujandMap> {
               ],
             ),
           ),
+        if (event != null)
+          Positioned(
+            left: 12,
+            right: 12,
+            bottom: 40,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: _EventPreview(
+                  event: event,
+                  count: widget.eventCounts[event.id],
+                  onClose: () => setState(() => _event = null),
+                ),
+              ),
+            ),
+          ),
         if (selected != null)
           Positioned(
             left: 12,
@@ -517,6 +548,40 @@ class _KhujandMapState extends State<KhujandMap> {
     );
   }
 
+  /// Метка ивента: квадратная со звездой, чтобы не путать с местами.
+  Marker _eventMarker(CityEvent e) {
+    final pin = Container(
+      decoration: BoxDecoration(
+        color: e.closed ? Brand.lavender : Brand.lime,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Brand.ink, width: 3),
+        boxShadow: const [
+          BoxShadow(color: Color(0x55000000), offset: Offset(0, 2)),
+        ],
+      ),
+      child: const Icon(Icons.star_rounded, size: 22, color: Brand.ink),
+    );
+    return Marker(
+      point: LatLng(e.lat!, e.lng!),
+      width: 36,
+      height: 36,
+      child: widget.interactive && widget.onPick == null
+          ? Semantics(
+              button: true,
+              label: e.title,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => setState(() {
+                  _event = e;
+                  _selected = null;
+                }),
+                child: pin,
+              ),
+            )
+          : pin,
+    );
+  }
+
   Marker _marker(Place p, bool selected) {
     final (fill, icon) = _pinColors(p.category);
     final size = selected ? 44.0 : 30.0;
@@ -548,7 +613,10 @@ class _KhujandMapState extends State<KhujandMap> {
               label: p.name,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: () => setState(() => _selected = p),
+                onTap: () => setState(() {
+                  _selected = p;
+                  _event = null;
+                }),
                 child: MouseRegion(
                   cursor: SystemMouseCursors.click,
                   child: pin,
@@ -619,7 +687,10 @@ class _Preview extends StatelessWidget {
                           if (place.avgPrice != null) priceText(place),
                           if (distance != null) S.km(distance!),
                           if (place.isDemo) S.demoExample,
+                          if (PlaceRepository.scores[place.id] case final s?)
+                            '★ ${s.$1.toStringAsFixed(1)} (${s.$2})',
                           if (!place.verified) S.notVerified,
+                          ?place.phone,
                         ].join(' · '),
                         style: context.caption,
                       ),
@@ -656,4 +727,74 @@ class _Preview extends StatelessWidget {
       ),
     );
   }
+}
+
+class _EventPreview extends StatelessWidget {
+  const _EventPreview({required this.event, required this.onClose, this.count});
+  final CityEvent event;
+  final int? count;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) => Raised(
+    child: Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      event.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.texts.titleMedium,
+                    ),
+                    Text(
+                      [
+                        event.when,
+                        event.placeName,
+                        if (event.closed) S.friendsOnly,
+                        if (count != null) S.going(count!),
+                      ].join(' · '),
+                      style: context.caption,
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: S.close,
+                onPressed: onClose,
+                icon: const Icon(Icons.close),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilledButton(
+                onPressed: () =>
+                    Navigator.of(context).pushNamed('/events?id=${event.id}'),
+                child: Text(S.details),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(context)
+                    .pushNamed(routePath(event.lat!, event.lng!, event.title)),
+                icon: const Icon(Icons.directions_outlined),
+                label: Text(S.route),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
 }

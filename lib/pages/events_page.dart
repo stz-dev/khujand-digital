@@ -6,11 +6,15 @@ import '../services/notifications.dart';
 import '../services/submissions.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/community.dart';
 import '../widgets/shell.dart';
 import '../services/route.dart';
 
 class EventsPage extends StatefulWidget {
-  const EventsPage({super.key});
+  const EventsPage({super.key, this.targetId, this.invite});
+
+  /// Ивент, который показать первым, и код ссылки-приглашения.
+  final String? targetId, invite;
 
   @override
   State<EventsPage> createState() => _EventsPageState();
@@ -18,11 +22,67 @@ class EventsPage extends StatefulWidget {
 
 class _EventsPageState extends State<EventsPage> {
   final _service = SubmissionService.instance;
-  late Future<List<CityEvent>> _future = _service.events();
+  late Future<(List<CityEvent>, Map<String, EventStat>)> _future = _fetch();
   late final _me = _service.myId();
+  late String? _target = widget.targetId;
   bool _past = false;
 
-  void _load() => _future = _past ? _service.pastEvents() : _service.events();
+  Future<(List<CityEvent>, Map<String, EventStat>)> _fetch() async {
+    final list = await (_past ? _service.pastEvents() : _service.events());
+    // Без счётчиков (старая база) ивенты всё равно показываются.
+    final stats = await _service
+        .eventStats([for (final e in list) e.id])
+        .catchError((Object _) => <String, EventStat>{});
+    // Ивент, к которому пришли с карты или по приглашению, стоит первым.
+    list.sort((a, b) => (b.id == _target ? 1 : 0) - (a.id == _target ? 1 : 0));
+    return (list, stats);
+  }
+
+  void _load() => _future = _fetch();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.invite case final code?) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _accept(code));
+    }
+  }
+
+  Future<void> _accept(String code) async {
+    try {
+      if (await _service.currentUser() == null) {
+        if (!mounted) return;
+        showMessage(context, S.inviteLogin);
+        await Navigator.of(context).pushNamed('/account');
+        if (await _service.currentUser() == null) return;
+      }
+      final id = await _service.joinByCode(code);
+      if (!mounted) return;
+      showMessage(context, S.inviteAccepted);
+      setState(() {
+        _target = id;
+        _past = false;
+        _load();
+      });
+    } catch (e) {
+      if (mounted) showMessage(context, errorMessage(e));
+    }
+  }
+
+  /// В приложении приглашение вставляют вручную: ссылка или код.
+  Future<void> _enterInvite() async {
+    final text = await showDialog<String>(
+      context: context,
+      builder: (_) => const _InviteDialog(),
+    );
+    if (text == null || !mounted) return;
+    final code = inviteCode(text);
+    if (code == null) {
+      showMessage(context, S.badInvite);
+      return;
+    }
+    await _accept(code);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,6 +109,11 @@ class _EventsPageState extends State<EventsPage> {
                           Navigator.of(context).pushNamed('/events/add'),
                       icon: const Icon(Icons.add),
                       label: Text(S.addEvent),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _enterInvite,
+                      icon: const Icon(Icons.key_outlined),
+                      label: Text(S.enterInvite),
                     ),
                     const _NotifyButton(),
                     OutlinedButton(
@@ -91,8 +156,9 @@ class _EventsPageState extends State<EventsPage> {
                     if (snapshot.hasError) {
                       return Text(S.errorText, style: context.body);
                     }
-                    final list = snapshot.data;
-                    if (list == null) return const Skeletons();
+                    final data = snapshot.data;
+                    if (data == null) return const Skeletons();
+                    final (list, stats) = data;
                     if (list.isEmpty) {
                       return Text(
                         _past ? S.noPast : S.noUpcoming,
@@ -106,6 +172,9 @@ class _EventsPageState extends State<EventsPage> {
                           for (final e in list)
                             _EventCard(
                               e,
+                              key: ValueKey(e.id),
+                              stat: stats[e.id],
+                              target: e.id == _target,
                               past: _past,
                               mine: me.data != null && me.data == e.authorId,
                             ),
@@ -179,15 +248,29 @@ class _NotifyButtonState extends State<_NotifyButton> {
 }
 
 class _EventCard extends StatelessWidget {
-  const _EventCard(this.event, {required this.mine, required this.past});
+  const _EventCard(
+    this.event, {
+    super.key,
+    required this.mine,
+    required this.past,
+    required this.target,
+    this.stat,
+  });
   final CityEvent event;
-  final bool mine, past;
+  final bool mine, past, target;
+  final EventStat? stat;
 
   @override
   Widget build(BuildContext context) {
     return Raised(
-      child: Padding(
+      child: Container(
         padding: const EdgeInsets.all(16),
+        decoration: target
+            ? BoxDecoration(
+                border: Border.all(color: context.colors.accent, width: 3),
+                borderRadius: BorderRadius.circular(Radii.m),
+              )
+            : null,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -211,9 +294,21 @@ class _EventCard extends StatelessWidget {
             Text(event.title, style: context.h3),
             const SizedBox(height: 4),
             Text(event.placeName, style: context.body),
+            if (event.closed) ...[
+              const SizedBox(height: 4),
+              Text('🔒 ${S.friendsOnly}', style: context.texts.titleMedium),
+            ],
+            if (event.contact != null) ...[
+              const SizedBox(height: 4),
+              Text(S.contactIs(event.contact!), style: context.body),
+            ],
             if (event.description != null) ...[
               const SizedBox(height: 8),
               Text(event.description!, style: context.texts.bodyMedium),
+            ],
+            if (stat case final s?) ...[
+              const SizedBox(height: 12),
+              Participation(eventId: event.id, stat: s, past: past),
             ],
             if (!past && event.lat != null) ...[
               const SizedBox(height: 12),
@@ -231,12 +326,57 @@ class _EventCard extends StatelessWidget {
                     Navigator.of(context)
                         .pushNamed('/events/add?edit=${event.id}'),
                 icon: const Icon(Icons.edit_outlined),
-                label: Text(S.edit),
+                label: Text(event.closed ? S.editInvite : S.edit),
               ),
+              if (event.closed)
+                TextButton.icon(
+                  onPressed: () => copyInvite(context, event.id),
+                  icon: const Icon(Icons.link),
+                  label: Text(S.copyLink),
+                ),
             ],
           ],
         ),
       ),
     );
   }
+}
+
+class _InviteDialog extends StatefulWidget {
+  const _InviteDialog();
+
+  @override
+  State<_InviteDialog> createState() => _InviteDialogState();
+}
+
+class _InviteDialogState extends State<_InviteDialog> {
+  final _text = TextEditingController();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(S.enterInvite),
+    content: TextField(
+      controller: _text,
+      autofocus: true,
+      autocorrect: false,
+      decoration: InputDecoration(labelText: S.inviteHint),
+      onSubmitted: (v) => Navigator.pop(context, v),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(S.cancel),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(context, _text.text),
+        child: Text(S.joinInvite),
+      ),
+    ],
+  );
 }

@@ -7,6 +7,7 @@ import Base from "../layouts/Base.astro";
 
 <script>
   import { admin, currentUser, errorText, isAdmin, submit } from "../scripts/api.ts";
+  import { community } from "../scripts/community.ts";
   import { $, badge, cover, formatDate, h, link, loadPlaces, priceText, rating, routeUrl, toast } from "../scripts/ui.ts";
 
   const id = new URLSearchParams(location.search).get("id");
@@ -38,6 +39,16 @@ import Base from "../layouts/Base.astro";
       try { await admin.removeCard(p!.id); location.href = link("search/"); }
       catch (e) { toast(errorText(e)); }
     }
+    // Ссылки собираются только из проверенных значений.
+    const telegram = p.telegram?.replace(/^@/, "");
+    const whatsapp = p.whatsapp?.replace(/\D/g, "");
+    const contacts = [
+      telegram && /^[A-Za-z0-9_]{4,32}$/.test(telegram) ? ["Telegram", `https://t.me/${telegram}`] : null,
+      whatsapp && whatsapp.length >= 5 ? ["WhatsApp", `https://wa.me/${whatsapp}`] : null,
+      instagram && /^[A-Za-z0-9._]{1,30}$/.test(instagram) ? ["Instagram", `https://www.instagram.com/${instagram}/`] : null,
+      p.website && /^https?:\/\/[^\s<>"]+$/.test(p.website) ? ["Сайт", p.website] : null,
+    ].filter(Boolean) as [string, string][];
+    const social = h("div", { class: "stack" });
     const unknown = (text: string) => h("span", { class: "muted" }, text);
     const rows = [
       h("a", { class: "back", href: link("search/"), onclick: (e: Event) => {
@@ -54,7 +65,6 @@ import Base from "../layouts/Base.astro";
       h("span", { class: "muted" }, p.checkedAt ? `Информация подтверждена: ${formatDate(p.checkedAt)}` : "Дата подтверждения неизвестна"),
       p.sources && h("span", { class: "muted" }, `Источники: ${p.sources.join(", ")}`),
       h("div", { class: "row" },
-        instagram && /^[A-Za-z0-9._]{1,30}$/.test(instagram) && h("a", { class: "button", target: "_blank", rel: "noopener", href: `https://www.instagram.com/${instagram}/` }, "Instagram"),
         p.phone && h("a", { class: "button", href: `tel:${p.phone.replace(/[^+\d]/g, "")}` }, "Позвонить"),
         located && h("a", { class: "button", href: routeUrl({ lat: p.lat!, lng: p.lng! }, p.name) }, "Маршрут"),
         !located && p.address && h("a", { class: "button", href: link(`map/?q=${encodeURIComponent(`${p.address}`)}`) }, "Найти адрес на карте"),
@@ -83,17 +93,21 @@ import Base from "../layouts/Base.astro";
       p.address ? h("span", {}, p.address) : unknown("Неизвестен"),
       p.addressNote && unknown(p.addressNote),
       located && mapBox,
-      h("h3", {}, "Телефон"),
-      p.phone ? h("span", {}, p.phone) : unknown("Неизвестен"),
+      h("h3", {}, "Контакты"),
+      p.phone ? h("a", { href: `tel:${p.phone.replace(/[^+\d]/g, "")}`, "data-no-i18n": true }, `📞 ${p.phone}`) : unknown("Телефон неизвестен"),
       p.phoneNote && unknown(p.phoneNote),
+      contacts.length > 0 && h("div", { class: "row" }, ...contacts.map(([label, href]) =>
+        h("a", { class: "button button--small button--ghost", target: "_blank", rel: "noopener nofollow", href }, label))),
       h("h3", {}, "Часы работы"),
       h("span", {}, p.hours ? `Ежедневно ${minutes(p.hours[0])}–${minutes(p.hours[1])}` : p.openingHours ? `${p.openingHours} (по данным OpenStreetMap, не подтверждены)` : "Неизвестны"),
       p.menu && h("h3", {}, "Цены"),
       ...(p.menu ?? []).map(([name, price]) => h("div", { class: "list-row" }, h("span", {}, name), h("span", {}, `${price} сомони`))),
-      p.reviews && h("h3", {}, "Отзывы"),
+      social,
+      p.reviews && h("h3", {}, "Отзывы (демо-пример)"),
       ...(p.reviews ?? []).map(([stars, text, date]) => h("div", { class: "panel" }, h("span", { class: "muted" }, `Пример · ${stars} из 5 · ${formatDate(date)}`), h("p", {}, text))),
     ];
     box.replaceChildren(...(rows.filter(Boolean) as Node[]));
+    community(social, p.id);
     isAdmin().then((yes) => { if (yes) $("#admin-tools").hidden = false; });
     if (located) {
       const { createMap, placeMarker } = await import("../scripts/map.ts");

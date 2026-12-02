@@ -10,10 +10,10 @@ import Base from "../layouts/Base.astro";
   <p id="note" class="muted" role="status" hidden></p>
   <div id="conditions" class="chips" aria-label="Как понят запрос"></div>
   <p id="price-note" class="muted" hidden>Цены мест пока неизвестны, поэтому условие цены не применяется.</p>
-  <details id="panel">
-    <summary class="chip">Фильтры</summary>
+  <button id="filter-button" class="button button--small button--ghost filter-button" type="button" aria-controls="panel">⚙ Фильтры</button>
+  <div id="panel" class="panel filter-panel" hidden>
     <div class="chips" id="filters"></div>
-  </details>
+  </div>
   <h2 id="count" class="count" aria-live="polite">Загрузка…</h2>
   <div id="empty" class="empty panel stack" hidden>
     <span class="empty__icon" aria-hidden="true">🔍</span>
@@ -29,7 +29,6 @@ import Base from "../layouts/Base.astro";
 
 <style>
   .search { margin-top: 24px; }
-  summary { width: max-content; margin-top: 12px; }
   .count { font-size: clamp(20px, 2vw, 24px); margin: 16px 0; }
 </style>
 
@@ -37,12 +36,11 @@ import Base from "../layouts/Base.astro";
   import { aiRecommend, geminiStatus } from "../scripts/api.ts";
   import { categories, conditionKey, conditionLabel, distanceTo, parseQuery, prices, reasonFor, search, usable, withoutCondition, matches, type Condition, type Place, type Point } from "../scripts/search.ts";
   import { lang } from "../scripts/i18n.ts";
-  import { $, card, h, link, loadPlaces, locate, toast } from "../scripts/ui.ts";
+  import { $, card, filterToggle, h, link, loadPlaces, locate, toast } from "../scripts/ui.ts";
 
   const input = $<HTMLInputElement>("#q");
   const note = $("#note");
-  // На большом экране фильтры сразу открыты.
-  if (matchMedia("(min-width: 900px)").matches) $<HTMLDetailsElement>("#panel").open = true;
+  const badgeCount = filterToggle($<HTMLButtonElement>("#filter-button"), $("#panel"), "kd-filters-search");
   let places: Place[] = [];
   let conditions: Condition[] = [];
   let here: Point | undefined;
@@ -95,6 +93,7 @@ import Base from "../layouts/Base.astro";
       found = [...chosen, ...found.filter((p) => !picks.has(p.id))];
     }
     $("#price-note").hidden = applied.length === conditions.length;
+    badgeCount(conditions.length + (here ? 1 : 0));
     $("#conditions").replaceChildren(...conditions.map((c) => chip(`${conditionLabel(c)} ✕`, true, () => toggle(c))));
     const priced = places.some((p) => p.avgPrice !== undefined);
     const options: Condition[] = [
