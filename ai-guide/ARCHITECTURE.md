@@ -51,7 +51,7 @@
 | Поиск и синонимы | `search.dart`, `data/synonyms.dart`, `hours.dart` |
 | Сервер: заявки, аккаунты, сообщество, история | `services/submissions.dart` (+ части `account.dart`, `community.dart`, `history.dart`) |
 | Фильтры меток и типы мест для формы добавления | `filters.dart` |
-| История мест, лента «Сегодня», проверка меток | `widgets/history.dart`, `widgets/today_feed.dart`, `widgets/check_places.dart` |
+| История мест, лента «Сегодня» | `widgets/history.dart`, `widgets/today_feed.dart` |
 | Проверка обновлений | `services/update.dart`, `widgets/update_gate.dart` |
 | Нейросеть | `services/ai.dart` |
 | Уведомления | `services/notifications.dart`, `services/push.dart` |
@@ -71,7 +71,7 @@
 | Объединение каталога с заявками | `scripts/merge.ts` |
 | Карта | `scripts/map.ts` |
 | Отзывы и фото; ивенты | `scripts/community.ts`, `scripts/events.ts` |
-| История мест, лента «Сегодня», проверка меток | `scripts/history.ts`, `scripts/feed.ts`, `scripts/verify.ts` |
+| История мест, лента «Сегодня» | `scripts/history.ts`, `scripts/feed.ts` |
 | Фильтры меток и типы мест | `scripts/filters.ts`, `scripts/filter-panel.ts` |
 | Капча, жалобы, правовые тексты | `scripts/captcha.ts`, `scripts/report.ts`, `scripts/legal.ts` |
 | Переводы | `scripts/i18n.ts`, `scripts/words.ts` |

@@ -67,6 +67,7 @@ abstract final class S {
     'Интизори санҷиш: $n',
     'Waiting for review: $n',
   );
+  static String get checkInvite => tr('Проверьте, верна ли информация');
   static String get waitingHint =>
       tr('Подтвердите новые места, фото и истории');
   static String get reviewRow => tr('Проверка заявок');
@@ -821,10 +822,5 @@ abstract final class S {
 
   static String get cancelGoing => tr('Отменить участие');
   static String get notifyDisable => tr('Выключить');
-  static String get verifyTitle => tr('Проверьте информацию о местах');
-  static String get verifyHint => tr(
-    'Откройте место и посмотрите, всё ли верно. Если нет — нажмите «Предложить изменение».',
-  );
-  static String get verifyMore => tr('Показать другие места');
   static String get placeType => tr('Тип места (по желанию)');
 }

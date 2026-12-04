@@ -6,11 +6,7 @@ import 'package:http/testing.dart';
 import 'package:khujand_digital/data/models.dart';
 import 'package:khujand_digital/filters.dart';
 import 'package:khujand_digital/l10n/lang.dart';
-import 'package:khujand_digital/l10n/strings.dart';
 import 'package:khujand_digital/services/submissions.dart';
-import 'package:khujand_digital/theme.dart';
-import 'package:khujand_digital/widgets/check_places.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Place _place(int i) => Place.fromOsm({
@@ -80,32 +76,5 @@ void main() {
       Draft(name: 'Аптека 7', category: Category.shop, placeType: 'pharmacy'),
     );
     expect(sent.map((b) => b['place_type']), ['pharmacy', null]);
-  });
-
-  testWidgets('три места для проверки и кнопка «показать другие»', (t) async {
-    t.view.physicalSize = const Size(360, 1200);
-    t.view.devicePixelRatio = 1;
-    addTearDown(t.view.reset);
-    await t.pumpWidget(
-      MaterialApp(
-        theme: buildTheme(Brightness.light),
-        home: Scaffold(
-          body: SingleChildScrollView(
-            child: CheckPlaces([for (var i = 0; i < 50; i++) _place(i)]),
-          ),
-        ),
-      ),
-    );
-    Set<String> names() => {
-      for (final w in t.widgetList<Text>(find.textContaining('Место ')))
-        w.data!,
-    };
-    final first = names();
-    expect(first.length, 3);
-    await t.tap(find.text(S.verifyMore));
-    await t.pump();
-    expect(names().length, 3);
-    expect(names(), isNot(first));
-    expect(t.takeException(), isNull);
   });
 }

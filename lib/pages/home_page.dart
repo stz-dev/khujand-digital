@@ -7,7 +7,6 @@ import '../data/repository.dart';
 import '../l10n/strings.dart';
 import '../theme.dart';
 import '../widgets/category_blocks.dart';
-import '../widgets/check_places.dart';
 import '../widgets/common.dart';
 import '../widgets/khujand_map.dart';
 import '../widgets/map_events.dart';
@@ -101,7 +100,6 @@ class _HomeContent extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         CategoryRounds(onSelect: (query) => _openSearch(context, query)),
-        const _CheckCard(),
         SectionTitle(S.todayTitle, small: phone),
         TodayFeed(places),
         const SizedBox(height: 16),
@@ -110,7 +108,7 @@ class _HomeContent extends StatelessWidget {
           icon: const Icon(Icons.event_outlined),
           label: Text(S.allEvents),
         ),
-        CheckPlaces(places),
+        const _CheckCard(),
         SectionTitle(S.mapTitle),
         Raised(
           radius: Radii.l,
@@ -158,7 +156,7 @@ class _HomeContent extends StatelessWidget {
   }
 }
 
-/// Приглашение проверить чужие заявки. Нет заявок — нет карточки.
+/// Приглашение на вкладку проверки заявок. Видно всегда, с их числом.
 class _CheckCard extends StatefulWidget {
   const _CheckCard();
 
@@ -184,7 +182,6 @@ class _CheckCardState extends State<_CheckCard> {
     future: _count,
     builder: (context, snapshot) {
       final n = snapshot.data ?? 0;
-      if (n == 0) return const SizedBox.shrink();
       return Padding(
         padding: const EdgeInsets.only(top: 12),
         child: Material(
@@ -194,11 +191,11 @@ class _CheckCardState extends State<_CheckCard> {
           child: ListTile(
             leading: const Icon(Icons.fact_check_outlined, color: Brand.ink),
             title: Text(
-              S.waiting(n),
+              S.checkInvite,
               style: context.texts.titleMedium!.copyWith(color: Brand.ink),
             ),
             subtitle: Text(
-              S.waitingHint,
+              n == 0 ? S.waitingHint : S.waiting(n),
               style: context.caption.copyWith(color: Brand.ink2),
             ),
             trailing: const Icon(Icons.chevron_right, color: Brand.ink),

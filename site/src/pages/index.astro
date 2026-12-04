@@ -48,22 +48,15 @@ const rounds = [
     ))}
   </nav>
 
-  <a id="check" class="check-card" href={`${base}review/`} hidden>
-    <span class="check-card__icon" set:html={check} />
-    <span><strong id="check-count"></strong><span class="muted">Подтвердите новые места, фото и истории</span></span>
-    <span class="check-card__next" set:html={next} />
-  </a>
-
   <h2>Сегодня в Худжанде</h2>
   <div id="today" class="feed"><p class="muted">Загрузка…</p></div>
   <p><a class="button button--ghost" href={`${base}events/`}>Все ивенты</a></p>
 
-  <section id="verify" hidden>
-    <h2>Проверьте информацию о местах</h2>
-    <p class="muted">Откройте место и посмотрите, всё ли верно. Если нет — нажмите «Предложить изменение».</p>
-    <div id="verify-list" class="grid"></div>
-    <p><button id="verify-more" class="button button--ghost" type="button">Показать другие места</button></p>
-  </section>
+  <a id="check" class="check-card" href={`${base}review/`}>
+    <span class="check-card__icon" set:html={check} />
+    <span><strong>Проверьте, верна ли информация</strong><span id="check-count" class="muted">Подтвердите новые места, фото и истории</span></span>
+    <span class="check-card__next" set:html={next} />
+  </a>
 
   <h2>Худжанд на карте</h2>
   <div id="map" class="map" aria-label="Карта Худжанда"></div>
@@ -85,18 +78,15 @@ const rounds = [
 <script>
   import { connected, publishedEvents, publishedPlaces, waitingCount } from "../scripts/api.ts";
   import { todayFeed } from "../scripts/feed.ts";
-  import { checkPlaces } from "../scripts/verify.ts";
   import { $, loadPlaces } from "../scripts/ui.ts";
 
   const all = loadPlaces();
   const upcoming = publishedEvents();
   todayFeed($("#today"), all, upcoming, publishedPlaces());
-  all.then(checkPlaces).catch(() => {});
 
   if (connected) waitingCount().then((n) => {
     if (!n) return;
     $("#check-count").textContent = `Ждут проверки: ${n}`;
-    $("#check").hidden = false;
   });
 
   // Карта грузится только когда до неё долистали: первый экран остаётся лёгким.
