@@ -4,7 +4,7 @@ import { MarkerClusterGroup, type MarkerCluster } from "leaflet.markercluster";
 import "leaflet/dist/leaflet.css";
 import { categories, type Place, type Point } from "./search.ts";
 import { findLocation, type Found } from "./geocode.ts";
-import { formatDateTime, h, link, locate, routeUrl, scoreText, toast } from "./ui.ts";
+import { formatDateTime, h, link, locate, routeUrl, scoreText, socialRow, toast } from "./ui.ts";
 import type { EventItem } from "./api.ts";
 
 const city: L.LatLngTuple = [40.2833, 69.6222];
@@ -57,19 +57,22 @@ export function createCluster(): Cluster {
 
 export function placeMarker(p: Place) {
   const marker = L.marker([p.lat!, p.lng!], { icon: pin(p), title: p.name, alt: p.name });
-  marker.bindPopup(() =>
-    h("div", { class: "popup" },
+  marker.bindPopup(() => {
+    const socials = socialRow(p);
+    return h("div", { class: "popup" },
       h("strong", { "data-no-i18n": true }, p.name),
       h("span", { class: "muted" }, `${p.typeLabel} · ${categories[p.category]}${p.isDemo ? " · Демо-пример" : ""}`),
       p.score && h("span", { class: "score" }, scoreText(p.score)),
       p.verified === false && h("span", { class: "badge badge--new" }, "? Не проверено"),
       p.phone && h("a", { href: `tel:${p.phone.replace(/[^+\d]/g, "")}` }, p.phone),
+      socials && h("span", { class: "muted" }, "Социальные сети:"),
+      socials,
       h("span", { class: "popup__actions" },
         h("a", { class: "button button--small", href: link(`place/?id=${encodeURIComponent(p.id)}`) }, "Подробнее"),
         h("a", { class: "button button--small button--ghost", href: routeUrl({ lat: p.lat!, lng: p.lng! }, p.name) }, "Маршрут"),
       ),
-    ),
-  );
+    );
+  });
   return marker;
 }
 

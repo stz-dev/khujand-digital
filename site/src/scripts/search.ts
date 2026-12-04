@@ -40,6 +40,7 @@ export interface Place {
   phone?: string;
   instagram?: string;
   telegram?: string;
+  tiktok?: string;
   whatsapp?: string;
   website?: string;
   /** Средняя оценка жителей и число отзывов. */

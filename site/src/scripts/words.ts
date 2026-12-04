@@ -458,4 +458,22 @@ export const words: Record<string, [string, string]> = {
   "Обновления приложения": ["Навсозиҳои барнома", "App updates"],
   "Минимальная разрешённая сборка": ["Рақами ҳадди ақали иҷозатшуда", "Minimum allowed build"],
   "1 — обновление необязательно. Например, 30 — все версии старше 1.0.30 обязаны обновиться.": ["1 — навсозӣ ҳатмӣ нест. Масалан, 30 — ҳама нусхаҳои пеш аз 1.0.30 бояд нав шаванд.", "1 means updates are optional. For example, 30 forces every version older than 1.0.30 to update."],
+
+  // маршрут, соцсети, о проекте
+  "Ищем это место на карте…": ["Ин ҷойро дар харита меҷӯем…", "Looking for this place on the map…"],
+  "Не нашли это место на карте. Нажмите на карту там, где оно находится.": ["Ин ҷой дар харита ёфт нашуд. Харитаро дар ҷои он пахш кунед.", "We could not find this place on the map. Tap the map where it is."],
+  "Точка найдена по адресу и может быть неточной.": ["Нуқта аз рӯи суроға ёфт шуд ва метавонад дақиқ набошад.", "The point was found by address and may be inaccurate."],
+  "Включите геолокацию": ["Муайянкунии ҷойро фаъол кунед", "Turn on location"],
+  "Включите местоположение на устройстве и разрешите его этому сайту. Тогда построим маршрут от вас до этого места.": ["Муайянкунии ҷойро дар дастгоҳ фаъол карда, ба ин сомона иҷозат диҳед. Баъд роҳро аз шумо то ин ҷой месозем.", "Turn on location on your device and allow it for this site. Then we will build a route from you to this place."],
+  "Я включил, повторить": ["Фаъол кардам, такрор", "Done, try again"],
+  "Социальные сети": ["Шабакаҳои иҷтимоӣ", "Social networks"],
+  "Социальные сети:": ["Шабакаҳои иҷтимоӣ:", "Social networks:"],
+  "Instagram (по желанию, имя или ссылка)": ["Instagram (ихтиёрӣ, ном ё пайванд)", "Instagram (optional, name or link)"],
+  "Telegram (по желанию, имя или ссылка)": ["Telegram (ихтиёрӣ, ном ё пайванд)", "Telegram (optional, name or link)"],
+  "TikTok (по желанию, имя или ссылка)": ["TikTok (ихтиёрӣ, ном ё пайванд)", "TikTok (optional, name or link)"],
+  "В Instagram укажите имя или ссылку.": ["Дар Instagram ном ё пайвандро нависед.", "For Instagram enter a name or a link."],
+  "В TikTok укажите имя или ссылку.": ["Дар TikTok ном ё пайвандро нависед.", "For TikTok enter a name or a link."],
+  "Khujand Digital помогает быстро найти нужное место и узнать, что сегодня происходит в Худжанде.": ["Khujand Digital кӯмак мекунад, ки ҷои лозимиро зуд ёбед ва бидонед, ки имрӯз дар Хуҷанд чӣ мегузарад.", "Khujand Digital helps you quickly find the place you need and see what is happening in Khujand today."],
+  "Сведения подтверждают жители, редакция и владельцы. У каждого места видно, насколько им можно доверять.": ["Маълумотро сокинон, таҳририя ва соҳибон тасдиқ мекунанд. Дар ҳар ҷой маълум аст, ки то чӣ андоза ба он бовар кардан мумкин.", "Residents, editors and owners confirm the details. Every place shows how far they can be trusted."],
+  "Как проверяется информация": ["Маълумот чӣ тавр санҷида мешавад", "How information is checked"],
 };

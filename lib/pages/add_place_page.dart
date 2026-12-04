@@ -88,6 +88,7 @@ class _AddPlacePageState extends State<AddPlacePage> {
             phone: p.phone ?? '',
             instagram: p.instagram ?? '',
             telegram: p.telegram ?? '',
+            tiktok: p.tiktok ?? '',
             whatsapp: p.whatsapp ?? '',
             website: p.website ?? '',
             description: p.description,
@@ -120,7 +121,13 @@ class _AddPlacePageState extends State<AddPlacePage> {
         !_isNew && widget.editId == null ||
             d.lat != null ||
             d.address.trim().length >= 5,
-      _ => _instagramOk && _phoneOk && _telegramOk && _whatsappOk && _websiteOk,
+      _ =>
+        _instagramOk &&
+            _phoneOk &&
+            _telegramOk &&
+            _tiktokOk &&
+            _whatsappOk &&
+            _websiteOk,
     };
   }
 
@@ -131,13 +138,16 @@ class _AddPlacePageState extends State<AddPlacePage> {
 
   bool _matches(String value, String pattern) =>
       value.trim().isEmpty || RegExp(pattern).hasMatch(value.trim());
-  bool get _telegramOk => _matches(_draft!.telegram, r'^@?[A-Za-z0-9_]{4,32}$');
+  bool get _telegramOk =>
+      _matches(socialName(_draft!.telegram), r'^@?[A-Za-z0-9_]{4,32}$');
+  bool get _tiktokOk =>
+      _matches(socialName(_draft!.tiktok), r'^@?[A-Za-z0-9._]{2,24}$');
   bool get _whatsappOk => _matches(_draft!.whatsapp, r'^\+?[0-9 ()-]{5,25}$');
   bool get _websiteOk =>
       _matches(_draft!.website, r'^https?://[^\s<>"]{3,150}$');
 
   bool get _instagramOk {
-    final value = _draft!.instagram.trim();
+    final value = socialName(_draft!.instagram);
     return value.isEmpty || RegExp(r'^@?[A-Za-z0-9._]{1,30}$').hasMatch(value);
   }
 
@@ -332,15 +342,22 @@ class _AddPlacePageState extends State<AddPlacePage> {
             S.fieldInstagram,
             d.instagram,
             (v) => d.instagram = v,
-            max: 31,
+            max: 100,
             error: _instagramOk ? null : S.pageNameOnly,
           ),
           _field(
             S.telegramField,
             d.telegram,
             (v) => d.telegram = v,
-            max: 33,
+            max: 100,
             error: _telegramOk ? null : S.badTelegram,
+          ),
+          _field(
+            S.tiktokField,
+            d.tiktok,
+            (v) => d.tiktok = v,
+            max: 100,
+            error: _tiktokOk ? null : S.badTiktok,
           ),
           _field(
             S.whatsappField,

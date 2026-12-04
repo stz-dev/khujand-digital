@@ -216,7 +216,7 @@ class PageShell extends StatelessWidget {
   Widget _bar(BuildContext context) {
     final active = tab?.onBar;
     final index = active == null ? -1 : NavTab.bar.indexOf(active);
-    return NavigationBar(
+    final bar = NavigationBar(
       backgroundColor: context.colors.surface,
       selectedIndex: index < 0 ? 0 : index,
       indicatorColor: index < 0 ? Colors.transparent : Brand.leaf,
@@ -240,13 +240,26 @@ class PageShell extends StatelessWidget {
             NavigationDestination(
               icon: Icon(item.icon),
               // На светлой подложке значок тёмный в обеих темах.
-              selectedIcon: Icon(
-                item.icon,
-                color: active == item ? Brand.ink : null,
-              ),
+              selectedIcon: index < 0
+                  ? null
+                  : Icon(item.icon, color: active == item ? Brand.ink : null),
               label: item.shortLabel,
             ),
       ],
+    );
+    if (index >= 0) return bar;
+    // У страницы нет своей вкладки: ни одна не выглядит выбранной.
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    return NavigationBarTheme(
+      data: NavigationBarTheme.of(context).copyWith(
+        labelTextStyle: WidgetStatePropertyAll(
+          context.texts.labelMedium!.copyWith(color: muted),
+        ),
+        iconTheme: WidgetStatePropertyAll(
+          IconThemeData(color: muted, size: 24),
+        ),
+      ),
+      child: bar,
     );
   }
 }

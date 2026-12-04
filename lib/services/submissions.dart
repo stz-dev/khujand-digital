@@ -12,6 +12,18 @@ part 'account.dart';
 part 'community.dart';
 part 'history.dart';
 
+/// Имя страницы из того, что вставил человек: имя, @имя или ссылка на неё.
+String socialName(String value) {
+  final text = value.trim();
+  final link = RegExp(
+    r'^(?:https?://)?(?:www\.|m\.)?'
+    r'(?:instagram\.com|tiktok\.com|t\.me|telegram\.me)/@?'
+    r'([A-Za-z0-9._]+)/?(?:\?.*)?$',
+    caseSensitive: false,
+  ).firstMatch(text);
+  return link?[1] ?? text;
+}
+
 /// Заявка на новое место.
 class Draft {
   Draft({
@@ -23,6 +35,7 @@ class Draft {
     this.phone = '',
     this.instagram = '',
     this.telegram = '',
+    this.tiktok = '',
     this.whatsapp = '',
     this.website = '',
     this.description = '',
@@ -39,6 +52,7 @@ class Draft {
       phone,
       instagram,
       telegram,
+      tiktok,
       whatsapp,
       website,
       description;
@@ -55,8 +69,9 @@ class Draft {
     'lat': lat,
     'lng': lng,
     'phone': phone.trim(),
-    'instagram': instagram.trim(),
-    'telegram': telegram.trim(),
+    'instagram': socialName(instagram),
+    'telegram': socialName(telegram),
+    'tiktok': socialName(tiktok),
     'whatsapp': whatsapp.trim(),
     'website': website.trim(),
     'description': description.trim(),
@@ -74,6 +89,7 @@ class Draft {
     phone: json['phone'] as String? ?? '',
     instagram: json['instagram'] as String? ?? '',
     telegram: json['telegram'] as String? ?? '',
+    tiktok: json['tiktok'] as String? ?? '',
     whatsapp: json['whatsapp'] as String? ?? '',
     website: json['website'] as String? ?? '',
     description: json['description'] as String? ?? '',
@@ -505,7 +521,13 @@ class SubmissionService {
   }
 
   /// Поля, которые при правке можно стереть.
-  static const _clearable = {'telegram', 'whatsapp', 'website', 'contact'};
+  static const _clearable = {
+    'telegram',
+    'tiktok',
+    'whatsapp',
+    'website',
+    'contact',
+  };
 
   static Map<String, dynamic> _changes(Map<String, dynamic> values) => {
     for (final e in values.entries)
@@ -563,6 +585,7 @@ class SubmissionService {
             phone: row['phone'] as String?,
             instagram: row['instagram'] as String?,
             telegram: row['telegram'] as String?,
+            tiktok: row['tiktok'] as String?,
             whatsapp: row['whatsapp'] as String?,
             website: row['website'] as String?,
             status: SourceStatus.user,

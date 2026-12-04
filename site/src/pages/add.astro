@@ -27,10 +27,12 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
     <input class="field" id="address" maxlength="200" placeholder="рядом с …" />
     <label for="phone">Телефон (по желанию)</label>
     <input class="field" id="phone" type="tel" maxlength="30" />
-    <label for="instagram">Instagram (по желанию, только имя)</label>
-    <input class="field" id="instagram" maxlength="31" />
-    <label for="telegram">Telegram (по желанию, только имя)</label>
-    <input class="field" id="telegram" maxlength="33" autocapitalize="none" />
+    <label for="instagram">Instagram (по желанию, имя или ссылка)</label>
+    <input class="field" id="instagram" maxlength="100" autocapitalize="none" />
+    <label for="telegram">Telegram (по желанию, имя или ссылка)</label>
+    <input class="field" id="telegram" maxlength="100" autocapitalize="none" />
+    <label for="tiktok">TikTok (по желанию, имя или ссылка)</label>
+    <input class="field" id="tiktok" maxlength="100" autocapitalize="none" />
     <label for="whatsapp">WhatsApp (по желанию, номер)</label>
     <input class="field" id="whatsapp" type="tel" maxlength="25" />
     <label for="website">Сайт (по желанию)</label>
@@ -55,13 +57,14 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
   import { admin, aiCheck, connected, currentUser, errorText, photoUrl, row, submitPlace, update, uploadPhoto, type Checked } from "../scripts/api.ts";
   import { pickPoint, showMe } from "../scripts/map.ts";
   import { distanceTo, similarName, type Category, type Point } from "../scripts/search.ts";
+  import { socialName } from "../scripts/social.ts";
   import { $, h, link, loadPlaces, loginNotice, photoField } from "../scripts/ui.ts";
 
   const value = (id: string) => $<HTMLInputElement>(`#${id}`).value.trim();
   const error = $("#error");
   const send = $<HTMLButtonElement>("#send");
   const draftKey = "kd-draft";
-  const fields = ["name", "category", "address", "phone", "instagram", "telegram", "whatsapp", "website", "about"];
+  const fields = ["name", "category", "address", "phone", "instagram", "telegram", "tiktok", "whatsapp", "website", "about"];
   let point: Point | undefined;
   let notDuplicate = ""; // название, про которое сказали «это другое»
 
@@ -84,7 +87,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
   const fill = (d: any) => {
     set("name", d.name); set("category", d.category); set("address", d.address);
     set("phone", d.phone); set("instagram", d.instagram); set("about", d.description);
-    set("telegram", d.telegram); set("whatsapp", d.whatsapp); set("website", d.website);
+    set("telegram", d.telegram); set("tiktok", d.tiktok); set("whatsapp", d.whatsapp); set("website", d.website);
     if (d.lat != null) showPoint(d.lat, d.lng);
   };
   /** Заполняет форму существующей карточкой. */
@@ -129,14 +132,16 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 
   $("#form").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const name = value("name"), address = value("address"), instagram = value("instagram");
+    const name = value("name"), address = value("address"), instagram = socialName(value("instagram"));
+    const telegram = socialName(value("telegram")), tiktok = socialName(value("tiktok"));
     error.textContent =
       name.length < 2 ? "Напишите название (от 2 букв)." :
       !value("category") ? "Выберите категорию." :
       !point && address.length < 5 && !replaceId && !adminId ? "Поставьте точку на карте или напишите адрес." :
-      instagram && !/^@?[A-Za-z0-9._]{1,30}$/.test(instagram) ? "В Instagram укажите только имя страницы." :
+      instagram && !/^@?[A-Za-z0-9._]{1,30}$/.test(instagram) ? "В Instagram укажите имя или ссылку." :
       value("phone") && !/^\+?[0-9 ()-]{5,25}$/.test(value("phone")) ? "В телефоне только цифры, пробелы, скобки, + и -." :
-      value("telegram") && !/^@?[A-Za-z0-9_]{4,32}$/.test(value("telegram")) ? "В Telegram укажите только имя." :
+      telegram && !/^@?[A-Za-z0-9_]{4,32}$/.test(telegram) ? "В Telegram укажите только имя." :
+      tiktok && !/^@?[A-Za-z0-9._]{2,24}$/.test(tiktok) ? "В TikTok укажите имя или ссылку." :
       value("whatsapp") && !/^\+?[0-9 ()-]{5,25}$/.test(value("whatsapp")) ? "В WhatsApp укажите номер телефона." :
       value("website") && !/^https?:\/\/[^\s<>"]{3,150}$/.test(value("website")) ? "Адрес сайта должен начинаться с https://" : "";
     if (error.textContent) return;
@@ -164,10 +169,10 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
         name, category: value("category") as Category, address: address || undefined, ...point,
         phone: value("phone") || undefined, instagram: instagram || undefined, description: value("about") || undefined,
         photo: path, clear_photo: !path && photo.removed,
-        telegram: value("telegram") || undefined, whatsapp: value("whatsapp") || undefined, website: value("website") || undefined,
+        telegram: telegram || undefined, tiktok: tiktok || undefined, whatsapp: value("whatsapp") || undefined, website: value("website") || undefined,
       };
       // При правке пустые поля стираются, поэтому передаются явно.
-      const changed = { ...values, telegram: value("telegram") || null, whatsapp: value("whatsapp") || null, website: value("website") || null };
+      const changed = { ...values, telegram: telegram || null, tiktok: tiktok || null, whatsapp: value("whatsapp") || null, website: value("website") || null };
       let checked: Checked = "pending";
       if (!adminId) send.textContent = "Нейросеть проверяет…";
       if (editId) { await update("places", editId, changed); checked = await aiCheck(editId); }

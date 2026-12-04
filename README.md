@@ -81,10 +81,15 @@ flutter run --dart-define-from-file=config/public.json
 4. `supabase/migration_6.sql` — закрытые ивенты и участие, отзывы со звёздами, фото мест с проверкой, новые контакты.
 5. `supabase/migration_7.sql` — вход по почте, жалобы и блокировка, удаление аккаунта, push.
 6. `supabase/migration_8.sql` — история мест, ленты главной, отметки для фильтров, минимальная версия приложения.
+7. `supabase/migration_9.sql` — TikTok у мест.
 
 Почта, капча и push требуют настройки внешних сервисов: [docs/SETUP_RU.md](docs/SETUP_RU.md).
 
 В Authentication → Sign In / Providers: **Confirm email — включить**, **Allow anonymous sign-ins — выключить**.
+
+## Маршруты и контакты
+
+Кнопка «Маршрут» есть у каждого места. Если координат нет, точка ищется по адресу и названию (Nominatim), а когда не нашлась, человек указывает её на карте. Для маршрута «от меня» приложение и сайт сначала проверяют геолокацию и просят включить её. Социальные сети места: Instagram, Telegram, TikTok, WhatsApp и сайт; можно вставить имя или ссылку. Контакты проекта заданы в `lib/config.dart`, `site/src/components/About.astro` и `config/public.json`.
 
 ## Аккаунты
 

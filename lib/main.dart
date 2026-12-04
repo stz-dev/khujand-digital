@@ -23,6 +23,7 @@ import 'services/notifications.dart';
 import 'services/push.dart';
 import 'services/update.dart';
 import 'theme.dart';
+import 'widgets/keyboard_guard.dart';
 import 'widgets/splash.dart';
 import 'widgets/update_gate.dart';
 import 'pages/route_page.dart';
@@ -180,6 +181,7 @@ class KhujandAppState extends State<KhujandApp> {
       page = RoutePage(
         to: parsePoint(uri.queryParameters['to']),
         name: uri.queryParameters['name'],
+        address: uri.queryParameters['q'],
       );
     } else if (uri.path == '/events') {
       page = EventsPage(
@@ -234,7 +236,8 @@ class KhujandAppState extends State<KhujandApp> {
       themeMode: _mode,
       initialRoute: _restart ?? widget.initialRoute,
       onGenerateRoute: _route,
-      builder: (context, child) => UpdateGate(child: child!),
+      builder: (context, child) =>
+          UpdateGate(child: KeyboardGuard(child: child!)),
       // Прямая ссылка открывает главную и поверх неё нужную страницу.
       onGenerateInitialRoutes: (name) => [
         _route(const RouteSettings(name: '/')),

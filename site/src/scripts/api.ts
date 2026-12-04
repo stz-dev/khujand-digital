@@ -250,7 +250,7 @@ export const toPlace = (r: any): UserPlace => ({
   name: r.name, category: r.category, typeLabel: "Добавлено жителем",
   address: r.address ?? undefined, description: r.description ?? undefined,
   lat: r.lat ?? undefined, lng: r.lng ?? undefined, phone: r.phone ?? undefined,
-  instagram: r.instagram ?? undefined, telegram: r.telegram ?? undefined, whatsapp: r.whatsapp ?? undefined,
+  instagram: r.instagram ?? undefined, telegram: r.telegram ?? undefined, tiktok: r.tiktok ?? undefined, whatsapp: r.whatsapp ?? undefined,
   website: r.website ?? undefined, photo: photoUrl(r.photo), photoPath: r.photo ?? undefined, source: "user",
   publishedAt: r.published_at ?? undefined,
 });
@@ -356,7 +356,7 @@ export async function newEventsSince(iso: string): Promise<EventItem[]> {
 
 export interface NewPlace {
   name: string; category: Category; address?: string; lat?: number; lng?: number;
-  phone?: string; instagram?: string; telegram?: string; whatsapp?: string; website?: string;
+  phone?: string; instagram?: string; telegram?: string; tiktok?: string; whatsapp?: string; website?: string;
   description?: string; photo?: string; replaces?: string;
   action?: "delete"; clear_photo?: boolean;
 }

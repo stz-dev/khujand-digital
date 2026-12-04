@@ -16,6 +16,7 @@ import 'clustering.dart';
 import 'common.dart';
 import 'shell.dart';
 import '../services/route.dart';
+import 'socials.dart';
 import '../l10n/lang.dart';
 
 const _city = LatLng(AppConfig.cityLat, AppConfig.cityLng);
@@ -704,6 +705,12 @@ class _Preview extends StatelessWidget {
                 ),
               ],
             ),
+            if (socialLinks(place) case final list when list.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text('${S.socials}:', style: context.caption),
+              const SizedBox(height: 4),
+              SocialButtons(list),
+            ],
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,

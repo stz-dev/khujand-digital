@@ -2,6 +2,7 @@
 import { hiddenCards, publishedPlaces, ratings } from "./api.ts";
 import { merge } from "./merge.ts";
 import { staleAfterDays, type Place, type Point } from "./search.ts";
+import { socialLinks } from "./social.ts";
 
 export const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 export const link = (path: string) => base + path;
@@ -80,10 +81,19 @@ export function badge(p: Place): HTMLElement {
   return h("span", { class: `badge ${cls}` }, text);
 }
 
+export const socialRow = (p: Place) => {
+  const list = socialLinks(p);
+  return list.length > 0 && h("div", { class: "row socials" }, ...list.map(([label, href]) =>
+    h("a", { class: "button button--small button--ghost", target: "_blank", rel: "noopener nofollow", href }, label)));
+};
+
 export const priceText = (p: Place) => (p.avgPrice ? `≈ ${p.avgPrice} сомони` : "Цена неизвестна");
 /** Маршрут строится на нашем сайте, без перехода в сторонние карты. */
 export const routeUrl = (p: Point, name?: string) =>
   link(`route/?to=${p.lat.toFixed(6)},${p.lng.toFixed(6)}${name ? `&name=${encodeURIComponent(name.slice(0, 80))}` : ""}`);
+/** Маршрут к месту без координат: точка ищется по адресу и названию. */
+export const routeSearchUrl = (name: string, address?: string) =>
+  link(`route/?name=${encodeURIComponent(name.slice(0, 80))}${address ? `&q=${encodeURIComponent(address.slice(0, 120))}` : ""}`);
 
 /** «★★★★☆» по числу от 0 до 5. */
 export const stars = (value: number) => "★★★★★".slice(0, Math.round(value)) + "☆☆☆☆☆".slice(Math.round(value));

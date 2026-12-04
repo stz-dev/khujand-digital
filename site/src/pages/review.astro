@@ -52,6 +52,7 @@ import Base from "../layouts/Base.astro";
       d.phone && h("span", { class: "muted" }, `Телефон: ${d.phone}`),
       d.instagram && h("span", { class: "muted" }, `Instagram: ${d.instagram}`),
       d.telegram && h("span", { class: "muted" }, `Telegram: ${d.telegram}`),
+      d.tiktok && h("span", { class: "muted" }, `TikTok: ${d.tiktok}`),
       d.whatsapp && h("span", { class: "muted" }, `WhatsApp: ${d.whatsapp}`),
       d.website && h("span", { class: "muted", "data-no-i18n": true }, d.website),
       d.lat != null && h("a", { href: routeUrl({ lat: d.lat, lng: d.lng }, item.title) }, "Посмотреть точку на карте"),

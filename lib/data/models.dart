@@ -132,6 +132,7 @@ class Place {
     this.phone,
     this.instagram,
     this.telegram,
+    this.tiktok,
     this.whatsapp,
     this.website,
     this.isSmall = false,
@@ -221,7 +222,7 @@ class Place {
 
   /// Только подтверждённые часы. Неподтверждённые не заносятся.
   final Hours? hours;
-  final String? phone, instagram, telegram, whatsapp, website;
+  final String? phone, instagram, telegram, tiktok, whatsapp, website;
   final bool isSmall;
   final List<String> tags;
   final Set<Feature> features;
@@ -267,6 +268,7 @@ class Place {
     phone: u.phone ?? phone,
     instagram: u.instagram ?? instagram,
     telegram: u.telegram ?? telegram,
+    tiktok: u.tiktok ?? tiktok,
     whatsapp: u.whatsapp ?? whatsapp,
     website: u.website ?? website,
     hours: hours,

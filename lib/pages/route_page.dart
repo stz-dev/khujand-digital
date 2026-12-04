@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
 import '../search.dart';
+import '../services/geocode.dart';
 import '../services/location.dart';
 import '../services/route.dart';
 import '../theme.dart';
@@ -11,9 +12,13 @@ import '../widgets/shell.dart';
 
 /// Маршрут целиком внутри приложения: карта, время, расстояние и шаги.
 class RoutePage extends StatefulWidget {
-  const RoutePage({super.key, required this.to, this.name});
+  const RoutePage({super.key, required this.to, this.name, this.address});
   final GeoPoint? to;
-  final String? name;
+  final String? name, address;
+
+  /// Подменяются в тестах: там нет ни GPS, ни сети.
+  static Future<LocationResult> Function() locator = locate;
+  static Future<List<FoundLocation>> Function(String) finder = findLocation;
 
   @override
   State<RoutePage> createState() => _RoutePageState();
@@ -27,15 +32,80 @@ class _RoutePageState extends State<RoutePage> {
   String? _status;
   int _request = 0;
 
+  /// Куда идём: из ссылки, найдено по адресу или выбрано на карте.
+  late GeoPoint? _to = widget.to;
+  bool _searching = false;
+  bool _guessed = false;
+  bool _asking = false;
+
+  /// Человек ушёл в настройки телефона включать геолокацию.
+  bool _inSettings = false;
+  late final AppLifecycleListener _lifecycle;
+
+  bool get _hasTarget =>
+      widget.to != null || widget.name != null || widget.address != null;
+
   @override
   void initState() {
     super.initState();
-    if (widget.to != null) _locateMe();
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (!_inSettings) return;
+        _inSettings = false;
+        _locateMe();
+      },
+    );
+    if (_to != null) {
+      _locateMe();
+    } else if (_hasTarget) {
+      _findTarget();
+    }
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  Future<void> _findTarget() async {
+    _searching = true;
+    _status = S.searchingPlace;
+    final address = widget.address ?? '';
+    // Сначала точный адрес, потом название, потом улица без номера дома.
+    final street = address
+        .replaceFirst(RegExp(r'[,\s]+\d+[^\s,]{0,3}\s*$'), '')
+        .trim();
+    for (final query in {address, widget.name ?? '', street}) {
+      if (query.length < 3) continue;
+      final List<FoundLocation> found;
+      try {
+        found = await RoutePage.finder(query);
+      } catch (_) {
+        break;
+      }
+      if (!mounted) return;
+      // Пока искали, человек мог сам указать место.
+      if (_to != null) return;
+      if (found.isEmpty) continue;
+      setState(() {
+        _to = GeoPoint(found.first.lat, found.first.lng);
+        _guessed = true;
+        _searching = false;
+      });
+      await _locateMe();
+      return;
+    }
+    if (!mounted || _to != null) return;
+    setState(() {
+      _searching = false;
+      _status = S.pickTarget;
+    });
   }
 
   Future<void> _locateMe() async {
     setState(() => _status = S.locating);
-    final result = await locate();
+    final result = await RoutePage.locator();
     if (!mounted) return;
     final point = result.point;
     if (point == null) {
@@ -43,9 +113,54 @@ class _RoutePageState extends State<RoutePage> {
       if (_from == null) {
         setState(() => _status = '${result.problem} ${S.pickStart}');
       }
+      await _askLocation(result);
       return;
     }
     _setFrom(point, me: true);
+  }
+
+  /// Окно «Включите геолокацию»: без неё маршрут «от меня» не построить.
+  Future<void> _askLocation(LocationResult result) async {
+    if (_asking) return;
+    _asking = true;
+    final settings = result.openSettings;
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        icon: const Icon(Icons.location_off_outlined, size: 40),
+        title: Text(S.enableLocation),
+        content: Text(
+          '${result.problem}\n\n${S.enableLocationText}',
+          textAlign: TextAlign.center,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: Text(S.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(settings == null ? S.retry : S.turnOn),
+          ),
+        ],
+      ),
+    );
+    _asking = false;
+    if (yes != true || !mounted) return;
+    if (settings == null) return _locateMe();
+    _inSettings = true;
+    await settings();
+  }
+
+  /// Нажатие на карту: выбирает начало, а без точки назначения — её.
+  void _tap(GeoPoint point) {
+    if (_to != null) return _setFrom(point);
+    setState(() {
+      _to = point;
+      _guessed = false;
+      _searching = false;
+    });
+    _locateMe();
   }
 
   void _setFrom(GeoPoint point, {bool me = false}) {
@@ -55,7 +170,7 @@ class _RoutePageState extends State<RoutePage> {
   }
 
   Future<void> _build() async {
-    final from = _from, to = widget.to;
+    final from = _from, to = _to;
     if (from == null || to == null) return;
     final request = ++_request;
     if (distanceKm(from, to.lat, to.lng) > 80) {
@@ -98,6 +213,7 @@ class _RoutePageState extends State<RoutePage> {
         ),
         const SizedBox(height: 4),
         Text('${S.from}: $start', style: context.caption),
+        if (_guessed) Text(S.foundByAddress, style: context.caption),
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,
@@ -117,7 +233,13 @@ class _RoutePageState extends State<RoutePage> {
                   _build();
                 },
               ),
-            AppChip(label: S.fromMe, icon: Icons.my_location, onTap: _locateMe),
+            AppChip(
+              label: S.fromMe,
+              icon: Icons.my_location,
+              onTap: () {
+                if (_to != null) _locateMe();
+              },
+            ),
           ],
         ),
         const SizedBox(height: 12),
@@ -176,8 +298,7 @@ class _RoutePageState extends State<RoutePage> {
 
   @override
   Widget build(BuildContext context) {
-    final to = widget.to;
-    if (to == null) {
+    if (!_hasTarget) {
       return PageShell(
         tab: NavTab.map,
         children: [
@@ -194,12 +315,15 @@ class _RoutePageState extends State<RoutePage> {
         ],
       );
     }
-    final map = KhujandMap(
-      picked: to,
-      start: _from,
-      line: _route?.line,
-      onPick: _setFrom,
-    );
+    // Пока точка ищется, карта ждёт: иначе она не переехала бы к месту.
+    final map = _searching
+        ? const Center(child: CircularProgressIndicator())
+        : KhujandMap(
+            picked: _to,
+            start: _from,
+            line: _route?.line,
+            onPick: _tap,
+          );
     return PageShell(
       tab: NavTab.map,
       body: context.isDesktop

@@ -187,6 +187,16 @@ abstract final class S {
   static String get locationBlocked =>
       tr('Доступ к местоположению запрещён. Разрешите его в настройках.');
   static String get locationError => tr('Не получилось определить, где вы.');
+  static String get enableLocation => tr('Включите геолокацию');
+  static String get enableLocationText =>
+      tr('Тогда приложение построит маршрут от вас до этого места.');
+  static String get turnOn => tr('Включить');
+  static String get searchingPlace => tr('Ищем это место на карте…');
+  static String get pickTarget => tr(
+    'Не нашли это место на карте. Нажмите на карту там, где оно находится.',
+  );
+  static String get foundByAddress =>
+      tr('Точка найдена по адресу и может быть неточной.');
   static String get settings => tr('Настройки');
   static String get aiWorking => tr('Нейросеть подбирает лучшее…');
   static String get aiDone => tr('Первыми показаны рекомендации ИИ');
@@ -256,14 +266,13 @@ abstract final class S {
 
   static String get aboutTitle => tr('О проекте');
   static String get aboutText => tr(
-    'Khujand Digital помогает находить места Худжанда по тому, чего вам хочется.',
+    'Khujand Digital помогает быстро найти нужное место и узнать, что сегодня происходит в Худжанде.',
   );
   static String get checkTitle => tr('Как проверяется информация');
   static String get checkText => tr(
-    'У каждого места указано, кто подтвердил сведения и когда. Неизвестное так и названо.',
+    'Сведения подтверждают жители, редакция и владельцы. У каждого места видно, насколько им можно доверять.',
   );
   static String get contactsTitle => tr('Контакты');
-  static String get contactsText => tr('Контакты появятся перед запуском.');
 
   static String get soonTitle => tr('Это следующий этап');
   static String get soonAdd => tr(
@@ -378,7 +387,7 @@ abstract final class S {
   static String get stepArrive => tr('Вы на месте');
   static String get stepUturn => tr('Развернитесь');
 
-  static String get pageNameOnly => tr('Только имя страницы, без ссылки');
+  static String get pageNameOnly => tr('Имя страницы или ссылка на неё');
 
   static String get upcoming => tr('Ближайшие');
   static String get past => tr('Прошедшие');
@@ -596,7 +605,11 @@ abstract final class S {
   static String get noAccess => tr('Не найдено или у вас нет доступа.');
   static String get notReady =>
       tr('База данных ещё не обновлена: выполните supabase/migration_6.sql.');
-  static String get telegramField => tr('Telegram (по желанию, только имя)');
+  static String get socials => tr('Социальные сети');
+  static String get telegramField =>
+      tr('Telegram (по желанию, имя или ссылка)');
+  static String get tiktokField => tr('TikTok (по желанию, имя или ссылка)');
+  static String get badTiktok => tr('В TikTok укажите имя или ссылку.');
   static String get whatsappField => tr('WhatsApp (по желанию, номер)');
   static String get websiteField => tr('Сайт (по желанию)');
   static String get badTelegram => tr('В Telegram укажите только имя.');

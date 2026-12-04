@@ -7,6 +7,7 @@ import Base from "../layouts/Base.astro";
       <a class="back" id="back" href="../map/">← Назад</a>
       <h1 class="page">Маршрут</h1>
       <p class="route-to"><span class="dot dot--to"></span><span><span class="muted">Куда</span><br /><strong id="to-name" data-no-i18n>Точка на карте</strong></span></p>
+      <p id="to-note" class="muted small" hidden>Точка найдена по адресу и может быть неточной.</p>
       <div class="route-from">
         <p class="route-to"><span class="dot dot--from"></span><span><span class="muted">Откуда</span><br /><strong id="from-name">Определяем, где вы…</strong></span></p>
         <div id="from-search"></div>
@@ -31,6 +32,7 @@ import Base from "../layouts/Base.astro";
 
 <script>
   import L from "leaflet";
+  import { findLocation } from "../scripts/geocode.ts";
   import { addLocateButton, createMap, locationSearch, pickedIcon, showMe } from "../scripts/map.ts";
   import { findRoute, formatDistance, formatDuration, type Mode } from "../scripts/route.ts";
   import { distanceKm, type Point } from "../scripts/search.ts";
@@ -41,9 +43,10 @@ import Base from "../layouts/Base.astro";
     const [lat, lng] = (value ?? "").split(",").map(Number);
     return Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : undefined;
   };
-  const to = readPoint(params.get("to"));
+  let to = readPoint(params.get("to"));
   const start = readPoint(params.get("from"));
   const name = params.get("name")?.slice(0, 80);
+  const address = params.get("q")?.slice(0, 120);
   if (name) { $("#to-name").textContent = name; document.title = `${name} · Маршрут · Khujand Digital`; }
   if (document.referrer.startsWith(location.origin + link(""))) {
     $("#back").addEventListener("click", (e) => { e.preventDefault(); history.back(); });
@@ -58,7 +61,9 @@ import Base from "../layouts/Base.astro";
   let line: L.Layer[] = [];
 
   const fromIcon = L.divIcon({ className: "", iconSize: [26, 26], html: '<span class="pin pin--from"></span>' });
-  if (to) L.marker([to.lat, to.lng], { icon: pickedIcon(), title: name ?? "Куда", alt: name ?? "Куда", zIndexOffset: 1500 }).addTo(map);
+  const showTarget = (p: Point) =>
+    L.marker([p.lat, p.lng], { icon: pickedIcon(), title: name ?? "Куда", alt: name ?? "Куда", zIndexOffset: 1500 }).addTo(map);
+  if (to) showTarget(to);
 
   function paintModes() {
     document.querySelectorAll<HTMLButtonElement>("#modes .chip").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
@@ -104,19 +109,69 @@ import Base from "../layouts/Base.astro";
   }
 
   async function fromMe(quiet = false) {
-    try { setFrom(await showMe(map, { move: false, quiet }), "Ваше местоположение"); }
-    catch (e) {
+    status.textContent = "Определяем, где вы…";
+    try {
+      const here = await showMe(map, { move: false, quiet });
+      status.textContent = "";
+      setFrom(here, "Ваше местоположение");
+    } catch (e) {
+      if (from) return;
       $("#from-name").textContent = "Не выбрано";
       status.textContent = `${(e as Error).message} Найдите начало по адресу или нажмите на карту.`;
+      askLocation((e as Error).message);
     }
   }
 
-  if (!to) {
+  /** Окно «Включите геолокацию»: сам сайт включить её не может. */
+  function askLocation(problem: string) {
+    if (document.querySelector("dialog.geo")) return;
+    const dialog = h("dialog", { class: "ask geo", "aria-label": "Включите геолокацию" },
+      h("div", { class: "stack" },
+        h("h2", {}, "Включите геолокацию"),
+        h("p", {}, problem),
+        h("p", { class: "muted" }, "Включите местоположение на устройстве и разрешите его этому сайту. Тогда построим маршрут от вас до этого места."),
+        h("div", { class: "row" },
+          h("button", { class: "button button--small", type: "button", onclick: () => { dialog.close(); fromMe(true); } }, "Я включил, повторить"),
+          h("button", { class: "button button--small button--ghost", type: "button", onclick: () => dialog.close() }, "Отмена"))));
+    dialog.addEventListener("close", () => dialog.remove());
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+
+  /** Место без координат ищется по адресу, названию и улице без номера дома. */
+  async function findTarget() {
+    status.textContent = "Ищем это место на карте…";
+    const street = address?.replace(/[,\s]+\d+[^\s,]{0,3}\s*$/, "");
+    try {
+      for (const query of new Set([address, name, street])) {
+        if (!query || query.length < 3) continue;
+        const [found] = await findLocation(query);
+        if (to) return;
+        if (found) {
+          setTarget(found);
+          $("#to-note").hidden = false;
+          return;
+        }
+      }
+    } catch {}
+    if (!to) status.textContent = "Не нашли это место на карте. Нажмите на карту там, где оно находится.";
+  }
+
+  function setTarget(p: Point) {
+    to = { lat: p.lat, lng: p.lng };
+    showTarget(to);
+    map.setView([to.lat, to.lng], 15);
+    if (start) setFrom(start, "Точка на карте");
+    else fromMe(true);
+  }
+
+  if (!to && !name && !address) {
     $("#to-name").textContent = "Не выбрано";
     status.replaceChildren("Откройте место и нажмите «Маршрут».", " ", h("a", { href: link("map/") }, "Открыть карту"));
   } else {
     $("#from-search").replaceChildren(locationSearch((f) => setFrom(f, f.name), "Откуда: улица или ориентир"));
-    map.on("click", (e: L.LeafletMouseEvent) => setFrom(e.latlng, "Точка на карте"));
+    // Пока точки назначения нет, нажатие на карту выбирает её.
+    map.on("click", (e: L.LeafletMouseEvent) => (to ? setFrom(e.latlng, "Точка на карте") : setTarget(e.latlng)));
     $("#from-me").addEventListener("click", () => fromMe());
     addLocateButton(map, "◎ Где я", (p) => setFrom(p, "Ваше местоположение"));
     $("#modes").addEventListener("click", (e) => {
@@ -127,7 +182,8 @@ import Base from "../layouts/Base.astro";
       paintModes();
       draw();
     });
-    if (start) setFrom(start, "Точка на карте");
+    if (!to) findTarget();
+    else if (start) setFrom(start, "Точка на карте");
     else fromMe(true);
   }
 </script>

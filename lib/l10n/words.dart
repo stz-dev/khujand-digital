@@ -1,11 +1,6 @@
 // «Русский»: [тоҷикӣ, English]. Таджикский должен проверить носитель языка.
 const words = <String, List<String>>{
   'Instagram': ['Instagram', 'Instagram'],
-  'Khujand Digital помогает находить места Худжанда по тому, чего вам хочется.':
-      [
-        'Khujand Digital барои ёфтани ҷойҳои Хуҷанд аз рӯи хоҳишатон кӯмак мекунад.',
-        'Khujand Digital helps you find places in Khujand by what you want.',
-      ],
   '© участники OpenStreetMap': [
     '© иштирокчиёни OpenStreetMap',
     '© OpenStreetMap contributors',
@@ -212,10 +207,6 @@ const words = <String, List<String>>{
   ],
   'Кондитерская': ['Қаннодӣ', 'Confectionery'],
   'Контакты': ['Тамос', 'Contacts'],
-  'Контакты появятся перед запуском.': [
-    'Тамосҳо пеш аз оғоз пайдо мешаванд.',
-    'Contacts will appear before launch.',
-  ],
   'Координаты демонстрационные.': [
     'Координатаҳо намоишӣ мебошанд.',
     'Demo coordinates.',
@@ -586,10 +577,6 @@ const words = <String, List<String>>{
     'Technology, education and innovation',
   ],
   'Товары': ['Молҳо', 'Goods'],
-  'Только имя страницы, без ссылки': [
-    'Танҳо номи саҳифа, бе пайванд',
-    'Page name only, no link',
-  ],
   'Только по подтверждённым часам': [
     'Танҳо аз рӯи соатҳои тасдиқшуда',
     'Confirmed hours only',
@@ -610,11 +597,6 @@ const words = <String, List<String>>{
     'Needs further checking',
   ],
   'Тёмная тема': ['Мавзӯи торик', 'Dark theme'],
-  'У каждого места указано, кто подтвердил сведения и когда. Неизвестное так и названо.':
-      [
-        'Барои ҳар ҷой нишон дода мешавад, ки кӣ ва кай маълумотро тасдиқ кардааст. Номаълум ҳамин тавр номида мешавад.',
-        'Each place shows who confirmed the details and when. Unknown stays unknown.',
-      ],
   'У этого аккаунта нет прав администратора.': [
     'Ин ҳисоб ҳуқуқи маъмурӣ надорад.',
     'This account has no administrator rights.',
@@ -799,10 +781,6 @@ const words = <String, List<String>>{
   'База данных ещё не обновлена: выполните supabase/migration_6.sql.': [
     'Пойгоҳи додаҳо нав нашудааст: supabase/migration_6.sql-ро иҷро кунед.',
     'The database is not updated yet: run supabase/migration_6.sql.',
-  ],
-  'Telegram (по желанию, только имя)': [
-    'Telegram (ихтиёрӣ, танҳо ном)',
-    'Telegram (optional, username only)',
   ],
   'WhatsApp (по желанию, номер)': [
     'WhatsApp (ихтиёрӣ, рақам)',
@@ -1181,4 +1159,49 @@ const words = <String, List<String>>{
         'Ин нусха дигар дастгирӣ намешавад. Нусхаи навро боргирӣ карда, болои кӯҳна насб кунед: маълумот боқӣ мемонад.',
         'This version is no longer supported. Download the new one and install it over the old one: your data stays.',
       ],
+  'Khujand Digital помогает быстро найти нужное место и узнать, что сегодня происходит в Худжанде.':
+      [
+        'Khujand Digital кӯмак мекунад, ки ҷои лозимиро зуд ёбед ва бидонед, ки имрӯз дар Хуҷанд чӣ мегузарад.',
+        'Khujand Digital helps you quickly find the place you need and see what is happening in Khujand today.',
+      ],
+  'Telegram (по желанию, имя или ссылка)': [
+    'Telegram (ихтиёрӣ, ном ё пайванд)',
+    'Telegram (optional, name or link)',
+  ],
+  'TikTok (по желанию, имя или ссылка)': [
+    'TikTok (ихтиёрӣ, ном ё пайванд)',
+    'TikTok (optional, name or link)',
+  ],
+  'В TikTok укажите имя или ссылку.': [
+    'Дар TikTok ном ё пайвандро нависед.',
+    'For TikTok enter a name or a link.',
+  ],
+  'Включите геолокацию': ['Муайянкунии ҷойро фаъол кунед', 'Turn on location'],
+  'Включить': ['Фаъол кардан', 'Turn on'],
+  'Имя страницы или ссылка на неё': [
+    'Номи саҳифа ё пайванди он',
+    'Page name or a link to it',
+  ],
+  'Ищем это место на карте…': [
+    'Ин ҷойро дар харита меҷӯем…',
+    'Looking for this place on the map…',
+  ],
+  'Не нашли это место на карте. Нажмите на карту там, где оно находится.': [
+    'Ин ҷой дар харита ёфт нашуд. Харитаро дар ҷои он пахш кунед.',
+    'We could not find this place on the map. Tap the map where it is.',
+  ],
+  'Сведения подтверждают жители, редакция и владельцы. У каждого места видно, насколько им можно доверять.':
+      [
+        'Маълумотро сокинон, таҳририя ва соҳибон тасдиқ мекунанд. Дар ҳар ҷой маълум аст, ки то чӣ андоза ба он бовар кардан мумкин.',
+        'Residents, editors and owners confirm the details. Every place shows how far they can be trusted.',
+      ],
+  'Социальные сети': ['Шабакаҳои иҷтимоӣ', 'Social networks'],
+  'Тогда приложение построит маршрут от вас до этого места.': [
+    'Баъд барнома роҳро аз шумо то ин ҷой месозад.',
+    'The app will then build a route from you to this place.',
+  ],
+  'Точка найдена по адресу и может быть неточной.': [
+    'Нуқта аз рӯи суроға ёфт шуд ва метавонад дақиқ набошад.',
+    'The point was found by address and may be inaccurate.',
+  ],
 };

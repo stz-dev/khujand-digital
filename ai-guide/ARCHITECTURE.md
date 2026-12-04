@@ -101,8 +101,9 @@
 Скрипты выполняются по порядку и **уже выполнены** на рабочем сервере:
 `schema.sql` → `update_now.sql` (это обновления 2–4 одним запуском) →
 `migration_5.sql` → `migration_6.sql` → `migration_7.sql` → `push_cron.sql` →
-`migration_8.sql`. Выполненные скрипты не переписывай: изменения оформляй новым
-`migration_N.sql`.
+`migration_8.sql`. Следом идёт `migration_9.sql` (TikTok): выполнена ли она,
+смотри в [STATUS.md](STATUS.md). Выполненные скрипты не переписывай: изменения
+оформляй новым `migration_N.sql`.
 
 Основные таблицы: `places`, `events`, `votes`, `profiles`, `admins`,
 `hidden_cards`, `reviews`, `place_photos`, `photo_votes`, `event_members`,

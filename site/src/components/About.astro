@@ -1,0 +1,28 @@
+---
+// О проекте: показывается внизу главной и в настройках.
+---
+<div class="about">
+  <section>
+    <h3>О проекте</h3>
+    <p>Khujand Digital помогает быстро найти нужное место и узнать, что сегодня происходит в Худжанде.</p>
+  </section>
+  <section>
+    <h3>Как проверяется информация</h3>
+    <p>Сведения подтверждают жители, редакция и владельцы. У каждого места видно, насколько им можно доверять.</p>
+  </section>
+  <section>
+    <h3>Контакты</h3>
+    <p><a href="mailto:khujanddigital@gmail.com" data-no-i18n>khujanddigital@gmail.com</a></p>
+    <p><a href="https://t.me/stelzl" target="_blank" rel="noopener" data-no-i18n>Telegram @stelzl</a></p>
+  </section>
+  <section>
+    <h3 data-no-i18n>OpenStreetMap</h3>
+    <p>Карта и часть мест: © участники <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</p>
+  </section>
+</div>
+
+<style>
+  .about { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .about h3 { margin: 0 0 6px; font-size: 17px; color: var(--text); }
+  .about p { margin: 0 0 4px; overflow-wrap: anywhere; }
+</style>

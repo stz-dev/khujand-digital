@@ -10,7 +10,7 @@ import Base from "../layouts/Base.astro";
   import { community } from "../scripts/community.ts";
   import { placeHistory } from "../scripts/history.ts";
   import { reportButton } from "../scripts/report.ts";
-  import { $, badge, cover, formatDate, h, link, loadPlaces, priceText, rating, routeUrl, toast } from "../scripts/ui.ts";
+  import { $, badge, cover, formatDate, h, link, loadPlaces, priceText, rating, routeUrl, routeSearchUrl, socialRow, toast } from "../scripts/ui.ts";
 
   const id = new URLSearchParams(location.search).get("id");
   const box = $("#place");
@@ -21,7 +21,6 @@ import Base from "../layouts/Base.astro";
     document.title = `${p.name} · Khujand Digital`;
     const located = p.lat !== undefined && p.lng !== undefined;
     const minutes = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-    const instagram = p.instagram?.replace(/^@/, "");
     const mapBox = h("div", { class: "map map--pick" });
     async function proposeRemoval(button: HTMLButtonElement) {
       if (!currentUser()) { location.href = link(`account/?next=${encodeURIComponent(location.pathname + location.search)}`); return; }
@@ -41,15 +40,7 @@ import Base from "../layouts/Base.astro";
       try { await admin.removeCard(p!.id); location.href = link("search/"); }
       catch (e) { toast(errorText(e)); }
     }
-    // Ссылки собираются только из проверенных значений.
-    const telegram = p.telegram?.replace(/^@/, "");
-    const whatsapp = p.whatsapp?.replace(/\D/g, "");
-    const contacts = [
-      telegram && /^[A-Za-z0-9_]{4,32}$/.test(telegram) ? ["Telegram", `https://t.me/${telegram}`] : null,
-      whatsapp && whatsapp.length >= 5 ? ["WhatsApp", `https://wa.me/${whatsapp}`] : null,
-      instagram && /^[A-Za-z0-9._]{1,30}$/.test(instagram) ? ["Instagram", `https://www.instagram.com/${instagram}/`] : null,
-      p.website && /^https?:\/\/[^\s<>"]+$/.test(p.website) ? ["Сайт", p.website] : null,
-    ].filter(Boolean) as [string, string][];
+    const socials = socialRow(p);
     const social = h("div", { class: "stack" });
     const story = h("div", { id: "history", class: "stack" });
     const unknown = (text: string) => h("span", { class: "muted" }, text);
@@ -69,8 +60,7 @@ import Base from "../layouts/Base.astro";
       p.sources && h("span", { class: "muted" }, `Источники: ${p.sources.join(", ")}`),
       h("div", { class: "row" },
         p.phone && h("a", { class: "button", href: `tel:${p.phone.replace(/[^+\d]/g, "")}` }, "Позвонить"),
-        located && h("a", { class: "button", href: routeUrl({ lat: p.lat!, lng: p.lng! }, p.name) }, "Маршрут"),
-        !located && p.address && h("a", { class: "button", href: link(`map/?q=${encodeURIComponent(`${p.address}`)}`) }, "Найти адрес на карте"),
+        h("a", { class: "button", href: located ? routeUrl({ lat: p.lat!, lng: p.lng! }, p.name) : routeSearchUrl(p.name, p.address) }, "Маршрут"),
         h("button", { class: "button button--ghost", type: "button", onclick: async (e: Event) => {
           const button = e.target as HTMLElement;
           try {
@@ -101,8 +91,8 @@ import Base from "../layouts/Base.astro";
       h("h3", {}, "Контакты"),
       p.phone ? h("a", { href: `tel:${p.phone.replace(/[^+\d]/g, "")}`, "data-no-i18n": true }, `📞 ${p.phone}`) : unknown("Телефон неизвестен"),
       p.phoneNote && unknown(p.phoneNote),
-      contacts.length > 0 && h("div", { class: "row" }, ...contacts.map(([label, href]) =>
-        h("a", { class: "button button--small button--ghost", target: "_blank", rel: "noopener nofollow", href }, label))),
+      socials && h("h3", {}, "Социальные сети"),
+      socials,
       h("h3", {}, "Часы работы"),
       h("span", {}, p.hours ? `Ежедневно ${minutes(p.hours[0])}–${minutes(p.hours[1])}` : p.openingHours ? `${p.openingHours} (по данным OpenStreetMap, не подтверждены)` : "Неизвестны"),
       p.menu && h("h3", {}, "Цены"),

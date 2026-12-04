@@ -111,6 +111,12 @@ String routePath(double lat, double lng, [String? name]) => Uri(
   queryParameters: {'to': '$lat,$lng', 'name': ?name},
 ).toString();
 
+/// Маршрут к месту без координат: точка ищется по адресу и названию.
+String routeSearchPath(String name, String address) => Uri(
+  path: '/route',
+  queryParameters: {'name': name, if (address.isNotEmpty) 'q': address},
+).toString();
+
 GeoPoint? parsePoint(String? value) {
   final parts = (value ?? '').split(',');
   if (parts.length != 2) return null;

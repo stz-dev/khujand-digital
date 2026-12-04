@@ -12,6 +12,7 @@ import '../widgets/history.dart';
 import '../widgets/report.dart';
 import '../widgets/khujand_map.dart';
 import '../widgets/shell.dart';
+import '../widgets/socials.dart';
 import '../services/route.dart';
 import '../l10n/lang.dart';
 
@@ -114,22 +115,15 @@ class _PlaceContent extends StatelessWidget {
                 icon: const Icon(Icons.call_outlined),
                 label: Text(S.call),
               ),
-            if (located)
-              FilledButton.icon(
-                onPressed: () => Navigator.of(context)
-                    .pushNamed(routePath(place.lat!, place.lng!, place.name)),
-                icon: const Icon(Icons.directions_outlined),
-                label: Text(S.route),
+            FilledButton.icon(
+              onPressed: () => Navigator.of(context).pushNamed(
+                located
+                    ? routePath(place.lat!, place.lng!, place.name)
+                    : routeSearchPath(place.name, place.address),
               ),
-            if (place.instagram != null)
-              OutlinedButton.icon(
-                onPressed: () => openLink(
-                  context,
-                  Uri.https('www.instagram.com', '/${place.instagram}'),
-                ),
-                icon: const Icon(Icons.photo_camera_outlined),
-                label: Text(S.instagram),
-              ),
+              icon: const Icon(Icons.directions_outlined),
+              label: Text(S.route),
+            ),
             OutlinedButton.icon(
               onPressed: () async {
                 final link =
@@ -191,20 +185,9 @@ class _PlaceContent extends StatelessWidget {
         ),
         if (place.phoneNote != null)
           Text(place.phoneNote!, style: context.caption),
-        if (_contacts(place) case final list when list.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final (icon, label, uri) in list)
-                OutlinedButton.icon(
-                  onPressed: () => openLink(context, uri),
-                  icon: Icon(icon),
-                  label: Text(label),
-                ),
-            ],
-          ),
+        if (socialLinks(place) case final list when list.isNotEmpty) ...[
+          SectionTitle(S.socials, small: true),
+          SocialButtons(list),
         ],
         SectionTitle(S.hours, small: true),
         if (place.hours != null)
@@ -309,21 +292,6 @@ class _Point extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Telegram, WhatsApp и сайт: ссылки собираются только из проверенных значений.
-List<(IconData, String, Uri)> _contacts(Place p) {
-  final telegram = p.telegram?.replaceFirst('@', '');
-  final whatsapp = p.whatsapp?.replaceAll(RegExp(r'\D'), '');
-  final site = p.website;
-  return [
-    if (telegram != null && RegExp(r'^[A-Za-z0-9_]{4,32}$').hasMatch(telegram))
-      (Icons.send_outlined, 'Telegram', Uri.https('t.me', '/$telegram')),
-    if (whatsapp != null && whatsapp.length >= 5)
-      (Icons.chat_outlined, 'WhatsApp', Uri.https('wa.me', '/$whatsapp')),
-    if (site != null && RegExp(r'^https?://[^\s<>"]+$').hasMatch(site))
-      if (Uri.tryParse(site) case final uri?) (Icons.public, S.website, uri),
-  ];
 }
 
 /// Свои отзывы и фото отдельно от внешних сведений.

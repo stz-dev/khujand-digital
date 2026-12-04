@@ -306,11 +306,42 @@ class _Footer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Widget text(String value) => Text(value, style: context.caption);
+    Widget contact(IconData icon, String label, Uri uri) => TextButton.icon(
+      style: TextButton.styleFrom(padding: EdgeInsets.zero),
+      onPressed: () => openLink(context, uri),
+      icon: Icon(icon, size: 20),
+      label: Text(label),
+    );
     final blocks = [
-      (S.aboutTitle, S.aboutText),
-      (S.checkTitle, S.checkText),
-      (S.contactsTitle, S.contactsText),
-      ('OpenStreetMap', S.osmCredit),
+      (S.aboutTitle, text(S.aboutText)),
+      (S.checkTitle, text(S.checkText)),
+      (
+        S.contactsTitle,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            contact(
+              Icons.mail_outline,
+              AppConfig.contactEmail,
+              Uri(scheme: 'mailto', path: AppConfig.contactEmail),
+            ),
+            contact(
+              Icons.send_outlined,
+              'Telegram @${AppConfig.contactTelegram}',
+              Uri.https('t.me', '/${AppConfig.contactTelegram}'),
+            ),
+          ],
+        ),
+      ),
+      (
+        'OpenStreetMap',
+        contact(
+          Icons.map_outlined,
+          S.osmCredit,
+          Uri.https('www.openstreetmap.org', '/copyright'),
+        ),
+      ),
     ];
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -321,13 +352,13 @@ class _Footer extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 32),
           child: CardGrid(
             children: [
-              for (final (title, text) in blocks)
+              for (final (title, body) in blocks)
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(title, style: context.texts.titleMedium),
                     const SizedBox(height: 8),
-                    Text(text, style: context.caption),
+                    body,
                   ],
                 ),
             ],

@@ -68,7 +68,7 @@ PGlite) с заглушками схем `auth` и `storage`, прежде че�
 (подставь нужный файл):
 
 ```powershell
-Get-Content -Raw -Encoding UTF8 "supabase\migration_8.sql" | Set-Clipboard
+Get-Content -Raw -Encoding UTF8 "supabase\migration_9.sql" | Set-Clipboard
 ```
 
 ## GitHub и выпуск

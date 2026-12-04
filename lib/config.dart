@@ -42,6 +42,10 @@ abstract final class AppConfig {
       'https://github.com/stz-dev/khujand-digital/releases/latest/download/'
       'khujand-digital.apk';
 
+  /// Куда писать о проекте. Показываются на сайте и в приложении.
+  static const contactEmail = 'khujanddigital@gmail.com';
+  static const contactTelegram = 'stelzl';
+
   static const cityLat = 40.2833;
   static const cityLng = 69.6222;
 }

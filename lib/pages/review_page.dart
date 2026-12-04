@@ -92,10 +92,18 @@ class _ReviewPageState extends State<ReviewPage> {
             const SizedBox(height: 4),
             Text(item.title, style: context.h3),
             Text(details, style: context.caption),
-            for (final key in ['description', 'phone', 'instagram'])
+            for (final (key, label) in const [
+              ('description', ''),
+              ('phone', ''),
+              ('instagram', 'Instagram: '),
+              ('telegram', 'Telegram: '),
+              ('tiktok', 'TikTok: '),
+              ('whatsapp', 'WhatsApp: '),
+              ('website', ''),
+            ])
               if (d[key] != null) ...[
                 const SizedBox(height: 4),
-                Text('${d[key]}', style: context.texts.bodyMedium),
+                Text('$label${d[key]}', style: context.texts.bodyMedium),
               ],
             if (lat != null && lng != null)
               TextButton.icon(

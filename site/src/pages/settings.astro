@@ -1,4 +1,5 @@
 ---
+import About from "../components/About.astro";
 import DownloadApp from "../components/DownloadApp.astro";
 import Base from "../layouts/Base.astro";
 const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
@@ -13,7 +14,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
     <DownloadApp />
     <p><a class="back" href={`${base}terms/`}>Правила</a></p>
     <p><a class="back" href={`${base}privacy/`}>Политика конфиденциальности</a></p>
-    <p><a class="back" href="https://github.com/stz-dev/khujand-digital">О проекте</a></p>
+    <div class="muted"><About /></div>
   </div>
 </Base>
 
