@@ -190,11 +190,13 @@ extension Community on SubmissionService {
   Future<void> deletePlacePhoto(String id) =>
       _rpc('delete_place_photo', {'p_id': id});
 
-  Future<({int needed, List<PhotoItem> items})> photoQueue() async {
-    if (!connected) return (needed: 3, items: <PhotoItem>[]);
+  Future<({int needed, int waiting, List<PhotoItem> items})>
+  photoQueue() async {
+    if (!connected) return (needed: 3, waiting: 0, items: <PhotoItem>[]);
     final data = await _open('photo_queue', {}) as Map;
     return (
       needed: data['approvals_needed'] as int,
+      waiting: data['waiting'] as int? ?? 0,
       items: [
         for (final i in data['items'] as List)
           PhotoItem.fromJson(i as Map<String, dynamic>),

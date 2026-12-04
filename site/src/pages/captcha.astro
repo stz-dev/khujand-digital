@@ -1,0 +1,26 @@
+---
+import "../styles/global.css";
+---
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Проверка · Khujand Digital</title>
+  </head>
+  <body>
+    <!-- Эту страницу открывает приложение: пропуск капчи уходит обратно в него. -->
+    <main class="form stack" style="padding: 16px">
+      <p id="state" role="status">Проверяем, что вы не робот…</p>
+      <div id="box"></div>
+    </main>
+    <script>
+      import { captcha, captchaOn } from "../scripts/captcha.ts";
+      const send = (message: string) => (window as any).Captcha?.postMessage(message);
+      const state = document.getElementById("state")!;
+      if (!captchaOn) { state.textContent = "Проверка выключена."; send(""); }
+      else captcha(document.getElementById("box")!, (token) => { state.textContent = "Готово."; send(token); }, () => (state.textContent = "Не получилось. Закройте окно и попробуйте ещё раз."));
+    </script>
+  </body>
+</html>

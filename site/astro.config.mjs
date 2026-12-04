@@ -7,7 +7,7 @@ for (const file of ["../config/public.json"]) {
   const url = new URL(file, import.meta.url);
   if (!existsSync(url)) continue;
   const values = JSON.parse(readFileSync(url, "utf8"));
-  for (const name of ["SUPABASE_URL", "SUPABASE_ANON_KEY"]) {
+  for (const name of ["SUPABASE_URL", "SUPABASE_ANON_KEY", "TURNSTILE_SITE_KEY", "CONTACT_EMAIL"]) {
     if (values[name]) process.env[`PUBLIC_${name}`] = values[name];
   }
 }

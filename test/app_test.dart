@@ -336,13 +336,14 @@ void main() {
     }
 
     await submit('Я', 'x');
-    expect(find.text(S.badUsername), findsOneWidget);
+    expect(find.text(S.needLoginOrEmail), findsOneWidget);
     expect(sent, isEmpty);
     await submit('tester', 'wrong');
     expect(find.text(S.badLogin), findsOneWidget);
     await submit('Tester', 'right-password');
     expect(find.text(S.signedInAs('tester')), findsOneWidget);
-    expect(sent.last, contains('tester@users.stz-dev.github.io'));
+    expect(sent.join(), contains('tester@users.stz-dev.github.io'));
+    await t.ensureVisible(find.text(S.signOut));
     await t.tap(find.text(S.signOut));
     await t.pumpAndSettle();
     expect(find.text(S.signedInAs('tester')), findsNothing);

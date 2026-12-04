@@ -10,6 +10,7 @@ import Base from "../layouts/Base.astro";
       <button class="chip" type="button" data-tab="requests" aria-pressed="false">Заявки</button>
       <button class="chip" type="button" data-tab="events" aria-pressed="false">Ивенты</button>
       <button class="chip" type="button" data-tab="pictures" aria-pressed="false">Фото</button>
+      <button class="chip" type="button" data-tab="complaints" aria-pressed="false">Жалобы</button>
       <button class="chip" type="button" data-tab="settings" aria-pressed="false">Настройки</button>
     </div>
 
@@ -26,6 +27,15 @@ import Base from "../layouts/Base.astro";
     <section id="requests" class="stack" hidden></section>
     <section id="events" class="grid" hidden></section>
     <section id="pictures" class="grid" hidden></section>
+    <section id="complaints" class="stack" hidden>
+      <div id="report-list" class="stack"></div>
+      <h3>Заблокированные</h3>
+      <form id="block" class="row">
+        <input id="block-login" class="field admin-find" placeholder="Логин нарушителя" aria-label="Логин нарушителя" maxlength="30" />
+        <button class="button button--small button--danger">Заблокировать</button>
+      </form>
+      <div id="blocked-list" class="stack"></div>
+    </section>
 
     <section id="settings" class="form stack" hidden>
       <form id="votes" class="panel">
@@ -61,9 +71,10 @@ import Base from "../layouts/Base.astro";
 </style>
 
 <script>
-  import { admin, adminPhotos, adminSetPhoto, aiRecommend, connected, currentUser, errorText, geminiStatus, hiddenCards, isAdmin, photoUrl, publishedEvents, publishedPlaces, type PhotoItem } from "../scripts/api.ts";
+  import { admin, adminBlock, adminBlocked, adminPhotos, adminReports, adminResolve, adminSetPhoto, aiRecommend, connected, currentUser, errorText, geminiStatus, hiddenCards, isAdmin, photoUrl, publishedEvents, publishedPlaces, type PhotoItem, type Report } from "../scripts/api.ts";
   import { eventCards } from "../scripts/events.ts";
   import { merge } from "../scripts/merge.ts";
+  import { reportReasons } from "../scripts/report.ts";
   import { categories, normalize, type Place } from "../scripts/search.ts";
   import { $, h, link, toast } from "../scripts/ui.ts";
 
@@ -124,6 +135,33 @@ import Base from "../layouts/Base.astro";
     }) : [h("p", {}, "Новых фото нет.")]));
   }
 
+  const kinds: Record<Report["kind"], string> = { card: "Место", event: "Ивент", review: "Отзыв", photo: "Фото" };
+  function renderReports(list: Report[]) {
+    $("#report-list").replaceChildren(...(list.length ? list.map((r) => {
+      const place = all.find((p) => p.id === r.card);
+      const resolve = (action: "dismiss" | "delete" | "block", done: string) => act(() => adminResolve(r.kind, r.item, action), done);
+      return h("div", { class: "panel stack" },
+        h("div", { class: "row" }, h("strong", {}, kinds[r.kind]), h("span", { class: "badge badge--new" }, `Жалоб: ${r.count}`),
+          !!r.author && h("span", { class: "muted" }, `Автор: ${r.author}`)),
+        !!(r.text || place) && h("div", { "data-no-i18n": true }, r.text ?? place!.name),
+        !!r.path && h("img", { class: "admin-shot", src: photoUrl(r.path), alt: "Фото с жалобой", loading: "lazy" }),
+        h("div", { class: "muted" }, r.reasons.map((x) => reportReasons[x] ?? x).join(" · ")),
+        ...r.notes.map((n) => h("div", { class: "muted", "data-no-i18n": true }, `«${n}»`)),
+        h("div", { class: "row" },
+          !!r.card && h("a", { class: "button button--small button--ghost", href: link(`place/?id=${encodeURIComponent(r.card)}`) }, "Открыть"),
+          button("Всё в порядке", () => resolve("dismiss", "Жалоба закрыта.")),
+          button("Удалить", () => { if (confirm("Убрать эту запись?")) resolve("delete", "Запись убрана."); }, "button--danger"),
+          !!r.author && button("Удалить и заблокировать", () => { if (confirm(`Заблокировать «${r.author}» и скрыть всё написанное?`)) resolve("block", "Нарушитель заблокирован."); }, "button--danger")));
+    }) : [h("p", {}, "Жалоб нет.")]));
+  }
+
+  function renderBlocked(list: string[]) {
+    $("#blocked-list").replaceChildren(...(list.length ? list.map((name) => h("div", { class: "panel admin-row" },
+      h("strong", { "data-no-i18n": true }, name),
+      button("Разблокировать", () => act(() => adminBlock(name, false), "Разблокирован."))))
+      : [h("p", { class: "muted" }, "Пусто")]));
+  }
+
   async function load() {
     const [curated, osm, users, gone, requests, events, ai] = await Promise.all([
       fetch(link("data/curated.json")).then((r) => r.json()),
@@ -138,6 +176,8 @@ import Base from "../layouts/Base.astro";
     $("#events").replaceChildren(...(events.length ? await eventCards(events, true) : [h("p", {}, "Опубликованных ивентов нет.")]));
     // Раздел фото появляется после обновления базы: остальное работает и без него.
     adminPhotos().then(renderPhotos).catch((e) => $("#pictures").replaceChildren(h("p", {}, errorText(e))));
+    Promise.all([adminReports(), adminBlocked()]).then(([reports, blocked]) => { renderReports(reports); renderBlocked(blocked); })
+      .catch((e) => $("#report-list").replaceChildren(h("p", {}, errorText(e))));
     $("#ai-state").textContent = ai.enabled ? "Ключ задан. Рекомендации включены." : "Ключ не задан. Работает обычный поиск.";
     $<HTMLInputElement>("#ai-model").value = ai.model;
   }
@@ -149,6 +189,12 @@ import Base from "../layouts/Base.astro";
     });
   }));
   $("#find").addEventListener("input", renderCards);
+  $("#block").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const field = $<HTMLInputElement>("#block-login");
+    const name = field.value.trim();
+    if (name && confirm(`Заблокировать «${name}» и скрыть всё написанное?`)) act(async () => { await adminBlock(name, true); field.value = ""; }, "Нарушитель заблокирован.");
+  });
   $<HTMLAnchorElement>("#new-card").href = link("add/");
   $("#votes").addEventListener("submit", (e) => {
     e.preventDefault();

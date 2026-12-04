@@ -6,7 +6,9 @@
 *.p12
 *.keystore
 key.properties
-google-services.json
+# google-services.json не секрет и нужен сборке; ключ сервисного аккаунта — секрет.
+*firebase-adminsdk*.json
+*service-account*.json
 GoogleService-Info.plist
 
 # Локальные настройки (в них пути конкретного компьютера)

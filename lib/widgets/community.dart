@@ -4,9 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
 import '../l10n/strings.dart';
+import '../services/push.dart';
 import '../services/submissions.dart';
 import '../theme.dart';
 import 'common.dart';
+import 'report.dart';
 import 'shell.dart';
 
 /// Простое подтверждение перед удалением.
@@ -30,30 +32,44 @@ Future<bool> confirm(BuildContext context, String question) async =>
     false;
 
 /// Снимок во весь экран; можно приближать пальцами.
-void showPhoto(BuildContext context, String url) => showDialog<void>(
-  context: context,
-  builder: (dialog) => Dialog(
-    insetPadding: const EdgeInsets.all(8),
-    backgroundColor: Colors.black,
-    child: Stack(
-      children: [
-        InteractiveViewer(
-          maxScale: 5,
-          child: Image.network(url, errorBuilder: (_, _, _) => const _Broken()),
+void showPhoto(BuildContext context, String url, {String? reportId}) =>
+    showDialog<void>(
+      context: context,
+      builder: (dialog) => Dialog(
+        insetPadding: const EdgeInsets.all(8),
+        backgroundColor: Colors.black,
+        child: Stack(
+          children: [
+            InteractiveViewer(
+              maxScale: 5,
+              child: Image.network(
+                url,
+                errorBuilder: (_, _, _) => const _Broken(),
+              ),
+            ),
+            Positioned(
+              right: 4,
+              top: 4,
+              child: IconButton.filled(
+                tooltip: S.close,
+                onPressed: () => Navigator.pop(dialog),
+                icon: const Icon(Icons.close),
+              ),
+            ),
+            if (reportId != null)
+              Positioned(
+                left: 4,
+                top: 4,
+                child: IconButton.filled(
+                  tooltip: S.complain,
+                  onPressed: () => openReport(context, 'photo', reportId),
+                  icon: const Icon(Icons.flag_outlined),
+                ),
+              ),
+          ],
         ),
-        Positioned(
-          right: 4,
-          top: 4,
-          child: IconButton.filled(
-            tooltip: S.close,
-            onPressed: () => Navigator.pop(dialog),
-            icon: const Icon(Icons.close),
-          ),
-        ),
-      ],
-    ),
-  ),
-);
+      ),
+    );
 
 class _Broken extends StatelessWidget {
   const _Broken();
@@ -101,6 +117,7 @@ class _ParticipationState extends State<Participation> {
     try {
       final next = await service.joinEvent(widget.eventId, !_stat.going);
       if (mounted) setState(() => _stat = next);
+      if (next.going) await Push.remind();
     } catch (e) {
       if (mounted) showMessage(context, errorMessage(e));
     } finally {
@@ -271,7 +288,11 @@ class _PlaceCommunityState extends State<PlaceCommunity> {
           fit: StackFit.expand,
           children: [
             InkWell(
-              onTap: () => showPhoto(context, url),
+              onTap: () => showPhoto(
+                context,
+                url,
+                reportId: photo.mine ? null : photo.id,
+              ),
               child: Image.network(
                 url,
                 fit: BoxFit.cover,
@@ -460,6 +481,12 @@ class _PlaceCommunityState extends State<PlaceCommunity> {
                         const SizedBox(height: 4),
                         Text(r.text!, style: context.body),
                       ],
+                      if (!r.mine)
+                        TextButton.icon(
+                          onPressed: () => openReport(context, 'review', r.id),
+                          icon: const Icon(Icons.flag_outlined),
+                          label: Text(S.complain),
+                        ),
                       if (r.mine || _admin)
                         TextButton.icon(
                           onPressed: () async {

@@ -1,4 +1,6 @@
 {
   "SUPABASE_URL": "https://vdwcszrjwgxucjpxlfiu.supabase.co",
-  "SUPABASE_ANON_KEY": "sb_publishable_EugAl1F1uVRMICikHmjDRw_balAAGHv"
+  "SUPABASE_ANON_KEY": "sb_publishable_EugAl1F1uVRMICikHmjDRw_balAAGHv",
+  "TURNSTILE_SITE_KEY": "0x4AAAAAAGfgMODHqwdLXyQX",
+  "CONTACT_EMAIL": "khujanddigital@gmail.com"
 }

@@ -8,6 +8,7 @@ import '../services/submissions.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/community.dart';
+import '../widgets/report.dart';
 import '../widgets/khujand_map.dart';
 import '../widgets/shell.dart';
 import '../services/route.dart';
@@ -242,7 +243,7 @@ class _PlaceContent extends StatelessWidget {
           runSpacing: 12,
           children: [
             OutlinedButton.icon(
-              onPressed: () => showSoon(context, S.soonReport),
+              onPressed: () => openReport(context, 'card', place.id),
               icon: const Icon(Icons.flag_outlined),
               label: Text(S.report),
             ),

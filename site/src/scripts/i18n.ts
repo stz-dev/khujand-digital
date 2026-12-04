@@ -15,6 +15,10 @@ export function setLang(value: Lang) {
 
 type Pattern = [RegExp, (m: string[]) => string, (m: string[]) => string];
 const patterns: Pattern[] = [
+  [/^Фото на проверке: (\d+)\. Войдите, чтобы увидеть и проверить их\.$/, (m) => `Аксҳо дар санҷиш: ${m[1]}. Барои дидан ва санҷидан ворид шавед.`, (m) => `Photos awaiting review: ${m[1]}. Sign in to see and check them.`],
+  [/^Жалоб: (\d+)$/, (m) => `Шикоятҳо: ${m[1]}`, (m) => `Reports: ${m[1]}`],
+  [/^Автор: (.+)$/, (m) => `Муаллиф: ${m[1]}`, (m) => `Author: ${m[1]}`],
+  [/^Заблокировать «(.+)» и скрыть всё написанное\?$/, (m) => `«${m[1]}» банд шуда, ҳама навиштаҳояш пинҳон шаванд?`, (m) => `Block “${m[1]}” and hide everything they wrote?`],
   [/^Участвуют: (\d+)$/, (m) => `Иштирок мекунанд: ${m[1]}`, (m) => `Going: ${m[1]}`],
   [/^Участвовало: (\d+)$/, (m) => `Иштирок карданд: ${m[1]}`, (m) => `Attended: ${m[1]}`],
   [/^Контакт: (.+)$/, (m) => `Тамос: ${m[1]}`, (m) => `Contact: ${m[1]}`],
@@ -59,7 +63,7 @@ export function t(text: string): string {
   const entry = words[clean];
   if (entry) return wrap(entry[column]);
   // Значки в начале или конце строки не мешают переводу.
-  const icon = clean.match(/^([✨🔔◎←✓◐?⛨◷✕⚙📷📞🔒🌍+]\s*)(.+)$/u);
+  const icon = clean.match(/^([✨🔔◎←✓◐?⛨◷✕⚙📷📞🔒🌍⚑+]\s*)(.+)$/u);
   if (icon && words[icon[2]]) return wrap(icon[1] + words[icon[2]][column]);
   if (clean.endsWith(" ✕")) return wrap(`${t(clean.slice(0, -2))} ✕`);
   if (clean.includes(" · ")) return wrap(clean.split(" · ").map(t).join(" · "));

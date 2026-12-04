@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "843296946711",
+    "project_id": "khujanddigital-14137",
+    "storage_bucket": "khujanddigital-14137.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:843296946711:android:0618df8a9efe6966007a52",
+        "android_client_info": {
+          "package_name": "tj.khujanddigital.khujand_digital"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyABJKtGzd9Wa1yONJEB4Q-Q4Lk1VICk-38"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

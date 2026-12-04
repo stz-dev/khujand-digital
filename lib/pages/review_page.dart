@@ -230,6 +230,7 @@ class _PhotoQueueState extends State<_PhotoQueue> {
   List<PhotoItem> _items = const [];
   Map<String, String> _names = const {};
   int _needed = 3;
+  int _waiting = 0;
   bool _loaded = false;
   bool _busy = false;
   bool _signedIn = false;
@@ -251,6 +252,7 @@ class _PhotoQueueState extends State<_PhotoQueue> {
       setState(() {
         _items = queue.items;
         _needed = queue.needed;
+        _waiting = queue.waiting;
         _names = names;
         _signedIn = user != null;
         _loaded = _service.connected;
@@ -349,7 +351,13 @@ class _PhotoQueueState extends State<_PhotoQueue> {
       children: [
         SectionTitle(S.newPhotos),
         if (_items.isEmpty)
-          Text(S.noNewPhotos, style: context.body)
+          Text(
+            // Непроверенные снимки гостю не показываются.
+            !_signedIn && _waiting > 0
+                ? S.photosForMembers(_waiting)
+                : S.noNewPhotos,
+            style: context.body,
+          )
         else
           CardGrid(children: [for (final i in _items) _card(context, i)]),
       ],

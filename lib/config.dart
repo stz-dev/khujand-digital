@@ -30,6 +30,9 @@ abstract final class AppConfig {
   static const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
   static const supabaseAnonKey = String.fromEnvironment('SUPABASE_ANON_KEY');
 
+  /// Открытый ключ капчи Turnstile; пустой — капча выключена.
+  static const turnstileSiteKey = String.fromEnvironment('TURNSTILE_SITE_KEY');
+
   static const cityLat = 40.2833;
   static const cityLng = 69.6222;
 }

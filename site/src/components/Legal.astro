@@ -1,0 +1,29 @@
+---
+import { privacy, terms, updated } from "../scripts/legal.ts";
+
+interface Props { kind: "privacy" | "terms" }
+const document = Astro.props.kind === "privacy" ? privacy : terms;
+const email = import.meta.env.PUBLIC_CONTACT_EMAIL;
+---
+<!-- Тексты переведены заранее, поэтому общий переводчик их не трогает. -->
+{(["ru", "tg", "en"] as const).map((code) => {
+  const text = document[code];
+  return (
+    <article class="form stack legal" data-lang={code} lang={code} hidden={code !== "ru"} data-no-i18n>
+      <h1 class="page">{text.title}</h1>
+      <p>{text.intro}</p>
+      {text.sections.map(([title, ...items]) => (
+        <section class="stack">
+          <h3>{title}</h3>
+          {items.map((item) => <p>{item}</p>)}
+        </section>
+      ))}
+      <p>{email ? <>{text.contact} <a href={`mailto:${email}`}>{email}</a></> : text.noContact}</p>
+      <p class="muted">{text.date}: {updated}</p>
+    </article>
+  );
+})}
+<script>
+  import { lang } from "../scripts/i18n.ts";
+  document.querySelectorAll<HTMLElement>(".legal").forEach((el) => (el.hidden = el.dataset.lang !== lang));
+</script>

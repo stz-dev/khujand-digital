@@ -9,7 +9,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/shell.dart';
 
-enum _Tab { cards, requests, events, photos, settings }
+enum _Tab { cards, requests, events, photos, reports, settings }
 
 class _Data {
   const _Data(this.places, this.hidden, this.requests, this.events, this.ai);
@@ -38,6 +38,9 @@ class _AdminPageState extends State<AdminPage> {
   _Tab _tab = _Tab.cards;
   _Data? _data;
   List<PhotoItem> _photos = const [];
+  List<Report> _reports = const [];
+  List<String> _blocked = const [];
+  final _offender = TextEditingController();
   String? _problem;
   String _find = '';
   bool _busy = false;
@@ -54,6 +57,7 @@ class _AdminPageState extends State<AdminPage> {
     _reject.dispose();
     _key.dispose();
     _model.dispose();
+    _offender.dispose();
     super.dispose();
   }
 
@@ -68,6 +72,14 @@ class _AdminPageState extends State<AdminPage> {
       final photos = await _service.adminPhotos().catchError(
         (Object _) => <PhotoItem>[],
       );
+      var reports = <Report>[];
+      var blocked = <String>[];
+      try {
+        reports = await _service.adminReports();
+        blocked = await _service.adminBlocked();
+      } catch (_) {
+        // Жалобы появляются после обновления базы.
+      }
       final data = _Data(
         places,
         hidden,
@@ -79,6 +91,8 @@ class _AdminPageState extends State<AdminPage> {
       setState(() {
         _data = data;
         _photos = photos;
+        _reports = reports;
+        _blocked = blocked;
         _problem = null;
         _model.text = data.ai.model;
       });
@@ -313,6 +327,81 @@ class _AdminPageState extends State<AdminPage> {
     ];
   }
 
+  List<Widget> _complaints(_Data data) {
+    final names = {for (final p in data.places) p.id: p.name};
+    Future<void> resolve(Report r, String action, [String? question]) async {
+      if (question != null && !await _confirm(question)) return;
+      await _act(
+        () => _service.adminResolve(r.kind, r.item, action),
+        action == 'dismiss' ? S.reportClosed : S.deleted,
+      );
+    }
+
+    return [
+      if (_reports.isEmpty) Text(S.noReports, style: context.body),
+      for (final r in _reports) ...[
+        if (r.path != null) ...[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(Radii.s),
+            child: Image.network(
+              _service.photoUrl(r.path)!,
+              height: 160,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) =>
+                  const Icon(Icons.broken_image_outlined),
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+        _row(
+          '${S.reportKind(r.kind)}: ${r.text ?? names[r.card] ?? r.card ?? ''}',
+          [
+            S.reportsCount(r.count),
+            if (r.author != null) S.authorIs(r.author!),
+            ...r.reasons.map(S.reason),
+            ...r.notes.map((n) => '«$n»'),
+          ].join(' · '),
+          [
+            _button(S.looksFine, () => resolve(r, 'dismiss')),
+            _button(S.delete, () => resolve(r, 'delete', S.removeQuestion)),
+            if (r.author != null)
+              _button(
+                S.deleteAndBlock,
+                () => resolve(r, 'block', S.blockQuestion(r.author!)),
+              ),
+          ],
+        ),
+      ],
+      SectionTitle(S.blockedUsers, small: true),
+      TextField(
+        controller: _offender,
+        autocorrect: false,
+        maxLength: 30,
+        decoration: InputDecoration(
+          labelText: S.offenderLogin,
+          counterText: '',
+        ),
+      ),
+      const SizedBox(height: 8),
+      _button(S.block, () async {
+        final name = _offender.text.trim();
+        if (name.isEmpty || !await _confirm(S.blockQuestion(name))) return;
+        await _act(() async {
+          await _service.adminBlock(name, true);
+          _offender.clear();
+        }, S.blockedDone);
+      }),
+      const SizedBox(height: 12),
+      for (final name in _blocked)
+        _row(name, '', [
+          _button(
+            S.unblock,
+            () => _act(() => _service.adminBlock(name, false), S.unblocked),
+          ),
+        ]),
+    ];
+  }
+
   List<Widget> _settings(_Data data) {
     Widget number(TextEditingController c, String label) => Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -422,6 +511,7 @@ class _AdminPageState extends State<AdminPage> {
                             (_Tab.requests, S.requests),
                             (_Tab.events, S.events),
                             (_Tab.photos, S.photosTab),
+                            (_Tab.reports, S.reportsTab),
                             (_Tab.settings, S.settings),
                           ])
                             AppChip(
@@ -437,6 +527,7 @@ class _AdminPageState extends State<AdminPage> {
                         _Tab.requests => _requests(data),
                         _Tab.events => _events(data),
                         _Tab.photos => _pictures(data),
+                        _Tab.reports => _complaints(data),
                         _Tab.settings => _settings(data),
                       },
                     ],

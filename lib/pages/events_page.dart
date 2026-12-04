@@ -7,6 +7,7 @@ import '../services/submissions.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/community.dart';
+import '../widgets/report.dart';
 import '../widgets/shell.dart';
 import '../services/route.dart';
 
@@ -317,6 +318,14 @@ class _EventCard extends StatelessWidget {
                     .pushNamed(routePath(event.lat!, event.lng!, event.title)),
                 icon: const Icon(Icons.directions_outlined),
                 label: Text(S.route),
+              ),
+            ],
+            if (!mine) ...[
+              const SizedBox(height: 4),
+              TextButton.icon(
+                onPressed: () => openReport(context, 'event', event.id),
+                icon: const Icon(Icons.flag_outlined),
+                label: Text(S.complain),
               ),
             ],
             if (mine && !past) ...[

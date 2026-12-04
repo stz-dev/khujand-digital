@@ -4,6 +4,11 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Push-уведомления включаются, когда рядом лежит файл проекта Firebase.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "tj.khujanddigital.khujand_digital"
     // Требуется пакетом уведомлений.

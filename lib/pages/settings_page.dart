@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/strings.dart';
+import '../config.dart';
 import '../main.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -50,6 +51,19 @@ class SettingsPage extends StatelessWidget {
                             KhujandApp.of(context).toggleTheme(context),
                       ),
                     ),
+                    const SizedBox(height: 16),
+                    for (final (title, page) in [
+                      (S.rules, 'terms/'),
+                      (S.privacyPolicy, 'privacy/'),
+                    ])
+                      TextButton.icon(
+                        onPressed: () => openLink(
+                          context,
+                          Uri.parse('${AppConfig.siteUrl}$page'),
+                        ),
+                        icon: const Icon(Icons.description_outlined),
+                        label: Text(title),
+                      ),
                     const SizedBox(height: 16),
                     Text(S.language, style: context.texts.titleMedium),
                     const SizedBox(height: 8),

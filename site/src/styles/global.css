@@ -316,3 +316,12 @@ body { background:
 .viewer img { display: block; max-width: 100%; max-height: 92dvh; border-radius: var(--r-m); }
 .review { gap: 6px; padding: 14px 16px; }
 .photo-check img { width: 100%; max-height: 320px; object-fit: cover; border-radius: var(--r-s); display: block; }
+
+/* Жалобы и модерация */
+.ask { width: min(92vw, 420px); padding: 20px; border: 0; border-radius: var(--r-m); background: var(--surface); color: var(--text); }
+.ask::backdrop { background: rgba(10, 10, 16, .6); }
+.viewer__report { display: block; margin: 8px auto 0; }
+.admin-shot { max-width: 240px; border-radius: var(--r-m); }
+/* Расстояния задаёт сама колонка: свои отступы абзацев их удваивали. */
+.legal p, .legal h3, #form > p, #form .stack > p, #signed .stack > p, .ask p { margin: 0; }
+.legal section { gap: 8px; }

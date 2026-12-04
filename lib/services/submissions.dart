@@ -8,6 +8,7 @@ import '../config.dart';
 import '../data/models.dart';
 import '../l10n/strings.dart';
 
+part 'account.dart';
 part 'community.dart';
 
 /// Заявка на новое место.
@@ -218,6 +219,16 @@ class BackendError implements Exception {
     'event_over' => S.eventOver,
     'not_found' => S.noAccess,
     'not_ready' => S.notReady,
+    'email_exists' => S.emailExists,
+    'bad_email' => S.badEmail,
+    'bad_code' => S.badCode,
+    'captcha' => S.captchaFailed,
+    'mail_failed' => S.mailFailed,
+    'same_password' => S.samePassword,
+    'blocked' => S.youAreBlocked,
+    'already_reported' => S.alreadyReported,
+    'is_admin' => S.cannotBlockAdmin,
+    'last_admin' => S.lastAdmin,
     _ => S.sendFailed,
   };
 
@@ -310,6 +321,7 @@ class SubmissionService {
         'refresh_token': data['refresh_token'],
         'expires_at': data['expires_at'] ?? now + (data['expires_in'] as num),
         'user_id': user['id'],
+        'email': user['email'],
         'username':
             (user['user_metadata'] as Map?)?['username'] ??
             '${user['email']}'.split('@').first,
@@ -329,38 +341,85 @@ class SubmissionService {
   static String _authCode(String code) => switch (code) {
     'invalid_credentials' || 'Invalid login credentials' => 'bad_login',
     'user_already_exists' || 'User already registered' => 'user_exists',
-    'over_request_rate_limit' => 'slow_down',
-    'over_email_send_rate_limit' ||
-    'email_not_confirmed' ||
-    'Email not confirmed' => 'confirm_email',
+    'email_exists' => 'email_exists',
+    'email_address_invalid' || 'validation_failed' => 'bad_email',
+    'same_password' => 'same_password',
+    'over_request_rate_limit' || 'over_email_send_rate_limit' => 'slow_down',
+    'email_not_confirmed' || 'Email not confirmed' => 'confirm_email',
+    'otp_expired' ||
+    'otp_disabled' ||
+    'Token has expired or is invalid' => 'bad_code',
+    'email_address_not_authorized' || 'unexpected_failure' => 'mail_failed',
+    _ when code.contains('captcha') => 'captcha',
+    _ when code.contains('sending') => 'mail_failed',
     _ when code.contains('assword') => 'weak_password',
     _ => code,
   };
 
   /// Пароль уходит только в Supabase и нигде не сохраняется.
-  Future<void> _auth(String path, Map<String, dynamic> body) async {
-    final Map<String, dynamic> data;
+  Future<Map<String, dynamic>> _authCall(
+    String path,
+    Map<String, dynamic> body, {
+    String captcha = '',
+    String method = 'POST',
+    String? token,
+  }) async {
     try {
-      data = await _call('POST', path, body: body) as Map<String, dynamic>;
+      final data = await _call(
+        method,
+        path,
+        body: {
+          ...body,
+          if (captcha.isNotEmpty)
+            'gotrue_meta_security': {'captcha_token': captcha},
+        },
+        token: token,
+        timeout: const Duration(seconds: 30),
+      );
+      return data is Map<String, dynamic> ? data : <String, dynamic>{};
     } on BackendError catch (e) {
       throw BackendError(_authCode(e.code));
     }
+  }
+
+  /// Запоминает вход и уточняет логин: занятый получает номер на сервере.
+  Future<void> _enter(Map<String, dynamic> data) async {
     if (data['access_token'] == null) {
       throw const BackendError('confirm_email');
     }
-    await _remember(data);
+    final token = await _remember(data);
+    try {
+      final mine = await _call(
+        'POST',
+        '/rest/v1/rpc/my_profile',
+        body: <String, dynamic>{},
+        token: token,
+      );
+      if (mine case {'username': final String name}) {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(
+          _sessionKey,
+          jsonEncode({...(await _session())!, 'username': name}),
+        );
+      }
+    } catch (_) {
+      // До обновления базы профилей нет.
+    }
   }
 
-  Future<void> signUp(String username, String password) =>
-      _auth('/auth/v1/signup', {
-        'email': '$username@$loginDomain',
-        'password': password,
-        'data': {'username': username},
-      });
+  /// Старый аккаунт входит по логину, новый — по почте.
+  static String toEmail(String login) =>
+      login.contains('@') ? login : '$login@$loginDomain';
 
-  Future<void> signIn(String username, String password) => _auth(
-    '/auth/v1/token?grant_type=password',
-    {'email': '$username@$loginDomain', 'password': password},
+  Future<void> signIn(
+    String login,
+    String password, {
+    String captcha = '',
+  }) async => _enter(
+    await _authCall('/auth/v1/token?grant_type=password', {
+      'email': toEmail(login),
+      'password': password,
+    }, captcha: captcha),
   );
 
   /// Действующий пропуск вошедшего человека.

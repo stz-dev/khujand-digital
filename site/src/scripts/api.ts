@@ -5,7 +5,7 @@ const url: string = import.meta.env.PUBLIC_SUPABASE_URL ?? "";
 const key: string = import.meta.env.PUBLIC_SUPABASE_ANON_KEY ?? "";
 export const connected = !!url && !!key;
 
-interface Session { access_token: string; refresh_token: string; expires_at: number; user_id: string; username: string }
+interface Session { access_token: string; refresh_token: string; expires_at: number; user_id: string; username: string; email?: string }
 const sessionKey = "kd-account";
 // Служебный домен: на нём нет почты. Человек видит только логин.
 const loginDomain = "users.stz-dev.github.io";
@@ -28,7 +28,17 @@ const messages: Record<string, string> = {
   bad_login: "Неверный логин или пароль.",
   user_exists: "Такой логин уже занят.",
   weak_password: "Слишком простой пароль: нужно не меньше 8 символов.",
-  confirm_email: "Регистрация ещё не настроена на сервере: отключите Confirm email в Supabase.",
+  confirm_email: "Почта ещё не подтверждена.",
+  email_exists: "Эта почта уже зарегистрирована.",
+  bad_email: "Проверьте адрес почты.",
+  bad_code: "Код неверный или устарел. Запросите новый.",
+  captcha: "Проверка «я не робот» не пройдена. Попробуйте ещё раз.",
+  mail_failed: "Не получилось отправить письмо. Почта на сервере ещё не настроена или превышен лимит.",
+  same_password: "Новый пароль совпадает со старым.",
+  blocked: "Ваш аккаунт заблокирован за нарушение правил.",
+  already_reported: "Вы уже жаловались на это.",
+  is_admin: "Администратора заблокировать нельзя.",
+  last_admin: "Это единственный администратор: сначала назначьте другого.",
   slow_down: "Слишком много попыток. Подождите немного.",
   not_yours: "Изменить может только автор с того же устройства.",
   big_photo: "Не получилось прочитать картинку. Выберите JPG, PNG или WebP.",
@@ -36,7 +46,7 @@ const messages: Record<string, string> = {
   upload_denied: "Сервер не принял фото. Войдите в аккаунт ещё раз.",
   not_admin: "Это может только администратор.",
   bad_model: "Проверьте название модели.",
-  not_ready: "База данных ещё не обновлена: выполните supabase/migration_6.sql.",
+  not_ready: "База данных ещё не обновлена: выполните новые скрипты из папки supabase.",
   bad_invite: "Ссылка-приглашение больше не действует. Попросите у автора новую.",
   event_over: "Этот ивент уже прошёл.",
   not_found: "Не найдено или у вас нет доступа.",
@@ -72,41 +82,118 @@ function remember(data: any): Session {
     expires_at: data.expires_at ?? Date.now() / 1000 + data.expires_in,
     user_id: data.user.id,
     username: data.user.user_metadata?.username ?? String(data.user.email).split("@")[0],
+    email: data.user.email,
   };
   localStorage.setItem(sessionKey, JSON.stringify(session));
   return session;
 }
 
 export const usernameRule = /^[a-z0-9_]{3,20}$/;
+export const emailRule = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+export const codeRule = /^\d{6,10}$/;
 export const currentUser = (): string | undefined => readSession()?.username;
 export const signOut = () => localStorage.removeItem(sessionKey);
+/** Настоящая почта вошедшего. У старых аккаунтов по логину её нет. */
+export const currentEmail = (): string | undefined => {
+  const email = readSession()?.email;
+  return email && !email.endsWith(`@${loginDomain}`) ? email : undefined;
+};
+/** Старый аккаунт входит по логину, новый — по почте. */
+export const toEmail = (value: string) => (value.includes("@") ? value : `${value}@${loginDomain}`);
 
 const authCodes: Record<string, string> = {
   invalid_credentials: "bad_login", "Invalid login credentials": "bad_login",
   user_already_exists: "user_exists", "User already registered": "user_exists",
-  weak_password: "weak_password", over_request_rate_limit: "slow_down", over_email_send_rate_limit: "confirm_email",
+  email_exists: "email_exists", email_address_invalid: "bad_email", validation_failed: "bad_email",
+  weak_password: "weak_password", same_password: "same_password",
+  over_request_rate_limit: "slow_down", over_email_send_rate_limit: "slow_down",
   email_not_confirmed: "confirm_email", "Email not confirmed": "confirm_email",
+  otp_expired: "bad_code", otp_disabled: "bad_code", "Token has expired or is invalid": "bad_code",
+  captcha_failed: "captcha", email_address_not_authorized: "mail_failed", unexpected_failure: "mail_failed",
 };
 
-async function auth(path: string, body: object): Promise<any> {
+async function auth(path: string, body: Record<string, unknown>, captcha?: string, init: RequestInit = {}, access?: string): Promise<any> {
+  const full = captcha ? { ...body, gotrue_meta_security: { captcha_token: captcha } } : body;
   try {
-    return await call(path, { method: "POST", body: JSON.stringify(body) });
+    return await call(path, { method: "POST", ...init, body: JSON.stringify(full) }, access);
   } catch (e) {
-    if (e instanceof ApiError) throw new ApiError(authCodes[e.code] ?? (e.code.includes("Password") ? "weak_password" : e.code));
-    throw e;
+    if (!(e instanceof ApiError)) throw e;
+    const code = authCodes[e.code]
+      ?? (/captcha/i.test(e.code) ? "captcha" : /sending/i.test(e.code) ? "mail_failed" : e.code.includes("Password") ? "weak_password" : e.code);
+    throw new ApiError(code);
   }
 }
 
-/** Пароль уходит только в Supabase и нигде не сохраняется. */
-export async function signUp(username: string, password: string) {
-  const data = await auth("/auth/v1/signup", { email: `${username}@${loginDomain}`, password, data: { username } });
-  if (!data.access_token) throw new ApiError(data.identities?.length === 0 ? "user_exists" : "confirm_email");
-  remember(data);
+/** Запоминает вход и уточняет логин: занятый получает номер на сервере. */
+async function enter(data: any) {
+  const session = remember(data);
+  try {
+    const mine = await call("/rest/v1/rpc/my_profile", { method: "POST", body: "{}" }, session.access_token);
+    if (mine?.username) localStorage.setItem(sessionKey, JSON.stringify({ ...session, username: mine.username }));
+  } catch { /* до обновления базы профилей нет */ }
 }
 
-export async function signIn(username: string, password: string) {
-  remember(await auth("/auth/v1/token?grant_type=password", { email: `${username}@${loginDomain}`, password }));
+/** Пароль уходит только в Supabase и нигде не сохраняется. «code»: нужно ввести код из письма. */
+export async function signUp(username: string, email: string, password: string, captcha?: string): Promise<"ok" | "code"> {
+  const free = await call("/rest/v1/rpc/username_free", { method: "POST", body: JSON.stringify({ p_name: username }) }).catch(() => true);
+  if (free === false) throw new ApiError("user_exists");
+  const data = await auth("/auth/v1/signup", { email, password, data: { username, terms: new Date().toISOString() } }, captcha);
+  if (data.access_token) { await enter(data); return "ok"; }
+  if (data.identities?.length === 0) throw new ApiError("email_exists");
+  return "code";
 }
+
+export async function signIn(login: string, password: string, captcha?: string) {
+  await enter(await auth("/auth/v1/token?grant_type=password", { email: toEmail(login), password }, captcha));
+}
+
+export type CodeKind = "signup" | "recovery" | "email_change";
+/** Код из письма подтверждает почту и сразу впускает. */
+export async function verifyCode(type: CodeKind, email: string, code: string) {
+  await enter(await auth("/auth/v1/verify", { type, email, token: code }));
+}
+export const resendSignup = (email: string, captcha?: string) => auth("/auth/v1/resend", { type: "signup", email }, captcha);
+export const recover = (email: string, captcha?: string) => auth("/auth/v1/recover", { email }, captcha);
+export async function setPassword(password: string) {
+  await auth("/auth/v1/user", { password }, undefined, { method: "PUT" }, await token());
+}
+/** Привязывает или меняет почту: на новый адрес уходит код. */
+export async function changeEmail(email: string) {
+  await auth("/auth/v1/user", { email }, undefined, { method: "PUT" }, await token());
+}
+
+export const myProfile = (): Promise<{ username: string; blocked: boolean }> => rpc("my_profile");
+
+/** Удаляет свои файлы, затем аккаунт. Отменить нельзя. */
+export async function deleteAccount() {
+  // Проверка прежде файлов: до обновления базы ничего не стираем.
+  await myProfile();
+  const access = await token();
+  const files: { name: string }[] = await call("/storage/v1/object/list/photos", {
+    method: "POST", body: JSON.stringify({ prefix: myId(), limit: 1000 }),
+  }, access).catch(() => []);
+  if (files.length) {
+    await call("/storage/v1/object/photos", {
+      method: "DELETE", body: JSON.stringify({ prefixes: files.map((f) => `${myId()}/${f.name}`) }),
+    }, access).catch(() => {});
+  }
+  await rpc("delete_my_account");
+  signOut();
+}
+
+// ---------- жалобы ----------
+export type ReportKind = "card" | "event" | "review" | "photo";
+export const reportItem = (kind: ReportKind, item: string, reason: string, note: string) =>
+  rpc("report_item", { p_kind: kind, p_item: item, p_reason: reason, p_note: note });
+export interface Report {
+  kind: ReportKind; item: string; count: number; reasons: string[]; notes: string[];
+  author: string | null; text: string | null; path: string | null; card: string | null;
+}
+export const adminReports = (): Promise<Report[]> => rpc("admin_reports");
+export const adminResolve = (kind: ReportKind, item: string, action: "dismiss" | "delete" | "block") =>
+  rpc("admin_resolve", { p_kind: kind, p_item: item, p_action: action });
+export const adminBlocked = (): Promise<string[]> => rpc("admin_blocked");
+export const adminBlock = (login: string, blocked: boolean) => rpc("admin_block", { p_login: login, p_blocked: blocked });
 
 /** Действующий пропуск вошедшего человека. */
 async function refresh(): Promise<string> {
@@ -360,7 +447,7 @@ export interface PhotoItem {
   id: string; card: string; path: string; mine?: boolean; my_vote?: boolean | null;
   approvals: number; rejections: number; flagged?: boolean;
 }
-export async function photoQueue(): Promise<{ approvals_needed: number; rejections_needed: number; items: PhotoItem[] }> {
+export async function photoQueue(): Promise<{ approvals_needed: number; rejections_needed: number; waiting?: number; items: PhotoItem[] }> {
   return call("/rest/v1/rpc/photo_queue", { method: "POST", body: "{}" }, await maybeToken());
 }
 export const votePhoto = (id: string, approve: boolean): Promise<{ status: string }> => rpc("vote_photo", { p_id: id, p_approve: approve });

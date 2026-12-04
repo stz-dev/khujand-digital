@@ -95,11 +95,14 @@ import Base from "../layouts/Base.astro";
     );
   }
   async function loadPhotos() {
-    const { approvals_needed: needed, items } = await photoQueue();
+    const { approvals_needed: needed, items, waiting } = await photoQueue();
     const places = items.length ? await loadPlaces() : [];
     gallery.replaceChildren(...(items.length
       ? items.map((i) => photoCard(i, needed, places.find((p) => p.id === i.card)))
-      : [h("p", {}, "Новых фото нет.")]));
+      // Непроверенные снимки гостю не показываются.
+      : [!currentUser() && waiting
+        ? h("p", {}, `Фото на проверке: ${waiting}. Войдите, чтобы увидеть и проверить их.`)
+        : h("p", {}, "Новых фото нет.")]));
   }
 
   if (!connected) { say("Сервер проверки ещё не подключён."); gallery.replaceChildren(); }

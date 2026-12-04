@@ -5,6 +5,7 @@ import 'package:workmanager/workmanager.dart';
 
 import '../l10n/strings.dart';
 import '../theme.dart';
+import 'push.dart';
 import 'submissions.dart';
 import '../l10n/lang.dart';
 
@@ -55,6 +56,7 @@ abstract final class EventNotifications {
     if (!on) {
       await prefs.setBool(_enabledKey, false);
       await Workmanager().cancelByUniqueName(_task);
+      await Push.register();
       return true;
     }
     await _init();
@@ -65,6 +67,11 @@ abstract final class EventNotifications {
         ?.requestNotificationsPermission();
     if (granted == false) return false;
     await prefs.setBool(_enabledKey, true);
+    // С настоящими push опрашивать сервер незачем: иначе придёт дважды.
+    if (await Push.register()) {
+      await Workmanager().cancelByUniqueName(_task);
+      return true;
+    }
     await prefs.setString(_seenKey, DateTime.now().toUtc().toIso8601String());
     await Workmanager().registerPeriodicTask(
       _task,
@@ -79,7 +86,7 @@ abstract final class EventNotifications {
     // Фоновая проверка идёт отдельно и читает язык сама.
     await loadLang();
     final service = SubmissionService.instance;
-    if (!supported || !service.connected) return;
+    if (!supported || !service.connected || Push.active) return;
     final prefs = await SharedPreferences.getInstance();
     await prefs.reload();
     if (!(prefs.getBool(_enabledKey) ?? false)) return;

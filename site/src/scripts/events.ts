@@ -1,4 +1,5 @@
 import { admin, currentUser, errorText, eventStats, joinEvent, myId, photoUrl, type EventItem, type EventStat } from "./api.ts";
+import { reportButton } from "./report.ts";
 import { formatDateTime, h, link, routeUrl, toast } from "./ui.ts";
 
 /** «Сегодня», «Завтра» или «Через N дн.» по времени Худжанда. */
@@ -59,6 +60,7 @@ export function eventCard(event: EventItem, asAdmin = false, past = false, stat?
       }, "Маршрут"),
       !asAdmin && !past && own &&
         h("a", { class: "button button--small button--ghost", href: link(`events/add/?edit=${event.id}`) }, event.visibility === "private" ? "Изменить и пригласить" : "Изменить"),
+      !asAdmin && !own && reportButton("event", event.id),
       asAdmin && h("a", { class: "button button--small", href: link(`events/add/?admin=${event.id}`) }, "Изменить (админ)"),
       asAdmin && h("button", { class: "button button--small button--danger", type: "button", onclick: async (e: Event) => {
         const card = (e.currentTarget as HTMLElement).closest("article");

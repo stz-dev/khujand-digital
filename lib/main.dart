@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data/repository.dart';
 import 'l10n/strings.dart';
+import 'links.dart';
 import 'pages/account_page.dart';
 import 'pages/add_event_page.dart';
 import 'pages/add_place_page.dart';
@@ -18,6 +19,7 @@ import 'pages/search_page.dart';
 import 'pages/settings_page.dart';
 import 'services/ai.dart';
 import 'services/notifications.dart';
+import 'services/push.dart';
 import 'theme.dart';
 import 'widgets/splash.dart';
 import 'pages/route_page.dart';
@@ -77,9 +79,14 @@ class KhujandAppState extends State<KhujandApp> {
 
   Timer? _timer;
 
+  var _navigator = GlobalKey<NavigatorState>();
+
   @override
   void initState() {
     super.initState();
+    // Нажатие на уведомление открывает ивент.
+    Push.start((id) => _navigator.currentState?.pushNamed('/events?id=$id'))
+        .catchError((Object _) => false);
     // Пока приложение открыто, новые ивенты проверяются раз в минуту.
     if (EventNotifications.supported) {
       void check() => EventNotifications.check().catchError((Object _) {});
@@ -100,7 +107,12 @@ class KhujandAppState extends State<KhujandApp> {
   Future<void> setLang(Lang lang) async {
     if (lang == appLang) return;
     await saveLang(lang);
-    if (mounted) setState(() => _restart = '/settings');
+    if (!mounted) return;
+    setState(() {
+      _navigator = GlobalKey<NavigatorState>();
+      _restart = '/settings';
+    });
+    Push.register().catchError((Object _) => false);
   }
 
   void toggleTheme(BuildContext context) {
@@ -109,7 +121,7 @@ class KhujandAppState extends State<KhujandApp> {
   }
 
   Route<void> _route(RouteSettings settings) {
-    final uri = Uri.parse(settings.name ?? '/');
+    final uri = appUri(settings.name ?? '/');
     final segments = uri.pathSegments;
     final Widget page;
     if (segments.isNotEmpty && segments.first == 'search') {
@@ -178,6 +190,7 @@ class KhujandAppState extends State<KhujandApp> {
     return MaterialApp(
       // Смена языка пересоздаёт экраны, чтобы все тексты обновились.
       key: ValueKey(appLang),
+      navigatorKey: _navigator,
       title: S.appName,
       debugShowCheckedModeBanner: false,
       theme: buildTheme(Brightness.light, widget.fontTheme),

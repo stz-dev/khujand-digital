@@ -223,8 +223,6 @@ abstract final class S {
     'Добавление мест ещё не сделано. Сейчас это макет главной, поиска и карточки.',
   );
   static String get soonOwner => tr('Подтверждение владельца ещё не сделано.');
-  static String get soonReport =>
-      tr('Отправка сообщений об ошибках ещё не сделана.');
   static String get ok => tr('Понятно');
 
   static String get results => tr('Результаты');
@@ -596,5 +594,104 @@ abstract final class S {
     'Таких логинов нет: $l',
     'Чунин логинҳо нестанд: $l',
     'No such logins: $l',
+  );
+  static String get email => tr('Почта');
+  static String get emailOrLogin => tr('Почта или старый логин');
+  static String get forgotPassword => tr('Забыли пароль?');
+  static String get emailCode => tr('Код из письма');
+  static String get resendCode => tr('Отправить код ещё раз');
+  static String get getCode => tr('Получить код');
+  static String get confirmCode => tr('Подтвердить');
+  static String get changePassword => tr('Сменить пароль');
+  static String get codeIntro =>
+      tr('Мы отправили код на вашу почту. Проверьте и папку «Спам».');
+  static String get forgotIntro =>
+      tr('Укажите почту аккаунта: пришлём код для нового пароля.');
+  static String get resetIntro => tr(
+    'Если аккаунт с этой почтой есть, код уже отправлен. Введите его и новый пароль.',
+  );
+  static String get badEmail => tr('Проверьте адрес почты.');
+  static String get needLoginOrEmail => tr('Введите почту или логин.');
+  static String get needCode => tr('Введите код из письма.');
+  static String get needAgree =>
+      tr('Нужно принять правила и политику конфиденциальности.');
+  static String get agree =>
+      tr('Принимаю правила и политику конфиденциальности');
+  static String get rules => tr('Правила');
+  static String get privacyPolicy => tr('Политика конфиденциальности');
+  static String get codeSent => tr('Код отправлен на почту.');
+  static String get emailLinked => tr('Почта привязана.');
+  static String get newEmail => tr('Новый адрес');
+  static String get noEmailLinked => tr(
+    'Почта не привязана: если забудете пароль, восстановить его будет нельзя.',
+  );
+  static String get newPasswordTitle => tr('Новый пароль');
+  static String get passwordChanged => tr('Пароль изменён.');
+  static String get accountDeletion => tr('Удаление аккаунта');
+  static String get deleteAccountNote => tr(
+    'Удалятся ваш аккаунт, отзывы, фото, ивенты и голоса. Уже опубликованные места останутся в каталоге без вашего имени. Отменить удаление нельзя.',
+  );
+  static String get deleteAccount => tr('Удалить аккаунт');
+  static String get deleteAccountQuestion =>
+      tr('Удалить аккаунт навсегда? Отменить это нельзя.');
+  static String get accountDeleted => tr('Аккаунт удалён.');
+  static String get robotCheck => tr('Проверка «я не робот»');
+  static String get emailExists => tr('Эта почта уже зарегистрирована.');
+  static String get badCode => tr('Код неверный или устарел. Запросите новый.');
+  static String get captchaFailed =>
+      tr('Проверка «я не робот» не пройдена. Попробуйте ещё раз.');
+  static String get mailFailed => tr(
+    'Не получилось отправить письмо. Почта на сервере ещё не настроена или превышен лимит.',
+  );
+  static String get samePassword => tr('Новый пароль совпадает со старым.');
+  static String get youAreBlocked =>
+      tr('Ваш аккаунт заблокирован за нарушение правил.');
+  static String get alreadyReported => tr('Вы уже жаловались на это.');
+  static String get cannotBlockAdmin =>
+      tr('Администратора заблокировать нельзя.');
+  static String get lastAdmin =>
+      tr('Это единственный администратор: сначала назначьте другого.');
+  static String get complain => tr('Пожаловаться');
+  static String get reportTitle => tr('Жалоба модератору');
+  static String get reportNote => tr('Что не так (по желанию)');
+  static String get sendReport => tr('Отправить жалобу');
+  static String get reportSent => tr('Жалоба отправлена. Спасибо!');
+  static String get reportsTab => tr('Жалобы');
+  static String get noReports => tr('Жалоб нет.');
+  static String get looksFine => tr('Всё в порядке');
+  static String get reportClosed => tr('Жалоба закрыта.');
+  static String get removeQuestion => tr('Убрать эту запись?');
+  static String get deleteAndBlock => tr('Удалить и заблокировать');
+  static String get blockedUsers => tr('Заблокированные');
+  static String get offenderLogin => tr('Логин нарушителя');
+  static String get block => tr('Заблокировать');
+  static String get unblock => tr('Разблокировать');
+  static String get blockedDone => tr('Нарушитель заблокирован.');
+  static String get unblocked => tr('Разблокирован.');
+  static String reason(String code) => switch (code) {
+    'spam' => tr('Спам или реклама'),
+    'abuse' => tr('Оскорбления или непристойное'),
+    'wrong' => tr('Неверная информация'),
+    _ => tr('Другое'),
+  };
+  static String reportKind(String kind) => switch (kind) {
+    'review' => tr('Отзыв'),
+    'event' => tr('Ивент'),
+    'photo' => tr('Фото'),
+    _ => tr('Место'),
+  };
+  static String reportsCount(int n) =>
+      pick('Жалоб: $n', 'Шикоятҳо: $n', 'Reports: $n');
+  static String authorIs(String name) =>
+      pick('Автор: $name', 'Муаллиф: $name', 'Author: $name');
+  static String blockQuestion(String name) => pick(
+    'Заблокировать «$name» и скрыть всё написанное?',
+    '«$name» банд шуда, ҳама навиштаҳояш пинҳон шаванд?',
+    'Block “$name” and hide everything they wrote?',
+  );
+  static String photosForMembers(int n) => pick(
+    'Фото на проверке: $n. Войдите, чтобы увидеть и проверить их.',
+    'Аксҳо дар санҷиш: $n. Барои дидан ва санҷидан ворид шавед.',
+    'Photos awaiting review: $n. Sign in to see and check them.',
   );
 }

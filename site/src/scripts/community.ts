@@ -1,13 +1,15 @@
 // Отзывы со звёздами и фото жителей на странице места.
 import { addPlacePhoto, connected, currentUser, deletePlacePhoto, deleteReview, errorText, isAdmin, photoUrl, placeExtra, saveReview, type PlacePhoto, type UserReview } from "./api.ts";
+import { openReport, reportButton } from "./report.ts";
 import { formatDate, h, link, stars, toast } from "./ui.ts";
 
 export const maxPhotosAtOnce = 4;
 export const average = (list: { stars: number }[]) => list.reduce((s, r) => s + r.stars, 0) / (list.length || 1);
 
 /** Снимок во весь экран; закрывается нажатием или клавишей Esc. */
-function view(src: string) {
-  const dialog = h("dialog", { class: "viewer", "aria-label": "Фото" }, h("img", { src, alt: "Фото" }));
+function view(src: string, report?: string) {
+  const dialog = h("dialog", { class: "viewer", "aria-label": "Фото" }, h("img", { src, alt: "Фото" }),
+    !!report && h("button", { class: "button button--small viewer__report", type: "button", onclick: () => openReport("photo", report!) }, "⚑ Пожаловаться"));
   dialog.addEventListener("click", () => dialog.close());
   dialog.addEventListener("close", () => dialog.remove());
   document.body.append(dialog);
@@ -37,7 +39,7 @@ export async function community(box: HTMLElement, card: string) {
     const shots = list.map((f) => {
       const src = photoUrl(f.path)!;
       return h("figure", { class: "shot" },
-        h("img", { src, alt: "Фото места", loading: "lazy", onclick: () => view(src) }),
+        h("img", { src, alt: "Фото места", loading: "lazy", onclick: () => view(src, f.mine ? undefined : f.id) }),
         f.status === "pending" && h("span", {}, "Ждёт проверки"),
         (f.mine || admin) && h("button", { type: "button", "aria-label": "Удалить фото", onclick: () => {
           if (confirm("Удалить это фото?")) act(() => deletePlacePhoto(f.id), "Фото удалено.");
@@ -94,9 +96,11 @@ export async function community(box: HTMLElement, card: string) {
       ...list.map((r) => h("div", { class: "panel stack review" },
         h("div", { class: "row" }, h("strong", { "data-no-i18n": true }, r.login), h("span", { class: "score", "aria-label": `${r.stars} из 5` }, stars(r.stars)), h("span", { class: "muted" }, formatDate(r.date))),
         r.text && h("span", { "data-no-i18n": true }, r.text),
-        (r.mine || admin) && h("div", {}, h("button", { class: "button button--small button--ghost", type: "button", onclick: () => {
-          if (confirm("Удалить этот отзыв?")) act(() => deleteReview(r.id), "Отзыв удалён.");
-        } }, "Удалить")))),
+        h("div", { class: "row" },
+          (r.mine || admin) && h("button", { class: "button button--small button--ghost", type: "button", onclick: () => {
+            if (confirm("Удалить этот отзыв?")) act(() => deleteReview(r.id), "Отзыв удалён.");
+          } }, "Удалить"),
+          !r.mine && reportButton("review", r.id)))),
     ];
   }
 
