@@ -22,8 +22,8 @@ class Palette extends ThemeExtension<Palette> {
     line: Color(0xFFE4E2DC),
     text: Color(0xFF14161F),
     text2: Color(0xFF4A5064),
-    accent: Color(0xFF5B3DF5),
-    accentHover: Color(0xFF4527D1),
+    accent: Color(0xFF0F6B4F),
+    accentHover: Color(0xFF0A4F3A),
     onAccent: Color(0xFFFFFFFF),
   );
 
@@ -33,8 +33,8 @@ class Palette extends ThemeExtension<Palette> {
     line: Color(0xFF2A2F3C),
     text: Color(0xFFF2F1ED),
     text2: Color(0xFFAEB4C6),
-    accent: Color(0xFFA996FF),
-    accentHover: Color(0xFFBFB1FF),
+    accent: Color(0xFF5FD3A6),
+    accentHover: Color(0xFF86E0BD),
     onAccent: Color(0xFF0F1117),
   );
 
@@ -51,8 +51,8 @@ abstract final class Brand {
   static const lime = Color(0xFFC8F560);
   static const ink = Color(0xFF14161F);
   static const ink2 = Color(0xFF4A5064);
-  static const violet = Color(0xFF5B3DF5);
-  static const lavender = Color(0xFFE5DEFF);
+  static const emerald = Color(0xFF0F6B4F);
+  static const leaf = Color(0xFFD8F1E3);
   static const peach = Color(0xFFFFDDCC);
   static const mint = Color(0xFFD3F2E3);
   static const sky = Color(0xFFD6ECFF);
@@ -159,7 +159,7 @@ ThemeData buildTheme(
     focusColor: p.accent.withValues(alpha: 0.22),
     colorScheme:
         ColorScheme.fromSeed(
-          seedColor: Brand.violet,
+          seedColor: Brand.emerald,
           brightness: brightness,
         ).copyWith(
           primary: p.accent,

@@ -6,9 +6,10 @@ import house from "lucide-static/icons/house.svg?raw";
 import search from "lucide-static/icons/search.svg?raw";
 import map from "lucide-static/icons/map.svg?raw";
 import calendar from "lucide-static/icons/calendar-days.svg?raw";
-import check from "lucide-static/icons/badge-check.svg?raw";
-import settings from "lucide-static/icons/settings.svg?raw";
 import userIcon from "lucide-static/icons/circle-user-round.svg?raw";
+import plus from "lucide-static/icons/plus.svg?raw";
+import pin from "lucide-static/icons/map-pin-plus.svg?raw";
+import eventPlus from "lucide-static/icons/calendar-plus.svg?raw";
 
 interface Props { title: string; tab?: string; wide?: boolean; description?: string }
 const { title, tab, wide = false, description = `${title}: места и ивенты Худжанда в одном месте. Напишите, чего хотите.` } = Astro.props;
@@ -20,11 +21,14 @@ const tabs = [
   { id: "search", href: "search/", label: "Поиск", icon: search },
   { id: "map", href: "map/", label: "Карта", icon: map },
   { id: "events", href: "events/", label: "Ивенты", icon: calendar },
-  { id: "review", href: "review/", label: "На проверке", short: "Проверка", icon: check },
-  { id: "settings", href: "settings/", label: "Настройки", icon: settings },
+  { id: "review", href: "review/", label: "Проверка" },
 ];
-// На телефоне пять мест: настройки открываются значком в шапке.
-const bottom = tabs.filter((t) => t.id !== "settings");
+// На телефоне: две вкладки, «+» посередине и ещё две. Поиск живёт строкой на
+// главной и карте, проверка заявок и настройки — в профиле.
+const phone = [tabs[0], tabs[2], null, tabs[3], { id: "profile", href: "profile/", label: "Профиль", icon: userIcon }];
+// Страницы, у которых своей вкладки на телефоне нет, подсвечивают родительскую.
+const parent: Record<string, string> = { search: "home", review: "profile", settings: "profile" };
+const current = (id: string) => (tab === id || parent[tab ?? ""] === id ? "page" : undefined);
 ---
 <!doctype html>
 <html lang="ru">
@@ -38,9 +42,9 @@ const bottom = tabs.filter((t) => t.id !== "settings");
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={new URL(`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}logo.png`, Astro.site).href} />
-    <link rel="icon" type="image/png" href={`${base}favicon.png?v=2`} />
+    <link rel="icon" type="image/png" href={`${base}favicon.png?v=3`} />
     <link rel="apple-touch-icon" href={`${base}touch-icon.png`} />
-    <meta name="theme-color" content="#5B3DF5" />
+    <meta name="theme-color" content="#0F6B4F" />
     <link rel="preconnect" href="https://vdwcszrjwgxucjpxlfiu.supabase.co" crossorigin />
     <link rel="dns-prefetch" href="https://tile.openstreetmap.org" />
     <title>{fullTitle}</title>
@@ -59,26 +63,34 @@ const bottom = tabs.filter((t) => t.id !== "settings");
     <a class="skip" href="#main">К содержимому</a>
     <header class="header">
       <div class="container header__in">
-        <a class="logo" href={base}><img src={`${base}logo.png?v=2`} alt="" width="36" height="36" />Khujand Digital</a>
+        <a class="logo" href={base}><img src={`${base}logo.png?v=3`} alt="" width="36" height="36" />Khujand Digital</a>
         <nav class="tabs" aria-label="Разделы">
           {tabs.map((t) => <a href={base + t.href} aria-current={tab === t.id ? "page" : undefined}>{t.label}</a>)}
         </nav>
-        <a class="icon-button only-phone" href={`${base}settings/`} aria-label="Настройки"><Fragment set:html={settings} /></a>
         <select id="lang" class="lang" aria-label="Язык" data-no-i18n>
           <option value="ru">RU</option>
           <option value="tg">TJ</option>
           <option value="en">EN</option>
         </select>
-        <a class="account" href={`${base}account/`} aria-label="Аккаунт"><Fragment set:html={userIcon} /><span id="who">Войти</span></a>
+        <a class="account" href={`${base}profile/`} aria-label="Профиль" aria-current={current("profile")}><Fragment set:html={userIcon} /><span id="who">Войти</span></a>
         <a class="button header__add" href={`${base}add/`}>+ Добавить</a>
       </div>
     </header>
     <main id="main" class:list={[{ container: !wide }, "main"]}><slot /></main>
     <nav class="bottom" aria-label="Разделы">
-      {bottom.map((t) => (
-        <a href={base + t.href} aria-current={tab === t.id ? "page" : undefined}><span set:html={t.icon} /><span>{t.short ?? t.label}</span></a>
+      {phone.map((t) => t ? (
+        <a href={base + t.href} aria-current={current(t.id)}><span set:html={t.icon} /><span>{t.label}</span></a>
+      ) : (
+        <button class="bottom__plus" type="button" id="plus" aria-label="Добавить" aria-haspopup="dialog"><span set:html={plus} /></button>
       ))}
     </nav>
+    <dialog id="plus-menu" class="sheet" aria-labelledby="plus-title">
+      <h2 id="plus-title">Что добавить?</h2>
+      <a class="sheet__item" href={`${base}add/`}><span set:html={pin} /><span><strong>Место</strong><span class="muted">Кафе, магазин, услуга — то, чего нет на карте</span></span></a>
+      <a class="sheet__item" href={`${base}events/add/`}><span set:html={eventPlus} /><span><strong>Ивент</strong><span class="muted">Встреча, концерт, мастер-класс</span></span></a>
+      <p class="muted">Историю о месте (новое меню, ремонт) добавляют на его странице.</p>
+      <form method="dialog"><button class="button button--ghost">Закрыть</button></form>
+    </dialog>
     <div id="toast" class="toast" role="status"></div>
     <script>
       import { currentUser } from "../scripts/api.ts";
@@ -94,6 +106,10 @@ const bottom = tabs.filter((t) => t.id !== "settings");
       const select = document.getElementById("lang") as HTMLSelectElement;
       select.value = lang;
       select.addEventListener("change", () => setLang(select.value as Lang));
+      const menu = document.getElementById("plus-menu") as HTMLDialogElement;
+      document.getElementById("plus")!.addEventListener("click", () => menu.showModal());
+      // Нажатие по затемнению закрывает окно.
+      menu.addEventListener("click", (e) => { if (e.target === menu) menu.close(); });
       startTranslation();
       startReveal();
       watchEvents();

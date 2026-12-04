@@ -130,7 +130,7 @@ class _RoutePageState extends State<RoutePage> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Brand.violet,
+              color: Brand.emerald,
               borderRadius: BorderRadius.circular(24),
             ),
             child: Wrap(
@@ -154,7 +154,7 @@ class _RoutePageState extends State<RoutePage> {
               contentPadding: EdgeInsets.zero,
               leading: CircleAvatar(
                 radius: 14,
-                backgroundColor: Brand.lavender,
+                backgroundColor: Brand.leaf,
                 foregroundColor: Brand.ink,
                 child: Text('${i + 1}', style: const TextStyle(fontSize: 12)),
               ),

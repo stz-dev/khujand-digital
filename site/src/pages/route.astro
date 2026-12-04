@@ -82,7 +82,7 @@ import Base from "../layouts/Base.astro";
       if (mine !== request) return;
       status.textContent = "";
       const path = L.polyline(route.line, { color: "#FFFFFF", weight: 10, opacity: 0.95, interactive: false }).addTo(map);
-      const top = L.polyline(route.line, { color: "#5B3DF5", weight: 6, opacity: 1, interactive: false, dashArray: mode === "foot" ? "1 10" : undefined, lineCap: "round" }).addTo(map);
+      const top = L.polyline(route.line, { color: "#0F6B4F", weight: 6, opacity: 1, interactive: false, dashArray: mode === "foot" ? "1 10" : undefined, lineCap: "round" }).addTo(map);
       line = [path, top];
       map.fitBounds(path.getBounds(), { padding: [40, 40], maxZoom: 17 });
       $("#summary").replaceChildren(h("strong", {}, formatDuration(route.duration)), h("span", {}, formatDistance(route.distance)));

@@ -33,6 +33,15 @@ abstract final class AppConfig {
   /// Открытый ключ капчи Turnstile; пустой — капча выключена.
   static const turnstileSiteKey = String.fromEnvironment('TURNSTILE_SITE_KEY');
 
+  /// Откуда приложение узнаёт о новой версии и скачивает её.
+  static const latestReleaseApi =
+      'https://api.github.com/repos/stz-dev/khujand-digital/releases/latest';
+  static const latestReleasePage =
+      'https://github.com/stz-dev/khujand-digital/releases/latest';
+  static const apkUrl =
+      'https://github.com/stz-dev/khujand-digital/releases/latest/download/'
+      'khujand-digital.apk';
+
   static const cityLat = 40.2833;
   static const cityLng = 69.6222;
 }

@@ -49,7 +49,10 @@
 | Общие виджеты, карта, капча, жалобы | `widgets/` |
 | Модели и загрузка мест | `data/models.dart`, `data/repository.dart` |
 | Поиск и синонимы | `search.dart`, `data/synonyms.dart`, `hours.dart` |
-| Сервер: заявки, аккаунты, сообщество | `services/submissions.dart` (+ части `account.dart`, `community.dart`) |
+| Сервер: заявки, аккаунты, сообщество, история | `services/submissions.dart` (+ части `account.dart`, `community.dart`, `history.dart`) |
+| Фильтры меток | `filters.dart` |
+| История мест, лента «Сегодня» | `widgets/history.dart`, `widgets/today_feed.dart` |
+| Проверка обновлений | `services/update.dart`, `widgets/update_gate.dart` |
 | Нейросеть | `services/ai.dart` |
 | Уведомления | `services/notifications.dart`, `services/push.dart` |
 | Переводы | `l10n/lang.dart`, `l10n/strings.dart`, `l10n/words.dart` |
@@ -61,16 +64,18 @@
 
 | Что | Файл |
 |---|---|
-| Страницы | `pages/` (главная, search, map, place, route, events, add, review, account, settings, admin, privacy, terms, captcha) |
+| Страницы | `pages/` (главная, search, map, place, route, events, add, profile, review, account, settings, admin, privacy, terms, captcha) |
 | Каркас, меню | `layouts/Base.astro` |
 | Все запросы к серверу и тексты ошибок | `scripts/api.ts` |
 | Поиск | `scripts/search.ts`, `scripts/hours.ts` |
 | Объединение каталога с заявками | `scripts/merge.ts` |
 | Карта | `scripts/map.ts` |
 | Отзывы и фото; ивенты | `scripts/community.ts`, `scripts/events.ts` |
+| История мест, лента «Сегодня» | `scripts/history.ts`, `scripts/feed.ts` |
+| Фильтры меток | `scripts/filters.ts`, `scripts/filter-panel.ts` |
 | Капча, жалобы, правовые тексты | `scripts/captcha.ts`, `scripts/report.ts`, `scripts/legal.ts` |
 | Переводы | `scripts/i18n.ts`, `scripts/words.ts` |
-| Стили | `styles/global.css`, `styles/blocks.css` |
+| Стили | `styles/global.css` |
 
 `site/scripts/prepare.mjs` копирует общие данные и иллюстрации в `site/public/`
 перед запуском. Сайт статический, живёт по адресу `/khujand-digital/`:
@@ -95,14 +100,14 @@
 
 Скрипты выполняются по порядку и **уже выполнены** на рабочем сервере:
 `schema.sql` → `update_now.sql` (это обновления 2–4 одним запуском) →
-`migration_5.sql` → `migration_6.sql` → `migration_7.sql` → `push_cron.sql`.
-Выполненные скрипты не переписывай: изменения оформляй новым
+`migration_5.sql` → `migration_6.sql` → `migration_7.sql` → `push_cron.sql` →
+`migration_8.sql`. Выполненные скрипты не переписывай: изменения оформляй новым
 `migration_N.sql`.
 
 Основные таблицы: `places`, `events`, `votes`, `profiles`, `admins`,
 `hidden_cards`, `reviews`, `place_photos`, `photo_votes`, `event_members`,
 `event_invites`, `event_codes`, `reports`, `blocked_users`, `device_tokens`,
-`push_outbox`, `app_settings`, `secrets`, `ai_calls`.
+`push_outbox`, `place_history`, `history_votes`, `app_settings`, `secrets`, `ai_calls`.
 
 Правила:
 
@@ -112,7 +117,8 @@
 - Новая таблица с записями пользователей должна учитывать блокировку
   (`require_active`) и удаление аккаунта (`delete_my_account`).
 - Пороги голосов и жалоб лежат в `app_settings`: `approvals_needed`,
-  `rejections_needed`, `reports_to_hide` (по умолчанию 3).
+  `rejections_needed`, `reports_to_hide` (по умолчанию 3) и `min_build`
+  (минимальная разрешённая сборка приложения, по умолчанию 1).
 
 ## Как работают главные функции
 
@@ -136,6 +142,12 @@
 
 **Жалобы.** Несколько жалоб скрывают отзыв или фото; администратор отклоняет
 жалобу, удаляет запись или блокирует автора.
+
+**История места.** Видна сразу с меткой «Не проверено»; нейросеть может
+отправить запись модератору, голоса жителей подтверждают или скрывают её.
+
+**Обновления.** При входе приложение сравнивает свою сборку (`APP_BUILD`) с
+последним выпуском GitHub и `min_build`. Обязательное окно нельзя закрыть.
 
 **Нейросеть.** Gemini вызывается из базы (функции `ai_recommend`,
 `ai_check_place`). Ключ задаётся в админ-панели сайта и клиентам не отдаётся.

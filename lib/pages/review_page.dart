@@ -7,6 +7,7 @@ import '../services/submissions.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/community.dart';
+import '../widgets/history.dart';
 import '../widgets/login_notice.dart';
 import '../widgets/shell.dart';
 import '../services/route.dart';
@@ -207,6 +208,7 @@ class _ReviewPageState extends State<ReviewPage> {
                   },
                 ),
                 _PhotoQueue(widget.repository),
+                HistoryQueue(widget.repository),
               ],
             ),
           ),

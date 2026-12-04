@@ -1,0 +1,100 @@
+---
+import Base from "../layouts/Base.astro";
+import check from "lucide-static/icons/list-checks.svg?raw";
+import settings from "lucide-static/icons/settings.svg?raw";
+import user from "lucide-static/icons/user-cog.svg?raw";
+import shield from "lucide-static/icons/shield.svg?raw";
+import rules from "lucide-static/icons/scroll-text.svg?raw";
+import lock from "lucide-static/icons/lock.svg?raw";
+import next from "lucide-static/icons/chevron-right.svg?raw";
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+const rows = [
+  { id: "review", href: "review/", icon: check, title: "Проверка заявок", hint: "Новые места, фото и истории ждут ваших голосов" },
+  { id: "account", href: "account/", icon: user, title: "Аккаунт", hint: "Вход, почта, пароль" },
+  { id: "settings", href: "settings/", icon: settings, title: "Настройки", hint: "Тема и приложение" },
+  { id: "admin", href: "admin/", icon: shield, title: "Админ-панель", hint: "Карточки, жалобы, настройки сервера", hidden: true },
+  { id: "terms", href: "terms/", icon: rules, title: "Правила" },
+  { id: "privacy", href: "privacy/", icon: lock, title: "Политика конфиденциальности" },
+];
+---
+<Base title="Профиль" tab="profile" description="Ваш профиль в Khujand Digital: свои места и ивенты, проверка заявок и настройки.">
+  <div class="form stack">
+    <h1 class="page">Профиль</h1>
+
+    <div id="guest" class="panel stack" hidden>
+      <p>Войдите, чтобы добавлять места и истории, голосовать и видеть свои заявки.</p>
+      <p><a class="button" href={`${base}account/?next=${encodeURIComponent(`${base}profile/`)}`}>Войти или создать аккаунт</a></p>
+    </div>
+    <a id="me" class="panel who" href={`${base}account/`} hidden>
+      <span id="avatar" class="who__avatar" aria-hidden="true" data-no-i18n></span>
+      <span><strong id="name" data-no-i18n></strong><span id="mail" class="muted" data-no-i18n></span></span>
+    </a>
+
+    <nav class="menu" aria-label="Разделы профиля">
+      {rows.map((r) => (
+        <a id={`row-${r.id}`} class="menu__row" href={base + r.href} hidden={r.hidden}>
+          <span class="menu__icon" set:html={r.icon} />
+          <span class="menu__text"><strong>{r.title}</strong>{r.hint && <span class="muted">{r.hint}</span>}</span>
+          {r.id === "review" && <span id="waiting" class="counter" hidden></span>}
+          <span class="menu__next" set:html={next} />
+        </a>
+      ))}
+    </nav>
+
+    <section id="mine" class="stack" hidden>
+      <h2>Мои места</h2>
+      <div id="my-places" class="stack"><p class="muted">Загрузка…</p></div>
+      <h2>Мои ивенты</h2>
+      <div id="my-events" class="stack"><p class="muted">Загрузка…</p></div>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .who { display: flex; gap: 14px; align-items: center; text-decoration: none; }
+  .who span span, .who strong { display: block; }
+  .who strong { font-size: 20px; }
+  .who__avatar { display: grid; place-items: center; width: 56px; height: 56px; flex: none; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 24px; font-weight: 800; text-transform: uppercase; }
+</style>
+
+<script>
+  import { connected, currentEmail, currentUser, errorText, isAdmin, myItems, waitingCount } from "../scripts/api.ts";
+  import { $, formatDate, formatDateTime, h, link } from "../scripts/ui.ts";
+
+  const name = currentUser();
+  $(name ? "#me" : "#guest").hidden = false;
+  if (connected) waitingCount().then((n) => {
+    $("#waiting").textContent = String(n);
+    $("#waiting").hidden = !n;
+  });
+
+  const item = (title: string, note: string, href?: string) =>
+    h("div", { class: "panel mine-row" },
+      h("div", {}, h("strong", { "data-no-i18n": true }, title), h("div", { class: "muted" }, note)),
+      !!href && h("a", { class: "button button--small button--ghost", href }, "Открыть"));
+
+  const placeState = (r: any) => r.status === "rejected" ? "Отклонено" : r.flagged ? "Ждёт модератора"
+    : r.status !== "published" ? "На проверке" : r.verified === false ? "Не проверено" : "Опубликовано";
+
+  async function mine(box: string, table: "places" | "events", render: (r: any) => HTMLElement) {
+    try {
+      const list = await myItems(table);
+      $(box).replaceChildren(...(list.length ? list.map(render) : [h("p", { class: "muted" }, "Пока ничего нет.")]));
+    } catch (e) {
+      $(box).replaceChildren(h("p", { class: "muted" }, errorText(e)));
+    }
+  }
+
+  if (name) {
+    $("#name").textContent = name;
+    $("#avatar").textContent = name.slice(0, 1);
+    $("#mail").textContent = currentEmail() ?? "";
+    isAdmin().then((yes) => ($("#row-admin").hidden = !yes));
+    $("#mine").hidden = false;
+    mine("#my-places", "places", (r) => item(r.name, [r.action === "delete" ? "Удаление карточки" : placeState(r), formatDate(r.created_at)].join(" · "),
+      r.status === "published" && r.action !== "delete" ? link(`place/?id=user-${r.id}`) : r.status === "pending" && r.action !== "delete" ? link(`add/?edit=${r.id}`) : undefined));
+    mine("#my-events", "events", (r) => item(r.title, [formatDateTime(r.starts_at), r.status === "published" ? "Опубликовано" : r.status === "rejected" ? "Отклонено" : "На проверке"].join(" · "),
+      r.status === "published" ? link(`events/?id=${r.id}`) : link(`events/add/?edit=${r.id}`)));
+  }
+</script>

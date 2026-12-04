@@ -76,7 +76,7 @@ class _SplashGateState extends State<SplashGate>
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFF6747F8), Color(0xFF5333E6)],
+        colors: [Color(0xFF127A5A), Color(0xFF0B5C43)],
       ),
     ),
     child: AnimatedBuilder(
@@ -207,7 +207,7 @@ class _LogoPainter extends CustomPainter {
     canvas.drawPath(pin, Paint()..color = Colors.white);
     canvas.drawPath(
       _cookie(const Offset(328, 414), 104, 8, 0.1, phase * 2 * pi),
-      Paint()..color = const Color(0xFF5B3DF5),
+      Paint()..color = const Color(0xFF0F6B4F),
     );
   }
 

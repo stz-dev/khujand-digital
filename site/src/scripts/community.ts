@@ -7,7 +7,7 @@ export const maxPhotosAtOnce = 4;
 export const average = (list: { stars: number }[]) => list.reduce((s, r) => s + r.stars, 0) / (list.length || 1);
 
 /** Снимок во весь экран; закрывается нажатием или клавишей Esc. */
-function view(src: string, report?: string) {
+export function view(src: string, report?: string) {
   const dialog = h("dialog", { class: "viewer", "aria-label": "Фото" }, h("img", { src, alt: "Фото" }),
     !!report && h("button", { class: "button button--small viewer__report", type: "button", onclick: () => openReport("photo", report!) }, "⚑ Пожаловаться"));
   dialog.addEventListener("click", () => dialog.close());

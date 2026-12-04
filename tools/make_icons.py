@@ -34,14 +34,19 @@ def rounded(radius=0.23):
     return result
 
 
+def drawing():
+    """Маска самого рисунка с тенями: всё, что отличается от фона."""
+    diff = ImageChops.difference(SOURCE, gradient(S)).split()
+    strongest = ImageChops.lighter(ImageChops.lighter(diff[0], diff[1]), diff[2])
+    mask = strongest.point(lambda v: 255 if v > 4 else 0).filter(ImageFilter.MedianFilter(5))
+    return mask.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(1.5))
+
+
 def inset(scale, transparent=False):
-    """Рисунок меньшего размера на том же фоне: края смягчены, шва не видно."""
+    """Рисунок меньшего размера на том же фоне: переносится только он, шва не видно."""
     size = int(S * scale)
     small = SOURCE.resize((size, size), Image.LANCZOS)
-    edge = size // 28
-    mask = Image.new("L", (size, size), 0)
-    ImageDraw.Draw(mask).rectangle((edge, edge, size - edge, size - edge), fill=255)
-    mask = mask.filter(ImageFilter.GaussianBlur(edge / 2.5))
+    mask = drawing().resize((size, size), Image.LANCZOS)
     at = ((S - size) // 2,) * 2
     if transparent:
         result = Image.new("RGBA", (S, S), (0, 0, 0, 0))

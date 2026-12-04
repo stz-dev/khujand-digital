@@ -12,7 +12,9 @@ import '../widgets/khujand_map.dart';
 import '../widgets/map_events.dart';
 import '../widgets/search_field.dart';
 import '../widgets/shell.dart';
+import '../widgets/today_feed.dart';
 import '../l10n/lang.dart';
+import '../services/submissions.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key, required this.repository});
@@ -46,27 +48,16 @@ class _HomeContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final small = places.where((p) => p.isSmall).take(3).toList();
-    DateTime freshness(Place p) {
-      final added = p.addedAt ?? DateTime(0);
-      final checked = p.checkedAt ?? DateTime(0);
-      return added.isAfter(checked) ? added : checked;
-    }
-
-    final recent =
-        (places.where((p) => p.addedAt != null || p.checkedAt != null).toList()
-              ..sort((a, b) => freshness(b).compareTo(freshness(a))))
-            .take(3)
-            .toList();
     final collections = [
       for (final c in demoCollections)
         (c, places.where((p) => c.placeIds.contains(p.id)).toList()),
     ].where((e) => e.$2.isNotEmpty).toList();
+    final phone = context.isPhone;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(height: context.fluid(20, 72)),
+        SizedBox(height: context.fluid(16, 72)),
         if (AppConfig.showDemo) ...[
           const _DemoBadge(),
           const SizedBox(height: 12),
@@ -78,23 +69,25 @@ class _HomeContent extends StatelessWidget {
             children: [
               Semantics(
                 header: true,
-                child: Text(S.heroTitle, style: context.h1),
+                child: Text(
+                  S.heroTitle,
+                  style: phone ? context.h2 : context.h1,
+                ),
               ),
-              SizedBox(height: context.fluid(20, 32)),
+              SizedBox(height: context.fluid(14, 32)),
               SearchField(
                 places: places,
                 onSubmit: (q) => _openSearch(context, {'q': q}),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final q in S.quickQueries)
-                    AppChip(
-                      label: tr(q),
-                      onTap: () => _openSearch(context, {'q': q}),
-                    ),
+                  AppChip(
+                    label: tr('Открыто сейчас'),
+                    onTap: () => _openSearch(context, {'q': 'Открыто сейчас'}),
+                  ),
                   AppChip(
                     label: S.nearMe,
                     icon: Icons.near_me_outlined,
@@ -105,19 +98,17 @@ class _HomeContent extends StatelessWidget {
             ],
           ),
         ),
-        SectionTitle(S.wishes),
-        CategoryBlocks(
-          onSelect: (c) => _openSearch(context, {'category': c.name}),
+        const SizedBox(height: 14),
+        CategoryRounds(onSelect: (query) => _openSearch(context, query)),
+        const _CheckCard(),
+        SectionTitle(S.todayTitle, small: phone),
+        TodayFeed(places),
+        const SizedBox(height: 16),
+        OutlinedButton.icon(
+          onPressed: () => openTab(context, NavTab.events),
+          icon: const Icon(Icons.event_outlined),
+          label: Text(S.allEvents),
         ),
-        if (places.any((p) => p.id.startsWith('org-'))) ...[
-          SectionTitle(S.featured),
-          CardGrid(
-            children: [
-              for (final p in places.where((p) => p.id.startsWith('org-')))
-                PlaceCard(p),
-            ],
-          ),
-        ],
         SectionTitle(S.mapTitle),
         Raised(
           radius: Radii.l,
@@ -155,51 +146,6 @@ class _HomeContent extends StatelessWidget {
             CardGrid(children: [for (final p in items) PlaceCard(p)]),
           ],
         ],
-        if (small.isNotEmpty) ...[
-          const SizedBox(height: 48),
-          Container(
-            width: double.infinity,
-            padding: EdgeInsets.all(context.fluid(16, 32)),
-            decoration: BoxDecoration(
-              color: Brand.peach,
-              borderRadius: BorderRadius.circular(Radii.l),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(
-                    S.smallPlaces,
-                    style: context.h2.copyWith(color: Brand.ink),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  S.smallPlacesNote,
-                  style: context.body.copyWith(color: Brand.ink2),
-                ),
-                const SizedBox(height: 20),
-                CardGrid(children: [for (final p in small) PlaceCard(p)]),
-                const SizedBox(height: 16),
-                OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Brand.ink,
-                    side: const BorderSide(color: Brand.ink, width: 1.5),
-                  ),
-                  onPressed: () => _openSearch(context, {'small': '1'}),
-                  child: Text(S.showAll),
-                ),
-              ],
-            ),
-          ),
-        ],
-        if (recent.isNotEmpty) ...[
-          SectionTitle(S.recent),
-          CardGrid(
-            children: [for (final p in recent) PlaceCard(p, showDate: true)],
-          ),
-        ],
         const SizedBox(height: 64),
         const _AddCta(),
         const SizedBox(height: 16),
@@ -208,6 +154,58 @@ class _HomeContent extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Приглашение проверить чужие заявки. Нет заявок — нет карточки.
+class _CheckCard extends StatefulWidget {
+  const _CheckCard();
+
+  @override
+  State<_CheckCard> createState() => _CheckCardState();
+}
+
+class _CheckCardState extends State<_CheckCard> {
+  late var _count = SubmissionService.instance.waitingCount();
+
+  Future<void> _open() async {
+    await Navigator.of(context).pushNamed('/review');
+    // Пока человек проверял, заявок стало меньше.
+    if (mounted) {
+      setState(() {
+        _count = SubmissionService.instance.waitingCount();
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder(
+    future: _count,
+    builder: (context, snapshot) {
+      final n = snapshot.data ?? 0;
+      if (n == 0) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Material(
+          color: Brand.leaf,
+          borderRadius: BorderRadius.circular(Radii.m),
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            leading: const Icon(Icons.fact_check_outlined, color: Brand.ink),
+            title: Text(
+              S.waiting(n),
+              style: context.texts.titleMedium!.copyWith(color: Brand.ink),
+            ),
+            subtitle: Text(
+              S.waitingHint,
+              style: context.caption.copyWith(color: Brand.ink2),
+            ),
+            trailing: const Icon(Icons.chevron_right, color: Brand.ink),
+            onTap: _open,
+          ),
+        ),
+      );
+    },
+  );
 }
 
 class _DemoBadge extends StatelessWidget {
@@ -238,10 +236,10 @@ class _AddCta extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.all(context.fluid(24, 56)),
       decoration: BoxDecoration(
-        color: Brand.violet,
+        color: Brand.emerald,
         borderRadius: BorderRadius.circular(Radii.l),
         boxShadow: const [
-          BoxShadow(color: Color(0xFF3D24C4), offset: Offset(0, 5)),
+          BoxShadow(color: Color(0xFF07402F), offset: Offset(0, 5)),
         ],
       ),
       child: Column(

@@ -104,7 +104,7 @@ abstract final class EventNotifications {
           android: AndroidNotificationDetails(
             'events',
             S.events,
-            color: Brand.violet,
+            color: Brand.emerald,
             importance: Importance.high,
             priority: Priority.high,
           ),

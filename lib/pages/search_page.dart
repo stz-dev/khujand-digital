@@ -4,10 +4,12 @@ import '../config.dart';
 import '../data/demo_places.dart';
 import '../data/models.dart';
 import '../data/repository.dart';
+import '../filters.dart';
 import '../l10n/strings.dart';
 import '../search.dart';
 import '../services/ai.dart';
 import '../services/location.dart';
+import '../services/submissions.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/khujand_map.dart';
@@ -58,55 +60,152 @@ class _SearchPageState extends State<SearchPage> {
   bool _side = true;
 
   /// Фильтр меток карты.
-  bool _showPlaces = true, _showEvents = true, _verifiedOnly = false;
+  bool _showPlaces = true, _showEvents = true;
   final Set<Category> _categories = {};
+
+  /// Подробные фильтры (lib/filters.dart), общие для списка и карты.
+  final Set<String> _extra = {};
+  Marks _marks = const Marks();
 
   int get _markerFilters =>
       _categories.length +
+      _extra.length +
       (_showPlaces ? 0 : 1) +
-      (_showEvents ? 0 : 1) +
-      (_verifiedOnly ? 1 : 0);
+      (_showEvents ? 0 : 1);
+
+  List<Place> _narrow(List<Place> places) {
+    if (_extra.isEmpty) return places;
+    final now = DateTime.now();
+    return [
+      for (final p in places)
+        if (passes(
+          p,
+          _extra,
+          marks: Marks(
+            photos: _marks.photos,
+            news: _marks.news,
+            scores: PlaceRepository.scores,
+          ),
+          from: _location,
+          now: now,
+        ))
+          p,
+    ];
+  }
 
   bool _onMap(Place p) =>
-      _showPlaces &&
-      (_categories.isEmpty || _categories.any(p.inCategory)) &&
-      (!_verifiedOnly || p.verified);
+      _showPlaces && (_categories.isEmpty || _categories.any(p.inCategory));
+
+  Future<void> _loadMarks() async {
+    try {
+      final marks = await SubmissionService.instance.cardMarks();
+      if (mounted) {
+        _update(() => _marks = Marks(photos: marks.photos, news: marks.news));
+      }
+    } catch (_) {
+      // Без сервера эти два фильтра ничего не найдут.
+    }
+  }
+
+  void _flip(String token) {
+    _update(() => flip(_extra, token));
+    if (token.startsWith('d:') && _extra.contains(token) && _location == null) {
+      _locate();
+    }
+  }
+
+  /// Одна группа чипов — одна прокручиваемая строка.
+  Widget _row(BuildContext context, String title, List<Widget> chips) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: context.caption),
+            const SizedBox(height: 4),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Row(
+                children: [
+                  for (final chip in chips)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: chip,
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+
+  Widget _tokenChip(String token, String label) => AppChip(
+    label: label,
+    active: _extra.contains(token),
+    onTap: () => _flip(token),
+  );
+
+  /// Расстояние и «открыто» в списке есть среди обычных фильтров.
+  List<Widget> _extraRows(BuildContext context, {required bool onMap}) => [
+    if (onMap)
+      _row(context, S.distance, [
+        for (final km in filterDistances)
+          _tokenChip('d:$km', pick('$km км', '$km км', '$km km')),
+      ]),
+    _row(context, S.conditions, [
+      for (final (token, name) in flagFilters)
+        if (onMap || token != 'open') _tokenChip(token, tr(name)),
+    ]),
+    for (final (title, kinds) in kindGroups)
+      _row(context, tr(title), [
+        for (final k in kinds) _tokenChip(k.token, k.label),
+      ]),
+  ];
 
   Widget _markerPanel(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(S.mapMarkers, style: context.caption),
-      const SizedBox(height: 8),
+      _row(context, S.mapMarkers, [
+        AppChip(
+          label: S.placesLayer,
+          active: _showPlaces,
+          onTap: () => setState(() => _showPlaces = !_showPlaces),
+        ),
+        AppChip(
+          label: S.events,
+          active: _showEvents,
+          onTap: () => setState(() => _showEvents = !_showEvents),
+        ),
+      ]),
+      _row(context, S.category, [
+        for (final c in Category.values)
+          AppChip(
+            label: c.label,
+            active: _categories.contains(c),
+            onTap: () => setState(
+              () => _categories.contains(c)
+                  ? _categories.remove(c)
+                  : _categories.add(c),
+            ),
+          ),
+      ]),
+      ..._extraRows(context, onMap: true),
       Wrap(
         spacing: 8,
         runSpacing: 8,
         children: [
-          AppChip(
-            label: S.placesLayer,
-            active: _showPlaces,
-            onTap: () => setState(() => _showPlaces = !_showPlaces),
-          ),
-          AppChip(
-            label: S.events,
-            active: _showEvents,
-            onTap: () => setState(() => _showEvents = !_showEvents),
-          ),
-          AppChip(
-            label: S.verifiedOnly,
-            active: _verifiedOnly,
-            onTap: () => setState(() => _verifiedOnly = !_verifiedOnly),
-          ),
-          for (final c in Category.values)
-            AppChip(
-              label: c.label,
-              active: _categories.contains(c),
-              onTap: () => setState(
-                () => _categories.contains(c)
-                    ? _categories.remove(c)
-                    : _categories.add(c),
-              ),
-            ),
           AppChip(label: S.moreFilters, icon: Icons.tune, onTap: _openFilters),
+          if (_markerFilters > 0)
+            AppChip(
+              label: S.reset,
+              icon: Icons.close,
+              onTap: () => _update(() {
+                _showPlaces = _showEvents = true;
+                _categories.clear();
+                _extra.clear();
+              }),
+            ),
         ],
       ),
       const SizedBox(height: 12),
@@ -124,6 +223,7 @@ class _SearchPageState extends State<SearchPage> {
     // Место спрашиваем только потому, что человек сам попросил «рядом».
     if (parseQuery(_query).nearby) _locate();
     _askAi(_query);
+    _loadMarks();
   }
 
   @override
@@ -232,6 +332,7 @@ class _SearchPageState extends State<SearchPage> {
     _query = '';
     _parsed = {};
     _manual.clear();
+    _extra.clear();
   });
 
   void _openFilters() {
@@ -323,6 +424,7 @@ class _SearchPageState extends State<SearchPage> {
           const SmallOnly(),
         ], single: false),
         group(S.openNow, const [OpenNow()], single: false, note: S.openNowNote),
+        ..._extraRows(context, onMap: false),
         TextButton(onPressed: _reset, child: Text(S.reset)),
         const SizedBox(height: 16),
       ],
@@ -466,11 +568,11 @@ class _SearchPageState extends State<SearchPage> {
     final applied = usable(places, conditions);
     final matching = search(places, applied, from: _location, now: now);
     final byId = {for (final p in places) p.id: p};
-    final found = [
+    final found = _narrow([
       for (final id in _picks.keys) ?byId[id],
       for (final p in matching)
         if (!_picks.containsKey(p.id)) p,
-    ];
+    ]);
 
     PlaceCard card(Place p) => PlaceCard(
       p,
@@ -549,11 +651,13 @@ class _SearchPageState extends State<SearchPage> {
 
   /// Карта на весь экран; подсказки и чипы занимают не больше трети.
   Widget _mapBody(BuildContext context, List<Place> places) {
-    final found = search(
-      places,
-      usable(places, _conditions),
-      from: _location,
-      now: DateTime.now(),
+    final found = _narrow(
+      search(
+        places,
+        usable(places, _conditions),
+        from: _location,
+        now: DateTime.now(),
+      ),
     );
     return Column(
       children: [
@@ -569,7 +673,7 @@ class _SearchPageState extends State<SearchPage> {
                   constraints: BoxConstraints(
                     maxHeight:
                         MediaQuery.sizeOf(context).height *
-                        (_markers ? 0.4 : 0.25),
+                        (_markers ? 0.45 : 0.25),
                   ),
                   child: SingleChildScrollView(
                     child: Column(

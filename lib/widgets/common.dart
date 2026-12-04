@@ -175,14 +175,24 @@ String _artFor(Category c) => switch (c) {
 
 /// Фото от жителя или тематическая иллюстрация с подписью.
 class Cover extends StatelessWidget {
-  const Cover({super.key, required this.category, this.art, this.photo});
+  const Cover({
+    super.key,
+    required this.category,
+    this.art,
+    this.photo,
+    this.label = true,
+  });
   Cover.of(Place p, {super.key})
     : category = p.category,
       art = p.art,
-      photo = p.photo;
+      photo = p.photo,
+      label = true;
 
   final Category category;
   final String? art, photo;
+
+  /// Подпись «фото» или «иллюстрация»; на маленьких картинках не помещается.
+  final bool label;
 
   @override
   Widget build(BuildContext context) {
@@ -200,27 +210,32 @@ class Cover extends StatelessWidget {
           Image.network(
             photo!,
             fit: BoxFit.cover,
+            // Маленьким картинкам полный снимок в памяти не нужен.
+            cacheWidth: label
+                ? null
+                : (200 * MediaQuery.devicePixelRatioOf(context)).round(),
             semanticLabel: S.userPhoto,
             errorBuilder: (_, _, _) => picture,
           ),
-        Positioned(
-          right: 8,
-          bottom: 8,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            decoration: const ShapeDecoration(
-              color: Color(0xB814161F),
-              shape: StadiumBorder(),
-            ),
-            child: Text(
-              photo == null ? S.illustration : S.userPhoto,
-              style: context.caption.copyWith(
-                color: Colors.white,
-                fontSize: 12,
+        if (label)
+          Positioned(
+            right: 8,
+            bottom: 8,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: const ShapeDecoration(
+                color: Color(0xB814161F),
+                shape: StadiumBorder(),
+              ),
+              child: Text(
+                photo == null ? S.illustration : S.userPhoto,
+                style: context.caption.copyWith(
+                  color: Colors.white,
+                  fontSize: 12,
+                ),
               ),
             ),
           ),
-        ),
       ],
     );
   }

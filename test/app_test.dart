@@ -55,6 +55,7 @@ void main() {
     '/add?replace=demo-1',
     '/review',
     '/settings',
+    '/profile',
     '/account',
     '/admin',
     '/route?to=40.28,69.62&name=A',
@@ -273,6 +274,7 @@ void main() {
             'items': [item('mine', true), item('other', false)],
           },
           '/rest/v1/rpc/photo_queue' => {'approvals_needed': 3, 'items': []},
+          '/rest/v1/rpc/history_queue' => {'items': []},
           _ => {'status': 'pending', 'approvals': ++votes, 'rejections': 0},
         };
         return http.Response.bytes(utf8.encode(jsonEncode(body)), 200);

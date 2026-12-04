@@ -9,10 +9,13 @@ import Base from "../layouts/Base.astro";
   <div id="items" class="grid"><p>Загрузка…</p></div>
   <h2>Новые фото</h2>
   <div id="photos" class="grid"><p>Загрузка…</p></div>
+  <h2>Истории мест</h2>
+  <div id="stories" class="grid"><p>Загрузка…</p></div>
 </Base>
 
 <script>
-  import { connected, currentUser, errorText, photoQueue, photoUrl, reviewQueue, vote, votePhoto, type PhotoItem, type ReviewItem } from "../scripts/api.ts";
+  import { connected, currentUser, errorText, historyQueue, photoQueue, photoUrl, reviewQueue, vote, votePhoto, type PhotoItem, type ReviewItem } from "../scripts/api.ts";
+  import { historyCard } from "../scripts/history.ts";
   import { categories, type Category, type Place } from "../scripts/search.ts";
   import { $, cover, h, link, loadPlaces, loginNotice, routeUrl, toast } from "../scripts/ui.ts";
 
@@ -105,9 +108,22 @@ import Base from "../layouts/Base.astro";
         : h("p", {}, "Новых фото нет.")]));
   }
 
-  if (!connected) { say("Сервер проверки ещё не подключён."); gallery.replaceChildren(); }
+  const stories = $("#stories");
+  async function loadStories() {
+    const list = await historyQueue();
+    const places = list.items.length ? await loadPlaces() : [];
+    stories.replaceChildren(...(list.items.length ? list.items.map((item) => {
+      const place = places.find((p) => p.id === item.card);
+      return historyCard(item, list, loadStories, false, place
+        ? h("a", { href: link(`place/?id=${encodeURIComponent(place.id)}#history`), "data-no-i18n": true }, place.name)
+        : h("span", { class: "muted" }, "Место не найдено"));
+    }) : [h("p", {}, "Непроверенных историй нет.")]));
+  }
+
+  if (!connected) { say("Сервер проверки ещё не подключён."); gallery.replaceChildren(); stories.replaceChildren(); }
   else {
     load().catch((e) => say(errorText(e)));
     loadPhotos().catch((e) => gallery.replaceChildren(h("p", {}, errorText(e))));
+    loadStories().catch((e) => stories.replaceChildren(h("p", {}, errorText(e))));
   }
 </script>

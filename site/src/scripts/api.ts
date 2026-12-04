@@ -39,6 +39,7 @@ const messages: Record<string, string> = {
   already_reported: "Вы уже жаловались на это.",
   is_admin: "Администратора заблокировать нельзя.",
   last_admin: "Это единственный администратор: сначала назначьте другого.",
+  short_text: "Напишите хотя бы несколько слов.",
   slow_down: "Слишком много попыток. Подождите немного.",
   not_yours: "Изменить может только автор с того же устройства.",
   big_photo: "Не получилось прочитать картинку. Выберите JPG, PNG или WebP.",
@@ -182,7 +183,7 @@ export async function deleteAccount() {
 }
 
 // ---------- жалобы ----------
-export type ReportKind = "card" | "event" | "review" | "photo";
+export type ReportKind = "card" | "event" | "review" | "photo" | "history";
 export const reportItem = (kind: ReportKind, item: string, reason: string, note: string) =>
   rpc("report_item", { p_kind: kind, p_item: item, p_reason: reason, p_note: note });
 export interface Report {
@@ -239,7 +240,7 @@ export async function uploadPhoto(file: File): Promise<string> {
   return path;
 }
 
-export type UserPlace = Place & { replaces?: string; clearPhoto?: boolean };
+export type UserPlace = Place & { replaces?: string; clearPhoto?: boolean; publishedAt?: string };
 
 export const toPlace = (r: any): UserPlace => ({
   id: `user-${r.id}`, rowId: r.id, mine: !!r.author && r.author === myId(), replaces: r.replaces ?? undefined,
@@ -251,6 +252,7 @@ export const toPlace = (r: any): UserPlace => ({
   lat: r.lat ?? undefined, lng: r.lng ?? undefined, phone: r.phone ?? undefined,
   instagram: r.instagram ?? undefined, telegram: r.telegram ?? undefined, whatsapp: r.whatsapp ?? undefined,
   website: r.website ?? undefined, photo: photoUrl(r.photo), photoPath: r.photo ?? undefined, source: "user",
+  publishedAt: r.published_at ?? undefined,
 });
 
 export async function publishedPlaces(): Promise<UserPlace[]> {
@@ -453,3 +455,59 @@ export async function photoQueue(): Promise<{ approvals_needed: number; rejectio
 export const votePhoto = (id: string, approve: boolean): Promise<{ status: string }> => rpc("vote_photo", { p_id: id, p_approve: approve });
 export const adminPhotos = (): Promise<PhotoItem[]> => rpc("admin_photos");
 export const adminSetPhoto = (id: string, status: "published" | "rejected") => rpc("admin_set_photo", { p_id: id, p_status: status });
+
+// ---------- история мест ----------
+export interface HistoryItem {
+  id: string; card: string; text: string; path: string | null; date: string;
+  verified: boolean; hidden: boolean; login: string | null; mine: boolean;
+  my_vote: boolean | null; approvals: number; rejections: number;
+}
+export interface HistoryList { approvals_needed: number; rejections_needed: number; items: HistoryItem[] }
+const open = async (name: string, body: object = {}) =>
+  call(`/rest/v1/rpc/${name}`, { method: "POST", body: JSON.stringify(body) }, await maybeToken());
+export const historyList = (card: string): Promise<HistoryList> => open("history_list", { p_card: card });
+export const historyQueue = (): Promise<HistoryList> => open("history_queue");
+export const historyFeed = async (): Promise<HistoryItem[]> => (connected ? open("history_feed") : []);
+/** Свежие опубликованные фото мест. */
+export const photoFeed = async (): Promise<{ card: string; path: string; date: string }[]> => (connected ? open("photo_feed") : []);
+/** Какие карточки с фото жителей и со свежей историей: для фильтров. */
+export const cardMarks = async (): Promise<{ photos: string[]; news: string[] }> =>
+  connected ? open("card_marks") : { photos: [], news: [] };
+export async function addHistory(card: string, text: string, file?: File): Promise<{ hidden: boolean }> {
+  const id = await rpc("add_history", { p_card: card, p_text: text, p_path: file ? await uploadPhoto(file) : null });
+  // Запись уже сохранена: сбой проверки нейросетью не мешает.
+  return rpc("ai_check_history", { p_id: id }).catch(() => ({ hidden: false }));
+}
+export const deleteHistory = (id: string) => rpc("delete_history", { p_id: id });
+export const voteHistory = (id: string, approve: boolean): Promise<{ status: string }> => rpc("vote_history", { p_id: id, p_approve: approve });
+export const adminHistory = (): Promise<HistoryItem[]> => rpc("admin_history");
+export const adminSetHistory = (id: string, ok: boolean) => rpc("admin_set_history", { p_id: id, p_ok: ok });
+
+export const appConfig = (): Promise<{ min_build: number }> => open("app_config");
+
+/** Номер сборки последнего выпуска приложения из метки v1.0.N. */
+export async function latestBuild(): Promise<number | null> {
+  try {
+    const response = await fetch("https://api.github.com/repos/stz-dev/khujand-digital/releases/latest");
+    const match = response.ok && /^v?\d+\.\d+\.(\d+)$/.exec((await response.json()).tag_name);
+    return match ? Number(match[1]) : null;
+  } catch { return null; }
+}
+
+/** Свои заявки на места и свои ивенты, свежие первыми. */
+export async function myItems(table: "places" | "events"): Promise<any[]> {
+  const access = await token();
+  return call(`/rest/v1/${table}?select=*&author=eq.${myId()}&order=created_at.desc&limit=50`, {}, access);
+}
+
+/** Сколько заявок, фото и историй ждут проверки (своих и уже отмеченных не считаем). */
+export async function waitingCount(): Promise<number> {
+  const waits = (list: { mine?: boolean; my_vote?: boolean | null }[]) => list.filter((i) => !i.mine && i.my_vote == null).length;
+  const [places, photos, history] = await Promise.all([
+    reviewQueue().then((q) => waits(q.items)).catch(() => 0),
+    // Гостю сами снимки не отдаются, только их число.
+    photoQueue().then((q) => (currentUser() ? waits(q.items) : q.waiting ?? 0)).catch(() => 0),
+    historyQueue().then((q) => waits(q.items)).catch(() => 0),
+  ]);
+  return places + photos + history;
+}

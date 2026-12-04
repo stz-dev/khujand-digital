@@ -26,7 +26,7 @@ const morph = `@keyframes sp-morph{${[...shapes, shapes[0]].map((s, i) => `${i *
     <path class="sp-base" d="M243 810H414" stroke="#fff" stroke-width="51" />
     <g class="sp-pin">
       <path fill="#fff" d="M328 188C453 188 554 289 554 414C554 540 446 640 360 735Q328 765 296 735C210 640 102 540 102 414C102 289 203 188 328 188Z" />
-      <path class="sp-star" fill="#5B3DF5" d="M328 302Q343 302 358 320Q366 330 386 328Q414 328 413 356Q411 376 422 384Q440 399 440 414Q440 429 422 444Q411 452 413 472Q414 500 386 499Q366 498 358 508Q343 526 328 526Q313 526 298 508Q290 498 270 499Q242 500 243 472Q245 452 234 444Q216 429 216 414Q216 399 234 384Q245 376 243 356Q242 328 270 328Q290 330 298 320Q313 302 328 302Z" />
+      <path class="sp-star" fill="#0F6B4F" d="M328 302Q343 302 358 320Q366 330 386 328Q414 328 413 356Q411 376 422 384Q440 399 440 414Q440 429 422 444Q411 452 413 472Q414 500 386 499Q366 498 358 508Q343 526 328 526Q313 526 298 508Q290 498 270 499Q242 500 243 472Q245 452 234 444Q216 429 216 414Q216 399 234 384Q245 376 243 356Q242 328 270 328Q290 330 298 320Q313 302 328 302Z" />
     </g>
   </svg>
   <strong class="splash__name">Khujand Digital</strong>
@@ -35,7 +35,7 @@ const morph = `@keyframes sp-morph{${[...shapes, shapes[0]].map((s, i) => `${i *
 <style is:inline set:html={morph}></style>
 <style is:global>
   .splash { position: fixed; inset: 0; z-index: 3000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
-    background: linear-gradient(135deg, #6747F8, #5333E6); color: #fff;
+    background: linear-gradient(135deg, #127A5A, #0B5C43); color: #fff;
     /* Страховка: даже без скриптов заставка уходит. */
     animation: sp-out .4s ease 3.2s forwards; }
   .splash--out { animation: sp-out .4s cubic-bezier(.3,0,.8,.15) forwards; }

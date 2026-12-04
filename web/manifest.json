@@ -4,7 +4,7 @@
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FAF9F6",
-    "theme_color": "#5B3DF5",
+    "theme_color": "#0F6B4F",
     "description": "Локальный помощник по местам Худжанда",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,

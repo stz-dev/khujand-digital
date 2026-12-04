@@ -79,7 +79,7 @@ abstract final class Push {
         android: AndroidNotificationDetails(
           'events',
           S.events,
-          color: Brand.violet,
+          color: Brand.emerald,
           importance: Importance.high,
           priority: Priority.high,
         ),

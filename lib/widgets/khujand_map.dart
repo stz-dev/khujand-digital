@@ -37,7 +37,7 @@ const _darkTiles = ColorFilter.matrix(<double>[
 (Color, Color) _pinColors(Category c) => switch (c) {
   Category.food => (const Color(0xFFB84A24), Brand.peach),
   Category.coffee => (const Color(0xFF7A4B18), Brand.sand),
-  Category.friends => (Brand.violet, Brand.lavender),
+  Category.friends => (const Color(0xFF8A3B6B), const Color(0xFFF6DDEB)),
   Category.shop => (const Color(0xFF1F7A55), Brand.mint),
   Category.service => (const Color(0xFF2459B0), Brand.sky),
   Category.space => (const Color(0xFF0F6E7C), const Color(0xFFCFEDEF)),
@@ -330,7 +330,7 @@ class _KhujandMapState extends State<KhujandMap> {
               Polyline(
                 points: [for (final p in line) LatLng(p.lat, p.lng)],
                 strokeWidth: 6,
-                color: Brand.violet,
+                color: Brand.emerald,
                 borderStrokeWidth: 3,
                 borderColor: Colors.white,
               ),
@@ -391,7 +391,7 @@ class _KhujandMapState extends State<KhujandMap> {
                   child: const Icon(
                     Icons.location_on,
                     size: 48,
-                    color: Brand.violet,
+                    color: Brand.emerald,
                   ),
                 ),
               ),
@@ -404,7 +404,7 @@ class _KhujandMapState extends State<KhujandMap> {
                 child: const Icon(
                   Icons.location_on,
                   size: 48,
-                  color: Brand.violet,
+                  color: Brand.emerald,
                 ),
               ),
           ],
@@ -528,9 +528,9 @@ class _KhujandMapState extends State<KhujandMap> {
           child: Container(
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: Brand.violet,
+              color: Brand.emerald,
               shape: BoxShape.circle,
-              border: Border.all(color: Brand.lavender, width: 4),
+              border: Border.all(color: Brand.leaf, width: 4),
               boxShadow: const [
                 BoxShadow(color: Color(0x55000000), offset: Offset(0, 2)),
               ],
@@ -552,7 +552,7 @@ class _KhujandMapState extends State<KhujandMap> {
   Marker _eventMarker(CityEvent e) {
     final pin = Container(
       decoration: BoxDecoration(
-        color: e.closed ? Brand.lavender : Brand.lime,
+        color: e.closed ? Brand.leaf : Brand.lime,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: Brand.ink, width: 3),
         boxShadow: const [

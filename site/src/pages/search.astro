@@ -12,7 +12,8 @@ import Base from "../layouts/Base.astro";
   <p id="price-note" class="muted" hidden>Цены мест пока неизвестны, поэтому условие цены не применяется.</p>
   <button id="filter-button" class="button button--small button--ghost filter-button" type="button" aria-controls="panel">⚙ Фильтры</button>
   <div id="panel" class="panel filter-panel" hidden>
-    <div class="chips" id="filters"></div>
+    <div id="filters"></div>
+    <button id="clear" class="button button--small button--ghost" type="button">Сбросить фильтры</button>
   </div>
   <h2 id="count" class="count" aria-live="polite">Загрузка…</h2>
   <div id="empty" class="empty panel stack" hidden>
@@ -33,7 +34,9 @@ import Base from "../layouts/Base.astro";
 </style>
 
 <script>
-  import { aiRecommend, geminiStatus } from "../scripts/api.ts";
+  import { aiRecommend, cardMarks, geminiStatus } from "../scripts/api.ts";
+  import { chip as filterChip, filterGroups, group } from "../scripts/filter-panel.ts";
+  import { flip, knownToken, passes, type Marks } from "../scripts/filters.ts";
   import { categories, conditionKey, conditionLabel, distanceTo, parseQuery, prices, reasonFor, search, usable, withoutCondition, matches, type Condition, type Place, type Point } from "../scripts/search.ts";
   import { lang } from "../scripts/i18n.ts";
   import { $, card, filterToggle, h, link, loadPlaces, locate, toast } from "../scripts/ui.ts";
@@ -44,6 +47,9 @@ import Base from "../layouts/Base.astro";
   let places: Place[] = [];
   let conditions: Condition[] = [];
   let here: Point | undefined;
+  /** Подробные фильтры сверх понятых из запроса. */
+  let tokens = new Set<string>();
+  const marks: Marks = { photos: new Set(), news: new Set() };
   let shown = 24;
   let request = 0;
   /** Выбор нейросети: id карточки → причина. Такие карточки идут первыми. */
@@ -55,6 +61,7 @@ import Base from "../layouts/Base.astro";
     const params = new URLSearchParams();
     if (input.value) params.set("q", input.value);
     params.set("c", conditions.map(conditionKey).join(","));
+    if (tokens.size) params.set("f", [...tokens].join(","));
     if (shown > 24) params.set("n", String(shown));
     history.replaceState(history.state, "", `?${params}`);
   }
@@ -87,24 +94,29 @@ import Base from "../layouts/Base.astro";
 
   function render() {
     const applied = usable(places, conditions);
-    let found = search(places, applied, here);
+    const now = new Date();
+    const fits = (p: Place) => passes(p, tokens, marks, here, now);
+    let found = search(places, applied, here).filter(fits);
     if (picks.size) {
-      const chosen = [...picks.keys()].flatMap((id) => places.find((p) => p.id === id) ?? []);
+      const chosen = [...picks.keys()].flatMap((id) => places.find((p) => p.id === id) ?? []).filter(fits);
       found = [...chosen, ...found.filter((p) => !picks.has(p.id))];
     }
     $("#price-note").hidden = applied.length === conditions.length;
-    badgeCount(conditions.length + (here ? 1 : 0));
+    badgeCount(conditions.length + tokens.size + (here ? 1 : 0));
     $("#conditions").replaceChildren(...conditions.map((c) => chip(`${conditionLabel(c)} ✕`, true, () => toggle(c))));
-    const priced = places.some((p) => p.avgPrice !== undefined);
     const options: Condition[] = [
       { type: "open" },
       ...Object.keys(categories).map((value) => ({ type: "category", value }) as Condition),
-      ...(priced ? Object.keys(prices).map((value) => ({ type: "price", value }) as Condition) : []),
     ];
+    const rows = [...document.querySelectorAll("#filters .chips")].map((row) => row.scrollLeft);
     $("#filters").replaceChildren(
-      chip("Рядом со мной", !!here, nearby),
-      ...options.map((c) => chip(c.type === "price" ? prices[c.value] : conditionLabel(c), has(c), () => toggle(c))),
+      group("Основное", [
+        filterChip("Рядом со мной", !!here, nearby),
+        ...options.map((c) => chip(conditionLabel(c), has(c), () => toggle(c))),
+      ]),
+      ...filterGroups(tokens, narrow, { open: false, priced: places.some((p) => p.avgPrice !== undefined) }),
     );
+    document.querySelectorAll("#filters .chips").forEach((row, i) => (row.scrollLeft = rows[i] ?? 0));
     $("#count").textContent = found.length ? `Найдено: ${found.length}` : "Ничего не нашлось. Уберите часть условий.";
     $("#empty").hidden = !!found.length;
     $("#results").replaceChildren(...found.slice(0, shown).map((p, i) =>
@@ -115,6 +127,18 @@ import Base from "../layouts/Base.astro";
   async function nearby() {
     try { here = await locate(); } catch (e) { toast((e as Error).message); }
     render();
+  }
+
+  async function narrow(token: string) {
+    if (token.startsWith("d:") && !tokens.has(token) && !here) {
+      // Для расстояния нужно знать, где человек.
+      await nearby();
+      if (!here) return;
+    }
+    flip(tokens, token);
+    shown = 24;
+    render();
+    save();
   }
 
   /** Сначала сразу обычный поиск, затем нейросеть поднимает лучшее наверх. */
@@ -155,13 +179,20 @@ import Base from "../layouts/Base.astro";
     run(input.value);
   });
   $<HTMLAnchorElement>("#add-missing").href = link("add/");
-  $("#reset").addEventListener("click", () => { input.value = ""; run(""); });
+  $("#reset").addEventListener("click", () => { input.value = ""; tokens.clear(); run(""); });
+  $("#clear").addEventListener("click", () => { tokens.clear(); here = undefined; input.value = ""; run(""); });
   $("#more").addEventListener("click", () => { shown += 24; render(); save(); });
   // Место прокрутки запоминается перед уходом на карточку.
   addEventListener("pagehide", () => history.replaceState({ y: scrollY }, ""));
 
   const params = new URLSearchParams(location.search);
   input.value = params.get("q") ?? "";
+  tokens = new Set((params.get("f") ?? "").split(",").filter(knownToken));
+  cardMarks().then((found) => {
+    marks.photos = new Set(found.photos);
+    marks.news = new Set(found.news);
+    if (places.length) render();
+  }).catch(() => {});
   loadPlaces()
     .then((list) => {
       places = list;
@@ -171,6 +202,8 @@ import Base from "../layouts/Base.astro";
       if (saved !== null) { conditions = saved.split(",").flatMap(fromKey); render(); }
       else if (category) { conditions = fromKey(`category:${category}`); render(); save(); }
       else run(input.value);
+      // Расстояние из адреса снова требует место человека.
+      if ([...tokens].some((t) => t.startsWith("d:"))) nearby();
       if (history.state?.y) scrollTo(0, history.state.y);
     })
     .catch(() => { $("#count").textContent = "Не удалось загрузить места. Обновите страницу."; });

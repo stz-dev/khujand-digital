@@ -7,6 +7,8 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/shell.dart';
 import '../services/submissions.dart';
+import '../services/update.dart';
+import '../widgets/update_gate.dart';
 import '../l10n/lang.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -42,6 +44,7 @@ class SettingsPage extends StatelessWidget {
                       ),
                     ),
                     const _AdminTile(),
+                    const _UpdateTile(),
                     const SizedBox(height: 16),
                     Raised(
                       child: SwitchListTile(
@@ -124,4 +127,67 @@ class _AdminTileState extends State<_AdminTile> {
             ),
           ),
   );
+}
+
+/// Обновить приложение позже или проверить, есть ли новая версия.
+class _UpdateTile extends StatefulWidget {
+  const _UpdateTile();
+
+  @override
+  State<_UpdateTile> createState() => _UpdateTileState();
+}
+
+class _UpdateTileState extends State<_UpdateTile> {
+  bool _busy = false;
+
+  Future<void> _check() async {
+    setState(() => _busy = true);
+    try {
+      final update = await Updates.instance.check();
+      if (mounted && update == null) showMessage(context, S.upToDate);
+    } catch (_) {
+      if (mounted) showMessage(context, S.updateCheckFailed);
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Future<void> _download() async {
+    if (!await downloadUpdate() && mounted) showMessage(context, S.linkFailed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final updates = Updates.instance;
+    if (!updates.enabled) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: Raised(
+        child: ValueListenableBuilder(
+          valueListenable: updates.found,
+          builder: (context, update, _) => ListTile(
+            leading: Badge(
+              isLabelVisible: update != null,
+              child: const Icon(Icons.system_update),
+            ),
+            title: Text(update == null ? S.checkUpdates : S.updateNow),
+            subtitle: Text(
+              update == null
+                  ? S.installedVersion(versionName(updates.build))
+                  : S.versionLine(
+                      versionName(updates.build),
+                      versionName(update.latest),
+                    ),
+            ),
+            trailing: _busy
+                ? const SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.chevron_right),
+            onTap: _busy ? null : (update == null ? _check : _download),
+          ),
+        ),
+      ),
+    );
+  }
 }

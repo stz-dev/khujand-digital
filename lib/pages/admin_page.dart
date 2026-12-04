@@ -5,11 +5,12 @@ import '../data/repository.dart';
 import '../l10n/strings.dart';
 import '../search.dart';
 import '../services/submissions.dart';
+import '../services/update.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/shell.dart';
 
-enum _Tab { cards, requests, events, photos, reports, settings }
+enum _Tab { cards, requests, events, photos, stories, reports, settings }
 
 class _Data {
   const _Data(this.places, this.hidden, this.requests, this.events, this.ai);
@@ -35,9 +36,15 @@ class _AdminPageState extends State<AdminPage> {
   final _reject = TextEditingController(text: '3');
   final _key = TextEditingController();
   final _model = TextEditingController();
+  final _build = TextEditingController();
+
+  /// 0 — база ещё не обновлена, настройки версии нет.
+  int _minBuild = 0;
+  int? _latest;
   _Tab _tab = _Tab.cards;
   _Data? _data;
   List<PhotoItem> _photos = const [];
+  List<HistoryItem> _stories = const [];
   List<Report> _reports = const [];
   List<String> _blocked = const [];
   final _offender = TextEditingController();
@@ -57,6 +64,7 @@ class _AdminPageState extends State<AdminPage> {
     _reject.dispose();
     _key.dispose();
     _model.dispose();
+    _build.dispose();
     _offender.dispose();
     super.dispose();
   }
@@ -72,6 +80,14 @@ class _AdminPageState extends State<AdminPage> {
       final photos = await _service.adminPhotos().catchError(
         (Object _) => <PhotoItem>[],
       );
+      final stories = await _service.adminHistory().catchError(
+        (Object _) => <HistoryItem>[],
+      );
+      final minimum = await _service.minBuild().catchError((Object _) => 0);
+      final latest = await Updates.instance
+          .latestBuild()
+          .then<int?>((n) => n)
+          .catchError((Object _) => null);
       var reports = <Report>[];
       var blocked = <String>[];
       try {
@@ -91,6 +107,10 @@ class _AdminPageState extends State<AdminPage> {
       setState(() {
         _data = data;
         _photos = photos;
+        _stories = stories;
+        _minBuild = minimum;
+        _latest = latest;
+        _build.text = '$minimum';
         _reports = reports;
         _blocked = blocked;
         _problem = null;
@@ -327,6 +347,55 @@ class _AdminPageState extends State<AdminPage> {
     ];
   }
 
+  List<Widget> _history(_Data data) {
+    final names = {for (final p in data.places) p.id: p.name};
+    return [
+      if (_stories.isEmpty) Text(S.noStories, style: context.body),
+      for (final h in _stories) ...[
+        if (h.path != null) ...[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(Radii.s),
+            child: Image.network(
+              _service.photoUrl(h.path)!,
+              height: 160,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) =>
+                  const Icon(Icons.broken_image_outlined),
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+        _row(
+          names[h.card] ?? h.card,
+          [
+            formatDate(h.date.toLocal()),
+            ?h.login,
+            if (h.hidden) S.waitingModerator,
+            h.text,
+          ].join(' · '),
+          [
+            if (!h.verified || h.hidden)
+              _button(
+                S.publish,
+                () => _act(
+                  () => _service.adminSetHistory(h.id, true),
+                  S.votePublished,
+                ),
+              ),
+            _button(S.removeEntry, () async {
+              if (await _confirm(S.deleteStory)) {
+                await _act(
+                  () => _service.adminSetHistory(h.id, false),
+                  S.entryRemoved,
+                );
+              }
+            }),
+          ],
+        ),
+      ],
+    ];
+  }
+
   List<Widget> _complaints(_Data data) {
     final names = {for (final p in data.places) p.id: p.name};
     Future<void> resolve(Report r, String action, [String? question]) async {
@@ -430,6 +499,32 @@ class _AdminPageState extends State<AdminPage> {
           await _service.adminSetSetting('rejections_needed', no);
         }, S.saved);
       }),
+      if (_minBuild > 0) ...[
+        const SizedBox(height: 24),
+        Text(S.appUpdates, style: context.h3),
+        if (_latest case final latest?)
+          Text(S.latestVersion(versionName(latest)), style: context.caption),
+        const SizedBox(height: 8),
+        number(_build, S.minBuildLabel),
+        Text(S.minBuildNote, style: context.caption),
+        const SizedBox(height: 8),
+        _button(S.save, () async {
+          final value = int.tryParse(_build.text.trim()) ?? 0;
+          if (value < 1 || value > 1000000) {
+            showMessage(context, S.minBuildRange);
+            return;
+          }
+          // Выше последнего выпуска: заставить обновиться пока нечем.
+          if (_latest case final latest? when value > latest && value > 1) {
+            showMessage(context, S.minBuildTooHigh(versionName(latest)));
+            return;
+          }
+          await _act(
+            () => _service.adminSetSetting('min_build', value),
+            S.saved,
+          );
+        }),
+      ],
       const SizedBox(height: 24),
       Text(S.geminiTitle, style: context.h3),
       Text(data.ai.enabled ? S.keySet : S.keyMissing, style: context.caption),
@@ -511,6 +606,7 @@ class _AdminPageState extends State<AdminPage> {
                             (_Tab.requests, S.requests),
                             (_Tab.events, S.events),
                             (_Tab.photos, S.photosTab),
+                            (_Tab.stories, S.storiesTab),
                             (_Tab.reports, S.reportsTab),
                             (_Tab.settings, S.settings),
                           ])
@@ -527,6 +623,7 @@ class _AdminPageState extends State<AdminPage> {
                         _Tab.requests => _requests(data),
                         _Tab.events => _events(data),
                         _Tab.photos => _pictures(data),
+                        _Tab.stories => _history(data),
                         _Tab.reports => _complaints(data),
                         _Tab.settings => _settings(data),
                       },

@@ -14,14 +14,17 @@ import 'pages/add_place_page.dart';
 import 'pages/events_page.dart';
 import 'pages/home_page.dart';
 import 'pages/place_page.dart';
+import 'pages/profile_page.dart';
 import 'pages/review_page.dart';
 import 'pages/search_page.dart';
 import 'pages/settings_page.dart';
 import 'services/ai.dart';
 import 'services/notifications.dart';
 import 'services/push.dart';
+import 'services/update.dart';
 import 'theme.dart';
 import 'widgets/splash.dart';
+import 'widgets/update_gate.dart';
 import 'pages/route_page.dart';
 import 'services/route.dart';
 import 'pages/admin_page.dart';
@@ -79,11 +82,41 @@ class KhujandAppState extends State<KhujandApp> {
 
   Timer? _timer;
 
+  late final AppLifecycleListener _lifecycle;
+
+  /// Необязательное обновление предлагается один раз за запуск.
+  bool _offered = false;
+
+  Future<void> _checkUpdate() async {
+    try {
+      final update = await Updates.instance.check();
+      if (update == null || update.required || _offered || !mounted) return;
+      final context = _navigator.currentState?.overlay?.context;
+      if (context == null || !context.mounted) return;
+      _offered = true;
+      await showDialog<void>(
+        context: context,
+        builder: (_) => UpdateDialog(update),
+      );
+    } catch (_) {
+      // Без интернета приложение работает как обычно.
+    }
+  }
+
   var _navigator = GlobalKey<NavigatorState>();
 
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        if (!Updates.instance.recent) _checkUpdate();
+      },
+    );
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await Updates.instance.restore();
+      await _checkUpdate();
+    });
     // Нажатие на уведомление открывает ивент.
     Push.start((id) => _navigator.currentState?.pushNamed('/events?id=$id'))
         .catchError((Object _) => false);
@@ -98,6 +131,7 @@ class KhujandAppState extends State<KhujandApp> {
   @override
   void dispose() {
     _timer?.cancel();
+    _lifecycle.dispose();
     super.dispose();
   }
 
@@ -161,6 +195,8 @@ class KhujandAppState extends State<KhujandApp> {
       page = AdminPage(repository: widget.repository);
     } else if (uri.path == '/review') {
       page = ReviewPage(repository: widget.repository);
+    } else if (uri.path == '/profile') {
+      page = ProfilePage(repository: widget.repository);
     } else if (uri.path == '/account') {
       page = const AccountPage();
     } else if (uri.path == '/settings') {
@@ -198,6 +234,7 @@ class KhujandAppState extends State<KhujandApp> {
       themeMode: _mode,
       initialRoute: _restart ?? widget.initialRoute,
       onGenerateRoute: _route,
+      builder: (context, child) => UpdateGate(child: child!),
       // Прямая ссылка открывает главную и поверх неё нужную страницу.
       onGenerateInitialRoutes: (name) => [
         _route(const RouteSettings(name: '/')),

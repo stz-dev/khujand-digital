@@ -78,7 +78,8 @@ enum NavTab {
   search(Icons.search, '/search'),
   map(Icons.map_outlined, '/search?view=map'),
   events(Icons.event_outlined, '/events'),
-  review(Icons.verified_outlined, '/review');
+  review(Icons.fact_check_outlined, '/review'),
+  profile(Icons.account_circle_outlined, '/profile');
 
   const NavTab(this.icon, this.route);
   final IconData icon;
@@ -90,11 +91,74 @@ enum NavTab {
     map => S.map,
     events => S.events,
     review => S.review,
+    profile => S.profile,
+  };
+
+  /// Вкладки в шапке большого экрана.
+  static const header = [home, search, map, events, review];
+
+  /// Нижняя панель телефона; null — кнопка «+» посередине.
+  static const bar = [home, map, null, events, profile];
+
+  /// Поиск и проверка своей вкладки на телефоне не имеют.
+  NavTab get onBar => switch (this) {
+    search => home,
+    review => profile,
+    _ => this,
   };
 
   /// Для нижней панели: длинные слова не переносятся.
   String get shortLabel =>
       this == events && appLang == Lang.tg ? 'Чорабинӣ' : label;
+}
+
+/// Что добавить: место или ивент.
+Future<void> showAddMenu(BuildContext context) {
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (sheet) {
+      void go(String route) {
+        Navigator.pop(sheet);
+        Navigator.of(context).pushNamed(route);
+      }
+
+      return SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(header: true, child: Text(S.addWhat, style: sheet.h3)),
+              const SizedBox(height: 8),
+              ListTile(
+                leading: Icon(
+                  Icons.add_location_alt_outlined,
+                  color: sheet.colors.accent,
+                ),
+                title: Text(S.addPlaceShort),
+                subtitle: Text(S.addPlaceHint),
+                onTap: () => go('/add'),
+              ),
+              ListTile(
+                leading: Icon(
+                  Icons.event_available_outlined,
+                  color: sheet.colors.accent,
+                ),
+                title: Text(S.addEventShort),
+                subtitle: Text(S.addEventHint),
+                onTap: () => go('/events/add'),
+              ),
+              const SizedBox(height: 8),
+              Text(S.addStoryHint, style: sheet.caption),
+            ],
+          ),
+        ),
+      );
+    },
+  );
 }
 
 void openTab(BuildContext context, NavTab tab) {
@@ -145,26 +209,44 @@ class PageShell extends StatelessWidget {
           ],
         ),
       ),
-      bottomNavigationBar: context.isDesktop
-          ? null
-          : NavigationBar(
-              backgroundColor: context.colors.surface,
-              selectedIndex: tab?.index ?? 0,
-              indicatorColor: tab == null ? Colors.transparent : Brand.lavender,
-              onDestinationSelected: (i) => _select(context, NavTab.values[i]),
-              destinations: [
-                for (final item in NavTab.values)
-                  NavigationDestination(
-                    icon: Icon(item.icon),
-                    // На лавандовой подложке значок тёмный в обеих темах.
-                    selectedIcon: Icon(
-                      item.icon,
-                      color: tab == item ? Brand.ink : null,
-                    ),
-                    label: item.shortLabel,
-                  ),
-              ],
+      bottomNavigationBar: context.isDesktop ? null : _bar(context),
+    );
+  }
+
+  Widget _bar(BuildContext context) {
+    final active = tab?.onBar;
+    final index = active == null ? -1 : NavTab.bar.indexOf(active);
+    return NavigationBar(
+      backgroundColor: context.colors.surface,
+      selectedIndex: index < 0 ? 0 : index,
+      indicatorColor: index < 0 ? Colors.transparent : Brand.leaf,
+      onDestinationSelected: (i) {
+        final next = NavTab.bar[i];
+        next == null ? showAddMenu(context) : _select(context, next);
+      },
+      destinations: [
+        for (final item in NavTab.bar)
+          if (item == null)
+            NavigationDestination(
+              icon: CircleAvatar(
+                radius: 22,
+                backgroundColor: context.colors.accent,
+                child: Icon(Icons.add, color: context.colors.onAccent),
+              ),
+              label: '',
+              tooltip: S.addPlace,
+            )
+          else
+            NavigationDestination(
+              icon: Icon(item.icon),
+              // На светлой подложке значок тёмный в обеих темах.
+              selectedIcon: Icon(
+                item.icon,
+                color: active == item ? Brand.ink : null,
+              ),
+              label: item.shortLabel,
             ),
+      ],
     );
   }
 }
@@ -225,7 +307,7 @@ class AppHeader extends StatelessWidget {
                     scrollDirection: Axis.horizontal,
                     child: Row(
                       children: [
-                        for (final item in NavTab.values)
+                        for (final item in NavTab.header)
                           Padding(
                             padding: const EdgeInsets.only(right: 4),
                             child: TextButton(
@@ -249,23 +331,19 @@ class AppHeader extends StatelessWidget {
                 Expanded(
                   child: Align(alignment: Alignment.centerLeft, child: logo),
                 ),
-              IconButton(
-                tooltip: S.settings,
-                onPressed: () => Navigator.of(context).pushNamed('/settings'),
-                icon: const Icon(Icons.settings_outlined),
-              ),
-              if (phone)
-                IconButton.filled(
-                  tooltip: S.addPlace,
-                  onPressed: () => openAddPlace(context),
-                  icon: const Icon(Icons.add),
-                )
-              else
+              // На телефоне и планшете «+» и профиль живут в нижней панели.
+              if (desktop) ...[
+                IconButton(
+                  tooltip: S.profile,
+                  onPressed: () => onSelect(NavTab.profile),
+                  icon: const Icon(Icons.account_circle_outlined),
+                ),
                 FilledButton.icon(
                   onPressed: () => openAddPlace(context),
                   icon: const Icon(Icons.add),
                   label: Text(S.addPlace),
                 ),
+              ],
             ],
           ),
         ),

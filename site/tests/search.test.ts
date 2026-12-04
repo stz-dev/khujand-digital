@@ -4,7 +4,8 @@ import { test } from "node:test";
 import { demoPlaces } from "../src/scripts/demo.ts";
 import { merge } from "../src/scripts/merge.ts";
 import { openAt } from "../src/scripts/hours.ts";
-import { parseQuery, search, similarName, usable, withoutCondition } from "../src/scripts/search.ts";
+import { flip, isKind, knownToken, passes } from "../src/scripts/filters.ts";
+import { parseQuery, search, similarName, usable, withoutCondition, type Place } from "../src/scripts/search.ts";
 
 const ids = (q: string) => search(demoPlaces, parseQuery(q).conditions).map((p) => p.id).sort();
 
@@ -91,3 +92,32 @@ test("правки и удаление карточек", () => {
   assert.equal(merge(curated, [], ["org-samo-coworking"]).length, 5);
   assert.equal(merge(curated, [{ ...edit, replaces: "osm-missing" }]).length, 6);
 });
+
+test("фильтры меток: типы складываются, остальные условия вместе", () => {
+  const marks = { photos: new Set(["b"]), news: new Set(["a"]) };
+  const place = (id: string, typeLabel: string, extra: Partial<Place> = {}): Place =>
+    ({ id, name: id, category: "service", typeLabel, source: "osm", ...extra });
+  const a = place("a", "Банк", { phone: "1", lat: 40.28, lng: 69.62, score: [4.5, 3] });
+  const b = place("b", "Аптека", { openingHours: "24/7", lat: 40.4, lng: 69.62 });
+  const user = place("c", "Добавлено жителем", { source: "user", name: "Аптека у дома", verified: false });
+  const found = (...tokens: string[]) => [a, b, user].filter((p) => passes(p, new Set(tokens), marks, { lat: 40.28, lng: 69.62 })).map((p) => p.id);
+  assert.deepEqual(found(), ["a", "b", "c"]);
+  assert.deepEqual(found("k:bank", "k:pharmacy"), ["a", "b", "c"]);
+  assert.deepEqual(found("k:pharmacy", "verified"), ["b"]);
+  assert.deepEqual(found("d:1"), ["a"]);
+  assert.deepEqual(found("rating"), ["a"]);
+  assert.deepEqual(found("photo"), ["b"]);
+  assert.deepEqual(found("phone"), ["a"]);
+  assert.deepEqual(found("hours", "open"), ["b"]);
+  assert.deepEqual(found("news"), ["a"]);
+  assert.ok(!isKind(place("d", "Банкетный зал", { source: "user", name: "Банкет" }), "bank"));
+});
+test("расстояние выбирается одно, незнакомые фильтры отбрасываются", () => {
+  const chosen = new Set(["d:1", "phone"]);
+  flip(chosen, "d:5");
+  assert.deepEqual([...chosen], ["phone", "d:5"]);
+  flip(chosen, "phone");
+  assert.deepEqual([...chosen], ["d:5"]);
+  assert.deepEqual(["k:bank", "d:2", "d:3", "k:zzz", "open", "x"].filter(knownToken), ["k:bank", "d:3", "open"]);
+});
+

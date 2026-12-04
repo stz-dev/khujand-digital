@@ -8,6 +8,7 @@ import '../services/submissions.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/community.dart';
+import '../widgets/history.dart';
 import '../widgets/report.dart';
 import '../widgets/khujand_map.dart';
 import '../widgets/shell.dart';
@@ -153,6 +154,7 @@ class _PlaceContent extends StatelessWidget {
           SectionTitle(S.about, small: true),
           Text(place.description, style: context.body),
         ],
+        PlaceHistory(place),
         SectionTitle(S.address, small: true),
         Text(
           place.address.isEmpty

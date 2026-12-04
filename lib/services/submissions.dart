@@ -10,6 +10,7 @@ import '../l10n/strings.dart';
 
 part 'account.dart';
 part 'community.dart';
+part 'history.dart';
 
 /// Заявка на новое место.
 class Draft {
@@ -229,6 +230,7 @@ class BackendError implements Exception {
     'already_reported' => S.alreadyReported,
     'is_admin' => S.cannotBlockAdmin,
     'last_admin' => S.lastAdmin,
+    'short_text' => S.shortText,
     _ => S.sendFailed,
   };
 

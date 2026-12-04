@@ -1,24 +1,28 @@
 ---
 import DownloadApp from "../components/DownloadApp.astro";
 import Base from "../layouts/Base.astro";
-import "../styles/blocks.css";
-import { art } from "../components/art.ts";
 import utensils from "lucide-static/icons/utensils.svg?raw";
 import coffee from "lucide-static/icons/coffee.svg?raw";
 import users from "lucide-static/icons/users.svg?raw";
 import store from "lucide-static/icons/store.svg?raw";
 import wrench from "lucide-static/icons/wrench.svg?raw";
 import school from "lucide-static/icons/graduation-cap.svg?raw";
+import pill from "lucide-static/icons/pill.svg?raw";
+import grid from "lucide-static/icons/layout-grid.svg?raw";
+import check from "lucide-static/icons/list-checks.svg?raw";
+import next from "lucide-static/icons/chevron-right.svg?raw";
 
 const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
-const quick = ["Кафе", "Кофе", "Коворкинг", "Аптека", "Открыто сейчас", "Рядом со мной"];
-const blocks = [
-  { id: "food", css: "eat", title: "Поесть", icon: utensils, art: art.eat, wide: true },
-  { id: "coffee", css: "coffee", title: "Выпить кофе", icon: coffee, art: art.coffee, wide: true },
-  { id: "friends", css: "friends", title: "Пойти с друзьями", icon: users, art: art.friends },
-  { id: "shop", css: "shops", title: "Магазины", icon: store, art: art.shops },
-  { id: "service", css: "services", title: "Услуги", icon: wrench, art: art.services },
-  { id: "space", css: "space", title: "Учёба и коворкинги", icon: school, art: art.space, full: true },
+const quick = ["Открыто сейчас", "Рядом со мной"];
+const rounds = [
+  { query: "?category=food", css: "food", title: "Поесть", icon: utensils },
+  { query: "?category=coffee", css: "coffee", title: "Кофе", icon: coffee },
+  { query: "?category=friends", css: "friends", title: "С друзьями", icon: users },
+  { query: "?category=shop", css: "shop", title: "Магазины", icon: store },
+  { query: "?category=service", css: "service", title: "Услуги", icon: wrench },
+  { query: "?category=space", css: "space", title: "Учёба", icon: school },
+  { query: `?q=${encodeURIComponent("Аптека")}`, css: "pharmacy", title: "Аптеки", icon: pill },
+  { query: "", css: "all", title: "Все", icon: grid },
 ];
 ---
 <Base title="Khujand Digital" tab="home">
@@ -34,29 +38,23 @@ const blocks = [
       {quick.map((q) => <a class="chip" href={`${base}search/?q=${encodeURIComponent(q)}`}>{q}</a>)}
     </div>
     </div>
-    <img class="hero__art" src={`${base}art/hero.svg`} alt="" width="640" height="520" fetchpriority="high" />
+    <img class="hero__art" src={`${base}art/hero.svg`} alt="" width="640" height="520" />
   </section>
 
-  <h2>Чего хочется?</h2>
-  <div class="cats">
-    {blocks.map((b) => (
-      <a class:list={["cat", "reveal", `cat--${b.css}`, { "cat--wide": b.wide, "cat--full": b.full }]} href={`${base}search/?category=${b.id}`}>
-        <span class="cat__in">
-          <span class="cat__text">
-            <span class="cat__icon" set:html={b.icon} />
-            <span class="cat__title">{b.title}</span>
-          </span>
-          <Fragment set:html={b.art} />
-        </span>
-      </a>
+  <nav class="rounds" aria-label="Категории">
+    {rounds.map((r) => (
+      <a class={`round round--${r.css}`} href={`${base}search/${r.query}`}><span class="round__icon" set:html={r.icon} /><span>{r.title}</span></a>
     ))}
-  </div>
+  </nav>
 
-  <h2>Кофе, учёба и работа</h2>
-  <div id="featured" class="grid"></div>
+  <a id="check" class="check-card" href={`${base}review/`} hidden>
+    <span class="check-card__icon" set:html={check} />
+    <span><strong id="check-count"></strong><span class="muted">Подтвердите новые места, фото и истории</span></span>
+    <span class="check-card__next" set:html={next} />
+  </a>
 
-  <h2>Ближайшие ивенты</h2>
-  <div id="events" class="grid"></div>
+  <h2>Сегодня в Худжанде</h2>
+  <div id="today" class="feed"><p class="muted">Загрузка…</p></div>
   <p><a class="button button--ghost" href={`${base}events/`}>Все ивенты</a></p>
 
   <h2>Худжанд на карте</h2>
@@ -77,28 +75,20 @@ const blocks = [
   </footer>
 </Base>
 
-<style>
-  .cat__icon :global(svg) { width: 36px; height: 36px; }
-  .cats :global(.cat__art) { display: block; }
-  @media (min-width: 901px) { .cat--full { grid-column: span 6; } }
-  .cat { box-shadow: 0 4px 0 rgba(20, 22, 31, 0.1), 0 10px 18px var(--shadow); }
-</style>
-
 <script>
-  import { publishedEvents } from "../scripts/api.ts";
-  import { eventCards } from "../scripts/events.ts";
-  import { $, card, h, loadPlaces } from "../scripts/ui.ts";
+  import { connected, publishedEvents, publishedPlaces, waitingCount } from "../scripts/api.ts";
+  import { todayFeed } from "../scripts/feed.ts";
+  import { $, loadPlaces } from "../scripts/ui.ts";
 
   const all = loadPlaces();
-  all.then((places) => $("#featured").replaceChildren(...places.filter((p) => p.id.startsWith("org-")).map((p) => card(p))))
-    .catch(() => $("#featured").replaceChildren(h("p", { class: "muted" }, "Не удалось загрузить каталог.")));
-
   const upcoming = publishedEvents();
-  upcoming
-    .then(async (list) => $("#events").replaceChildren(
-      ...(list.length ? await eventCards(list.slice(0, 3)) : [h("p", { class: "muted" }, "Пока нет опубликованных ивентов.")]),
-    ))
-    .catch(() => $("#events").replaceChildren(h("p", { class: "muted" }, "Не удалось загрузить ивенты.")));
+  todayFeed($("#today"), all, upcoming, publishedPlaces());
+
+  if (connected) waitingCount().then((n) => {
+    if (!n) return;
+    $("#check-count").textContent = `Ждут проверки: ${n}`;
+    $("#check").hidden = false;
+  });
 
   // Карта грузится только когда до неё долистали: первый экран остаётся лёгким.
   new IntersectionObserver(async (entries, observer) => {

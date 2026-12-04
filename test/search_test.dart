@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:khujand_digital/filters.dart';
 import 'package:khujand_digital/data/demo_places.dart';
 import 'package:khujand_digital/data/models.dart';
 import 'package:khujand_digital/data/repository.dart';
@@ -185,5 +186,64 @@ void main() {
     expect(openAt('Mo-Sa 09:00-12:00, 13:00-18:00', 0, 750), isFalse);
     expect(openAt('Su-Sa 9:00 AM-7:00 PM', 2, 18 * 60), isTrue);
     expect(openAt('PH,Mo-Su 08:00', 0, 600), isNull);
+  });
+
+  test('фильтры меток: типы складываются, остальные условия вместе', () {
+    Place place(
+      String id,
+      String type, {
+      String? phone,
+      String? hours,
+      SourceStatus status = SourceStatus.osm,
+      String name = 'x',
+      bool verified = true,
+    }) => Place(
+      id: id,
+      name: name,
+      category: Category.service,
+      kind: PlaceKind.service,
+      typeLabel: type,
+      phone: phone,
+      openingHours: hours,
+      status: status,
+      verified: verified,
+      lat: id == 'a' ? 40.28 : 40.4,
+      lng: 69.62,
+    );
+    final all = [
+      place('a', 'Банк', phone: '1'),
+      place('b', 'Аптека', hours: '24/7'),
+      place(
+        'c',
+        'Добавлено жителем',
+        status: SourceStatus.user,
+        name: 'Аптека у дома',
+        verified: false,
+      ),
+    ];
+    const marks = Marks(photos: {'b'}, news: {'a'}, scores: {'a': (4.5, 3)});
+    List<String> found(Set<String> filters) => [
+      for (final p in all)
+        if (passes(
+          p,
+          filters,
+          marks: marks,
+          from: const GeoPoint(40.28, 69.62),
+          now: DateTime.now(),
+        ))
+          p.id,
+    ];
+    expect(found({}), ['a', 'b', 'c']);
+    expect(found({'k:bank', 'k:pharmacy'}), ['a', 'b', 'c']);
+    expect(found({'k:pharmacy', 'verified'}), ['b']);
+    expect(found({'d:1'}), ['a']);
+    expect(found({'rating'}), ['a']);
+    expect(found({'photo'}), ['b']);
+    expect(found({'phone'}), ['a']);
+    expect(found({'hours', 'open'}), ['b']);
+    expect(found({'news'}), ['a']);
+    final chosen = {'d:1', 'phone'};
+    flip(chosen, 'd:5');
+    expect(chosen, {'phone', 'd:5'});
   });
 }

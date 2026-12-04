@@ -6,7 +6,7 @@ import Base from "../layouts/Base.astro";
     <div class="container map-bar">
       <h1 class="visually">Карта Худжанда</h1>
       <form id="where" class="where" role="search">
-        <input id="q" type="search" placeholder="Улица, микрорайон, ориентир" aria-label="Поиск места на карте" maxlength="120" />
+        <input id="q" type="search" placeholder="Место, улица или ориентир" aria-label="Поиск места на карте" maxlength="120" />
         <button class="button button--small">Найти</button>
       </form>
       <ul id="results" class="found" aria-live="polite" hidden></ul>
@@ -15,10 +15,8 @@ import Base from "../layouts/Base.astro";
         <strong id="count" aria-live="polite">Загрузка…</strong>
       </div>
       <div id="filter-panel" class="panel filter-panel" hidden>
-        <span class="muted">Метки на карте</span>
-        <div id="layers" class="chips"></div>
-        <span class="muted">Категории мест</span>
-        <div id="filters" class="chips"></div>
+        <div id="filters"></div>
+        <button id="clear" class="button button--small button--ghost" type="button">Сбросить фильтры</button>
       </div>
     </div>
     <div id="map" class="map map--full" aria-label="Карта Худжанда"></div>
@@ -28,10 +26,12 @@ import Base from "../layouts/Base.astro";
 <script>
   import L from "leaflet";
   import { findLocation, type Found } from "../scripts/geocode.ts";
-  import { eventStats, publishedEvents, type EventStat } from "../scripts/api.ts";
+  import { cardMarks, eventStats, publishedEvents, type EventStat } from "../scripts/api.ts";
+  import { chip, filterGroups, group } from "../scripts/filter-panel.ts";
+  import { flip, knownToken, passes, type Marks } from "../scripts/filters.ts";
   import { addLocateButton, createCluster, createMap, eventMarker, placeMarker } from "../scripts/map.ts";
-  import { categories, matches, type Category, type Place } from "../scripts/search.ts";
-  import { $, filterToggle, h, loadPlaces, routeUrl } from "../scripts/ui.ts";
+  import { categories, matches, parseQuery, search, usable, type Category, type Place, type Point } from "../scripts/search.ts";
+  import { $, filterToggle, h, loadPlaces, locate, routeUrl, toast } from "../scripts/ui.ts";
 
   const map = createMap($("#map"));
   addLocateButton(map);
@@ -39,6 +39,7 @@ import Base from "../layouts/Base.astro";
   map.addLayer(cluster);
 
   const results = $("#results");
+  let all: Place[] = [];
   let pin: L.Marker | undefined;
   function show(found: Found) {
     results.hidden = true;
@@ -49,32 +50,55 @@ import Base from "../layouts/Base.astro";
     map.setView([found.lat, found.lng], 17);
     pin.openPopup();
   }
+  const option = (name: string, details: string, onclick: () => void) =>
+    h("li", {}, h("button", { type: "button", onclick }, h("strong", { "data-no-i18n": true }, name), h("span", { class: "muted" }, details)));
+  /** Места каталога, подходящие под запрос: «аптека», «открыто кафе», название. */
+  function ownPlaces(text: string): HTMLElement[] {
+    const conditions = usable(all, parseQuery(text).conditions);
+    if (!conditions.length) return [];
+    return search(all.filter((p) => p.lat !== undefined), conditions, here).slice(0, 6).map((p) =>
+      option(p.name, [p.typeLabel, p.address].filter(Boolean).join(" · "), () => {
+        results.hidden = true;
+        map.setView([p.lat!, p.lng!], 18);
+        // Метка может прятаться в кластере или фильтром: ставим свою.
+        pin?.remove();
+        const own = placeMarker(p);
+        pin = own.addTo(map);
+        own.openPopup();
+      }));
+  }
   $("#where").addEventListener("submit", async (e) => {
     e.preventDefault();
     const text = $<HTMLInputElement>("#q").value;
     if (text.trim().length < 2) return;
+    const own = ownPlaces(text);
     results.hidden = false;
-    results.replaceChildren(h("li", { class: "muted" }, "Ищем…"));
+    results.replaceChildren(...own, h("li", { class: "muted" }, "Ищем…"));
     try {
       const found = await findLocation(text);
-      if (found.length === 1) return show(found[0]);
-      results.replaceChildren(...(found.length
-        ? found.map((f) => h("li", {}, h("button", { type: "button", onclick: () => show(f) }, h("strong", {}, f.name), h("span", { class: "muted" }, f.details))))
-        : [h("li", { class: "muted" }, "В Худжанде такое место не найдено.")]));
+      if (!own.length && found.length === 1) return show(found[0]);
+      const rest = found.map((f) => option(f.name, f.details, () => show(f)));
+      results.replaceChildren(...(own.length || rest.length ? [...own, ...rest] : [h("li", { class: "muted" }, "В Худжанде такое место не найдено.")]));
     } catch {
-      results.replaceChildren(h("li", { class: "muted" }, "Поиск на карте сейчас недоступен. Попробуйте позже."));
+      results.replaceChildren(...own, h("li", { class: "muted" }, "Поиск на карте сейчас недоступен. Попробуйте позже."));
     }
   });
   // Ссылка вида map/?q=адрес сразу ищет его (для мест без точки на карте).
   const asked = new URLSearchParams(location.search).get("q");
-  if (asked) { $<HTMLInputElement>("#q").value = asked.slice(0, 120); $<HTMLFormElement>("#where").requestSubmit(); }
+  if (asked) $<HTMLInputElement>("#q").value = asked.slice(0, 120);
   $("#q").addEventListener("input",() => { if (!$<HTMLInputElement>("#q").value) { results.hidden = true; pin?.remove(); } });
 
-  // Фильтр меток: что показывать и какие категории. Выбор запоминается.
-  interface Filter { places: boolean; events: boolean; verified: boolean; open: boolean; categories: Category[] }
+  // Фильтр меток: что показывать и какие места. Выбор запоминается.
   const filterKey = "kd-map-filter";
-  const filter: Filter = { places: true, events: true, verified: false, open: false, categories: [] };
-  try { Object.assign(filter, JSON.parse(localStorage.getItem(filterKey) ?? "{}")); } catch {}
+  const filter = { places: true, events: true, categories: [] as Category[], tokens: new Set<string>() };
+  try {
+    const saved = JSON.parse(localStorage.getItem(filterKey) ?? "{}");
+    filter.places = saved.places !== false;
+    filter.events = saved.events !== false;
+    filter.categories = (saved.categories ?? []).filter((c: string) => c in categories);
+    // Прежние отдельные переключатели стали обычными фильтрами.
+    filter.tokens = new Set([...(saved.tokens ?? []), ...(saved.verified ? ["verified"] : []), ...(saved.open ? ["open"] : [])].filter(knownToken));
+  } catch {}
   const badgeCount = filterToggle($<HTMLButtonElement>("#filter-button"), $("#filter-panel"), "kd-filters-map");
   // Панель меняет высоту карты.
   $("#filter-button").addEventListener("toggled", () => map.invalidateSize());
@@ -83,47 +107,76 @@ import Base from "../layouts/Base.astro";
   let markers: (readonly [Place, L.Marker])[] = [];
   let events: L.Marker[] = [];
   let loaded = false;
-  const chip = (label: string, pressed: boolean, onclick: () => void) =>
-    h("button", { class: "chip", type: "button", "aria-pressed": String(pressed), onclick }, label);
+  let here: Point | undefined;
+  const marks: Marks = { photos: new Set(), news: new Set() };
   function change(apply: () => void) {
     apply();
-    try { localStorage.setItem(filterKey, JSON.stringify(filter)); } catch {}
+    try { localStorage.setItem(filterKey, JSON.stringify({ ...filter, tokens: [...filter.tokens] })); } catch {}
     render();
+    map.invalidateSize();
+  }
+  /** Для расстояния нужно знать, где человек. */
+  async function whereAmI() {
+    try { here = await locate(); return true; }
+    catch (e) { toast((e as Error).message); return false; }
+  }
+  async function toggle(token: string) {
+    if (token.startsWith("d:") && !filter.tokens.has(token) && !here && !(await whereAmI())) return;
+    change(() => flip(filter.tokens, token));
   }
   function render() {
     const visible = !filter.places ? [] : markers.filter(([p]) =>
       (!filter.categories.length || filter.categories.some((value) => matches(p, { type: "category", value })))
-      && (!filter.verified || p.verified !== false)
-      && (!filter.open || matches(p, { type: "open" })));
+      && passes(p, filter.tokens, marks, here));
     cluster.clearLayers();
     cluster.addLayers(visible.map(([, marker]) => marker));
     eventLayer.clearLayers();
     if (filter.events) events.forEach((e) => eventLayer.addLayer(e));
     if (loaded) $("#count").textContent = filter.events && events.length
       ? `Мест: ${visible.length} · ивентов: ${events.length}` : `Мест: ${visible.length}`;
-    badgeCount(filter.categories.length + Number(!filter.places) + Number(!filter.events) + Number(filter.verified) + Number(filter.open));
-    $("#layers").replaceChildren(
-      chip("Места", filter.places, () => change(() => (filter.places = !filter.places))),
-      chip("Ивенты", filter.events, () => change(() => (filter.events = !filter.events))),
-      chip("Только проверенные", filter.verified, () => change(() => (filter.verified = !filter.verified))),
-      chip("Открыто сейчас", filter.open, () => change(() => (filter.open = !filter.open))),
+    badgeCount(filter.categories.length + filter.tokens.size + Number(!filter.places) + Number(!filter.events));
+    // Перерисовка не должна возвращать прокрученные строки в начало.
+    const rows = [...document.querySelectorAll("#filters .chips")].map((row) => row.scrollLeft);
+    const top = $("#filter-panel").scrollTop;
+    $("#filters").replaceChildren(
+      group("Метки на карте", [
+        chip("Места", filter.places, () => change(() => (filter.places = !filter.places))),
+        chip("Ивенты", filter.events, () => change(() => (filter.events = !filter.events))),
+      ]),
+      group("Категории мест", Object.entries(categories).map(([id, label]) => {
+        const value = id as Category;
+        return chip(label, filter.categories.includes(value), () => change(() => {
+          filter.categories = filter.categories.includes(value) ? filter.categories.filter((c) => c !== value) : [...filter.categories, value];
+        }));
+      })),
+      ...filterGroups(filter.tokens, toggle, { priced: all.some((p) => p.avgPrice !== undefined) }),
     );
-    $("#filters").replaceChildren(...Object.entries(categories).map(([id, label]) => {
-      const value = id as Category;
-      return chip(label, filter.categories.includes(value), () => change(() => {
-        filter.categories = filter.categories.includes(value) ? filter.categories.filter((c) => c !== value) : [...filter.categories, value];
-      }));
-    }));
+    document.querySelectorAll("#filters .chips").forEach((row, i) => (row.scrollLeft = rows[i] ?? 0));
+    $("#filter-panel").scrollTop = top;
   }
+  $("#clear").addEventListener("click", () => change(() => {
+    filter.places = filter.events = true;
+    filter.categories = [];
+    filter.tokens.clear();
+  }));
   render();
+  // Сохранённое расстояние снова требует место человека.
+  if ([...filter.tokens].some((t) => t.startsWith("d:"))) whereAmI().then((ok) => { if (!ok) for (const t of filter.tokens) if (t.startsWith("d:")) filter.tokens.delete(t); render(); });
 
   loadPlaces()
     .then((places) => {
+      all = places;
       markers = places.filter((p) => p.lat !== undefined).map((p) => [p, placeMarker(p)] as const);
       loaded = true;
       render();
+      if (asked) $<HTMLFormElement>("#where").requestSubmit();
     })
     .catch(() => { $("#count").textContent = "Не удалось загрузить места."; });
+  cardMarks().then((found) => {
+    marks.photos = new Set(found.photos);
+    marks.news = new Set(found.news);
+    render();
+  }).catch(() => {});
 
   publishedEvents()
     .then(async (list) => {

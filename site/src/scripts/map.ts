@@ -110,7 +110,7 @@ export async function showMe(map: L.Map, options: { move?: boolean; quiet?: bool
   const here: L.LatLngTuple = [point.lat, point.lng];
   const layers: L.Layer[] = [L.marker(here, { icon: personIcon, title: "Вы здесь", alt: "Вы здесь", zIndexOffset: 2000, interactive: false }).addTo(map)];
   if (point.accuracy && point.accuracy > 20) {
-    layers.push(L.circle(here, { radius: point.accuracy, color: "#5B3DF5", weight: 1, fillOpacity: 0.12, interactive: false }).addTo(map));
+    layers.push(L.circle(here, { radius: point.accuracy, color: "#0F6B4F", weight: 1, fillOpacity: 0.12, interactive: false }).addTo(map));
   }
   meLayers.set(map, layers);
   if (options.move !== false) map.setView(here, 17, { animate: true });

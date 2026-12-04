@@ -8,6 +8,7 @@ import Base from "../layouts/Base.astro";
 <script>
   import { admin, currentUser, errorText, isAdmin, submit } from "../scripts/api.ts";
   import { community } from "../scripts/community.ts";
+  import { placeHistory } from "../scripts/history.ts";
   import { reportButton } from "../scripts/report.ts";
   import { $, badge, cover, formatDate, h, link, loadPlaces, priceText, rating, routeUrl, toast } from "../scripts/ui.ts";
 
@@ -50,6 +51,7 @@ import Base from "../layouts/Base.astro";
       p.website && /^https?:\/\/[^\s<>"]+$/.test(p.website) ? ["Сайт", p.website] : null,
     ].filter(Boolean) as [string, string][];
     const social = h("div", { class: "stack" });
+    const story = h("div", { id: "history", class: "stack" });
     const unknown = (text: string) => h("span", { class: "muted" }, text);
     const rows = [
       h("a", { class: "back", href: link("search/"), onclick: (e: Event) => {
@@ -91,6 +93,7 @@ import Base from "../layouts/Base.astro";
         h("button", { class: "button button--small button--danger", type: "button", onclick: removeNow }, "Удалить сразу"),
       ),
       p.description && h("p", {}, p.description),
+      story,
       h("h3", {}, "Адрес"),
       p.address ? h("span", {}, p.address) : unknown("Неизвестен"),
       p.addressNote && unknown(p.addressNote),
@@ -110,6 +113,7 @@ import Base from "../layouts/Base.astro";
     ];
     box.replaceChildren(...(rows.filter(Boolean) as Node[]));
     community(social, p.id);
+    placeHistory(story, p.id);
     isAdmin().then((yes) => { if (yes) $("#admin-tools").hidden = false; });
     if (located) {
       const { createMap, placeMarker } = await import("../scripts/map.ts");

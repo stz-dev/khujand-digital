@@ -100,6 +100,36 @@ void main() {
     expect(label(const Duration(hours: -7)), isNull);
   });
 
+  test('история места: запись уходит на сервер и проверяется', () async {
+    SharedPreferences.setMockInitialValues({
+      'account':
+          '{"access_token":"a","refresh_token":"r","expires_at":9999999999,'
+          '"user_id":"u","username":"u"}',
+    });
+    final calls = <String>[];
+    final service = SubmissionService(
+      url: 'https://server',
+      key: 'public',
+      client: MockClient((request) async {
+        final name = request.url.pathSegments.last;
+        calls.add(name);
+        return http.Response(switch (name) {
+          'add_history' => '"h1"',
+          'ai_check_history' => '{"hidden":true}',
+          _ =>
+            '{"approvals_needed":2,"items":[{"id":"h1","card":"c","text":"t",'
+                '"date":"2026-12-01T10:00:00Z","my_vote":false}]}',
+        }, 200);
+      }),
+    );
+    expect(await service.addHistory('c', 'Новое меню'), isTrue);
+    expect(calls, ['add_history', 'ai_check_history']);
+    final list = await service.historyList('c');
+    expect((list.needed, list.against), (2, 3));
+    expect(list.items.single.verified, isFalse);
+    expect(list.items.single.myVote, isFalse);
+  });
+
   test('новое место: нейросеть решает, а сбой не теряет заявку', () async {
     SharedPreferences.setMockInitialValues({
       'account':
@@ -159,6 +189,7 @@ void main() {
       '/events/add',
       '/review',
       '/settings',
+      '/profile',
       '/account',
       '/route?to=40.28,69.62',
     ]) {

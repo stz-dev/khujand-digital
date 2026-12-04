@@ -10,6 +10,7 @@ import Base from "../layouts/Base.astro";
       <button class="chip" type="button" data-tab="requests" aria-pressed="false">Заявки</button>
       <button class="chip" type="button" data-tab="events" aria-pressed="false">Ивенты</button>
       <button class="chip" type="button" data-tab="pictures" aria-pressed="false">Фото</button>
+      <button class="chip" type="button" data-tab="stories" aria-pressed="false">Истории</button>
       <button class="chip" type="button" data-tab="complaints" aria-pressed="false">Жалобы</button>
       <button class="chip" type="button" data-tab="settings" aria-pressed="false">Настройки</button>
     </div>
@@ -27,6 +28,7 @@ import Base from "../layouts/Base.astro";
     <section id="requests" class="stack" hidden></section>
     <section id="events" class="grid" hidden></section>
     <section id="pictures" class="grid" hidden></section>
+    <section id="stories" class="grid" hidden></section>
     <section id="complaints" class="stack" hidden>
       <div id="report-list" class="stack"></div>
       <h3>Заблокированные</h3>
@@ -45,6 +47,14 @@ import Base from "../layouts/Base.astro";
         <label for="reject">Сколько голосов против отклоняют</label>
         <input class="field" id="reject" type="number" min="1" max="50" value="3" />
         <p class="muted">Новое место уходит модератору, когда голосов против становится больше этого числа.</p>
+        <p><button class="button button--small">Сохранить</button></p>
+      </form>
+      <form id="app-version" class="panel" hidden>
+        <h3>Обновления приложения</h3>
+        <p id="latest" class="muted"></p>
+        <label for="min-build">Минимальная разрешённая сборка</label>
+        <input class="field" id="min-build" type="number" min="1" max="1000000" required />
+        <p class="muted">1 — обновление необязательно. Например, 30 — все версии старше 1.0.30 обязаны обновиться.</p>
         <p><button class="button button--small">Сохранить</button></p>
       </form>
       <form id="gemini" class="panel">
@@ -71,12 +81,12 @@ import Base from "../layouts/Base.astro";
 </style>
 
 <script>
-  import { admin, adminBlock, adminBlocked, adminPhotos, adminReports, adminResolve, adminSetPhoto, aiRecommend, connected, currentUser, errorText, geminiStatus, hiddenCards, isAdmin, photoUrl, publishedEvents, publishedPlaces, type PhotoItem, type Report } from "../scripts/api.ts";
+  import { admin, appConfig, latestBuild, adminBlock, adminBlocked, adminHistory, adminPhotos, adminReports, adminResolve, adminSetHistory, adminSetPhoto, aiRecommend, connected, currentUser, errorText, geminiStatus, hiddenCards, isAdmin, photoUrl, publishedEvents, publishedPlaces, type HistoryItem, type PhotoItem, type Report } from "../scripts/api.ts";
   import { eventCards } from "../scripts/events.ts";
   import { merge } from "../scripts/merge.ts";
   import { reportReasons } from "../scripts/report.ts";
   import { categories, normalize, type Place } from "../scripts/search.ts";
-  import { $, h, link, toast } from "../scripts/ui.ts";
+  import { $, formatDate, h, link, toast } from "../scripts/ui.ts";
 
   const statuses: Record<string, string> = { pending: "На проверке", published: "Опубликовано", rejected: "Отклонено" };
   let all: Place[] = [];
@@ -135,7 +145,24 @@ import Base from "../layouts/Base.astro";
     }) : [h("p", {}, "Новых фото нет.")]));
   }
 
-  const kinds: Record<Report["kind"], string> = { card: "Место", event: "Ивент", review: "Отзыв", photo: "Фото" };
+  function renderStories(list: HistoryItem[]) {
+    $("#stories").replaceChildren(...(list.length ? list.map((s) => {
+      const place = all.find((p) => p.id === s.card);
+      return h("article", { class: "panel stack photo-check" },
+        !!s.path && h("img", { src: photoUrl(s.path), alt: "Фото к истории", loading: "lazy" }),
+        h("a", { href: link(`place/?id=${encodeURIComponent(s.card)}#history`), "data-no-i18n": true }, place?.name ?? s.card),
+        h("span", { class: "muted" }, [formatDate(s.date), s.login ?? ""].filter(Boolean).join(" · ")),
+        h("span", { "data-no-i18n": true }, s.text),
+        h("span", { class: "muted" }, `${s.hidden ? "Ждёт модератора · " : s.verified ? "Проверено · " : ""}Одобрили ${s.approvals} · против: ${s.rejections}`),
+        h("div", { class: "row" },
+          !s.verified || s.hidden ? button("Подтвердить", () => act(() => adminSetHistory(s.id, true), "Опубликовано."), "") : null,
+          button("Убрать", () => { if (confirm("Убрать эту запись?")) act(() => adminSetHistory(s.id, false), "Запись убрана."); }, "button--danger")));
+    }) : [h("p", {}, "Историй нет.")]));
+  }
+
+  let latest: number | null = null;
+
+  const kinds: Record<Report["kind"], string> = { card: "Место", event: "Ивент", review: "Отзыв", photo: "Фото", history: "История" };
   function renderReports(list: Report[]) {
     $("#report-list").replaceChildren(...(list.length ? list.map((r) => {
       const place = all.find((p) => p.id === r.card);
@@ -176,8 +203,16 @@ import Base from "../layouts/Base.astro";
     $("#events").replaceChildren(...(events.length ? await eventCards(events, true) : [h("p", {}, "Опубликованных ивентов нет.")]));
     // Раздел фото появляется после обновления базы: остальное работает и без него.
     adminPhotos().then(renderPhotos).catch((e) => $("#pictures").replaceChildren(h("p", {}, errorText(e))));
+    adminHistory().then(renderStories).catch((e) => $("#stories").replaceChildren(h("p", {}, errorText(e))));
     Promise.all([adminReports(), adminBlocked()]).then(([reports, blocked]) => { renderReports(reports); renderBlocked(blocked); })
       .catch((e) => $("#report-list").replaceChildren(h("p", {}, errorText(e))));
+    // Поле появляется после обновления базы.
+    Promise.all([appConfig(), latestBuild()]).then(([config, newest]) => {
+      latest = newest;
+      $("#app-version").hidden = false;
+      $("#latest").textContent = newest ? `Последний выпуск: 1.0.${newest}` : "";
+      $<HTMLInputElement>("#min-build").value = String(config.min_build);
+    }).catch(() => {});
     $("#ai-state").textContent = ai.enabled ? "Ключ задан. Рекомендации включены." : "Ключ не задан. Работает обычный поиск.";
     $<HTMLInputElement>("#ai-model").value = ai.model;
   }
@@ -196,6 +231,13 @@ import Base from "../layouts/Base.astro";
     if (name && confirm(`Заблокировать «${name}» и скрыть всё написанное?`)) act(async () => { await adminBlock(name, true); field.value = ""; }, "Нарушитель заблокирован.");
   });
   $<HTMLAnchorElement>("#new-card").href = link("add/");
+  $("#app-version").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const value = Number($<HTMLInputElement>("#min-build").value);
+    // Выше последнего выпуска: заставить обновиться пока нечем.
+    if (latest && value > 1 && value > latest) return toast(`Последний выпуск — 1.0.${latest}. Сначала соберите новую версию.`);
+    act(() => admin.setSetting("min_build", value), "Сохранено.");
+  });
   $("#votes").addEventListener("submit", (e) => {
     e.preventDefault();
     act(async () => {

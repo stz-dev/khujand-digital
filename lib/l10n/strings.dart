@@ -38,6 +38,56 @@ abstract final class S {
   static String get needEventTime => tr('Укажите дату и время в будущем.');
   static String get needEventPlace => tr('Напишите, где проходит ивент.');
   static String get review => tr('Проверка');
+  static String get profile => tr('Профиль');
+  static String get addWhat => tr('Что добавить?');
+  static String get addPlaceShort => tr('Место');
+  static String get addPlaceHint =>
+      tr('Кафе, магазин, услуга — то, чего нет на карте');
+  static String get addEventShort => tr('Ивент');
+  static String get addEventHint => tr('Встреча, концерт, мастер-класс');
+  static String get addStoryHint =>
+      tr('Историю о месте (новое меню, ремонт) добавляют на его странице.');
+  static String get roundEat => tr('Поесть');
+  static String get roundCoffee => tr('Кофе');
+  static String get roundFriends => tr('С друзьями');
+  static String get roundShops => tr('Магазины');
+  static String get roundServices => tr('Услуги');
+  static String get roundStudy => tr('Учёба');
+  static String get roundPharmacy => tr('Аптеки');
+  static String get roundAll => tr('Все');
+  static String get todayTitle => tr('Сегодня в Худжанде');
+  static String get quiet =>
+      tr('Пока тихо. Добавьте место, фото или историю — и они появятся здесь.');
+  static String get story => tr('История');
+  static String get freshPhoto => tr('Новое фото');
+  static String get freshPlace => tr('Новое место');
+  static String get allEvents => tr('Все ивенты');
+  static String waiting(int n) => pick(
+    'Ждут проверки: $n',
+    'Интизори санҷиш: $n',
+    'Waiting for review: $n',
+  );
+  static String get waitingHint =>
+      tr('Подтвердите новые места, фото и истории');
+  static String get reviewRow => tr('Проверка заявок');
+  static String get reviewRowHint =>
+      tr('Новые места, фото и истории ждут ваших голосов');
+  static String get settingsHint => tr('Тема, язык и приложение');
+  static String get guestHint => tr(
+    'Войдите, чтобы добавлять места и истории, голосовать и видеть свои заявки.',
+  );
+  static String get signInOrUp => tr('Войти или создать аккаунт');
+  static String get myPlaces => tr('Мои места');
+  static String get myEvents => tr('Мои ивенты');
+  static String get nothingYet => tr('Пока ничего нет.');
+  static String get stateRejected => tr('Отклонено');
+  static String get stateModerator => tr('Ждёт модератора');
+  static String get statePending => tr('На проверке');
+  static String get stateUnverified => tr('Не проверено');
+  static String get statePublished => tr('Опубликовано');
+  static String get stateDeletion => tr('Удаление карточки');
+  static String get conditions => tr('Условия');
+  static String get shortText => tr('Напишите хотя бы несколько слов.');
   static String get reviewTitle => tr('На проверке');
   static String get reviewRule => tr(
     'Заявка публикуется, когда её одобрят другие жители. Свою одобрить нельзя.',
@@ -74,7 +124,6 @@ abstract final class S {
   static String get unknown => tr('Неизвестно');
   static String get addressUnknown => tr('Адрес неизвестен');
   static String get beingChecked => tr('уточняется');
-  static String get featured => tr('Кофе, учёба и работа');
   static String get edit => tr('Изменить');
   static String get editTitle => tr('Изменить заявку');
   static String get suggestEdit => tr('Предложить изменение');
@@ -113,7 +162,6 @@ abstract final class S {
   static String get signIn => tr('Войти');
   static String get signUp => tr('Регистрация');
   static String get signOut => tr('Выйти');
-  static String get signInOrUp => tr('Войти или создать аккаунт');
   static String get createAccount => tr('Создать аккаунт');
   static String get username => tr('Логин');
   static String get usernameHint =>
@@ -192,7 +240,6 @@ abstract final class S {
     'Открыто сейчас',
   ];
 
-  static String get wishes => tr('Чего хочется?');
   static String get collections => tr('Подборки редакции');
   static String get smallPlaces => tr('Маленькие места, о которых стоит знать');
   static String get smallPlacesNote =>
@@ -678,6 +725,7 @@ abstract final class S {
     'review' => tr('Отзыв'),
     'event' => tr('Ивент'),
     'photo' => tr('Фото'),
+    'history' => tr('История'),
     _ => tr('Место'),
   };
   static String reportsCount(int n) =>
@@ -693,5 +741,68 @@ abstract final class S {
     'Фото на проверке: $n. Войдите, чтобы увидеть и проверить их.',
     'Аксҳо дар санҷиш: $n. Барои дидан ва санҷидан ворид шавед.',
     'Photos awaiting review: $n. Sign in to see and check them.',
+  );
+
+  // История мест.
+  static String get placeStory => tr('История места');
+  static String get tellNews => tr('Рассказать, что нового');
+  static String get whatChanged => tr('Что изменилось?');
+  static String get whatChangedHint =>
+      tr('Например: добавили новое меню, сделали ремонт, изменились часы');
+  static String get storyPhoto => tr('Фото к истории');
+  static String get storyNote => tr(
+    'Запись видна сразу с пометкой «Не проверено», пока её не подтвердят другие.',
+  );
+  static String get storySent =>
+      tr('Запись отправлена модератору на проверку.');
+  static String get storyThanks => tr('Спасибо! Запись добавлена.');
+  static String get noStoryYet =>
+      tr('Пока ничего не рассказывали. Что здесь нового?');
+  static String get storyHidden => tr('Скрыто: ждёт модератора');
+  static String get storyVerified => tr('Проверено жителями');
+  static String get storyToModerator =>
+      tr('Запись скрыта и отправлена модератору.');
+  static String get deleteStory => tr('Удалить эту запись?');
+  static String get storyDeleted => tr('Запись удалена.');
+  static String get storiesTitle => tr('Истории мест');
+  static String get noStoriesToReview => tr('Непроверенных историй нет.');
+  static String get storiesTab => tr('Истории');
+  static String get noStories => tr('Историй нет.');
+  static String get removeEntry => tr('Убрать');
+  static String get entryRemoved => tr('Запись убрана.');
+
+  // Обновления приложения.
+  static String get updateNeeded => tr('Нужно обновить приложение');
+  static String get updateFound => tr('Вышло обновление');
+  static String get updateNeededText => tr(
+    'Эта версия больше не поддерживается. Скачайте новую и установите поверх старой: данные сохранятся.',
+  );
+  static String get updateFoundText =>
+      tr('Можно обновить сейчас или позже в настройках.');
+  static String get updateLater => tr('Позже');
+  static String get updateNow => tr('Обновить');
+  static String get checkUpdates => tr('Проверить обновления');
+  static String get upToDate => tr('У вас последняя версия.');
+  static String get updateCheckFailed =>
+      tr('Не получилось проверить обновления. Проверьте интернет.');
+  static String get appUpdates => tr('Обновления приложения');
+  static String get minBuildLabel => tr('Минимальная разрешённая сборка');
+  static String get minBuildNote => tr(
+    '1 — обновление необязательно. Например, 30 — все версии старше 1.0.30 обязаны обновиться.',
+  );
+  static String get minBuildRange => tr('Укажите номер сборки, например 30.');
+  static String versionLine(String from, String to) =>
+      pick('Версия $from → $to', 'Нусха $from → $to', 'Version $from → $to');
+  static String installedVersion(String v) => pick(
+    'Установлена версия $v',
+    'Нусхаи насбшуда: $v',
+    'Installed version $v',
+  );
+  static String latestVersion(String v) =>
+      pick('Последний выпуск: $v', 'Нашри охирин: $v', 'Latest release: $v');
+  static String minBuildTooHigh(String v) => pick(
+    'Последний выпуск — $v. Сначала соберите новую версию.',
+    'Нашри охирин — $v. Аввал нусхаи нав созед.',
+    'The latest release is $v. Build a new version first.',
   );
 }
