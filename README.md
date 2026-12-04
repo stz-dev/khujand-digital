@@ -6,6 +6,8 @@
 
 **Статус:** прототип. Места из OpenStreetMap настоящие, но редакцией не проверены; демо-примеры скрыты.
 
+**Инструкции для разработчиков и ИИ-помощников:** [ai-guide/](ai-guide/README.md).
+
 ## Две части
 
 | Часть | Папка | Технологии |
@@ -48,9 +50,7 @@ flutter run --dart-define-from-file=config/public.json
 
 ## Нейросеть
 
-Сайт: ключ Gemini задаётся в админ-панели (`/admin/` → Настройки) и хранится только в базе; посетители его не получают. Нейросеть выбирает до 5 мест из найденных и поднимает их наверх. Лимит — 300 запросов в час на весь сайт.
-
-Android-приложение пока использует локальный ключ из `secrets.json` (`.\run_local.ps1`).
+Ключ Gemini задаётся в админ-панели (`/admin/` → Настройки) и хранится только в базе; ни сайт, ни приложение его не получают. Нейросеть выбирает до 5 мест из найденных и поднимает их наверх. Лимит — 300 запросов в час на всех.
 
 ## Сервер (Supabase)
 
@@ -78,7 +78,8 @@ Android-приложение пока использует локальный к
 5. `supabase/migration_7.sql` — вход по почте, жалобы и блокировка, удаление аккаунта, push.
 
 Почта, капча и push требуют настройки внешних сервисов: [docs/SETUP_RU.md](docs/SETUP_RU.md).
-3. Authentication → Sign In / Providers: **Confirm email — выключить**, **Allow anonymous sign-ins — выключить**.
+
+В Authentication → Sign In / Providers: **Confirm email — включить**, **Allow anonymous sign-ins — выключить**.
 
 ## Аккаунты
 
@@ -92,8 +93,10 @@ Android-приложение пока использует локальный к
 
 ```sql
 insert into public.admins
-  select id from auth.users where email = 'ВАШ_ЛОГИН@users.stz-dev.github.io';
+  select id from auth.users where email = 'ПОЧТА_АККАУНТА';
 ```
+
+Для старого аккаунта без почты: `ВАШ_ЛОГИН@users.stz-dev.github.io`.
 
 Админ-панель: `/admin/`.
 

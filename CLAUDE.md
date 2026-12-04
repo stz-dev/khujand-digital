@@ -1,3 +1,7 @@
+## Инструкции по проекту
+
+Перед задачей прочитай `ai-guide/README.md`: описание проекта, правила работы с владельцем, запреты и ссылки на остальные инструкции.
+
 ## graphify
 
 This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
