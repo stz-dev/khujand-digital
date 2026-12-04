@@ -155,7 +155,7 @@ class _PlaceContent extends StatelessWidget {
               ? S.unknown
               : [
                   place.district,
-                  place.address,
+                  localAddress(place.address),
                 ].where((s) => s.isNotEmpty).join('. '),
           style: context.body,
         ),

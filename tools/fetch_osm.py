@@ -2,12 +2,16 @@
 
 Данные распространяются по лицензии ODbL: на сайте обязательна подпись
 «© участники OpenStreetMap». Берутся только точки с названием; цены, отзывы
-и неизвестные поля не придумываются.
+и неизвестные поля не придумываются. Местам без адреса подписывается
+ближайшая улица с пометкой «Рядом».
+
+Правки жителей и администратора лежат в базе и этим запуском не меняются.
 
 Запуск:  python tools/fetch_osm.py
 """
 
 import json
+import math
 import re
 import sys
 import urllib.parse
@@ -31,6 +35,12 @@ QUERY = f"""
 );
 out center tags;
 """
+STREETS = f"""
+[out:json][timeout:90];
+way["highway"]["name"]({BBOX});
+out geom tags;
+"""
+NEAR = 80  # метров: дальше улица уже не подсказывает, где место
 OUT = Path(__file__).resolve().parent.parent / "assets" / "data" / "places_osm.json"
 
 # тип OSM -> (категория, вид, подпись, теги для поиска)
@@ -72,8 +82,8 @@ CUISINE = {
 }
 
 
-def download() -> dict:
-    body = urllib.parse.urlencode({"data": QUERY}).encode()
+def download(query: str) -> dict:
+    body = urllib.parse.urlencode({"data": query}).encode()
     error = None
     for url in SERVERS:
         request = urllib.request.Request(
@@ -88,7 +98,92 @@ def download() -> dict:
     raise SystemExit(f"Не удалось получить данные: {error}")
 
 
-def convert(element: dict) -> dict | None:
+def first(tags: dict, *keys: str) -> str:
+    """Первое заполненное значение; из списка через «;» берётся первое."""
+    for key in keys:
+        value = tags.get(key, "").split(";")[0].strip()
+        if value:
+            return value
+    return ""
+
+
+SOCIAL = {
+    "instagram": (r"instagram\.com", r"[A-Za-z0-9._]{1,30}"),
+    "telegram": (r"(?:t\.me|telegram\.me)", r"[A-Za-z0-9_]{4,32}"),
+    "tiktok": (r"tiktok\.com", r"[A-Za-z0-9._]{2,24}"),
+}
+
+
+def handle(value: str, network: str) -> str | None:
+    """Имя страницы из имени, @имени или ссылки; прочее отбрасывается."""
+    host, name = SOCIAL[network]
+    link = re.match(rf"(?i)^(?:https?://)?(?:www\.|m\.)?{host}/@?({name})/?(?:\?.*)?$", value)
+    if link:
+        return link[1]
+    plain = re.fullmatch(rf"@?({name})", value)
+    return plain[1] if plain else None
+
+
+def contacts(tags: dict) -> dict:
+    found = {
+        network: handle(first(tags, f"contact:{network}", network), network)
+        for network in SOCIAL
+    }
+    site = first(tags, "website", "contact:website", "url")
+    if site:
+        if not re.match(r"(?i)^https?://", site):
+            site = f"https://{site}"
+        # Ссылку на соцсеть часто записывают как сайт.
+        for network, (host, _) in SOCIAL.items():
+            if re.match(rf"(?i)^https?://(?:www\.|m\.)?{host}/", site):
+                found[network] = found[network] or handle(site, network)
+                site = ""
+                break
+    # Сайты business.site Google закрыл в 2024 году: такие ссылки мёртвые.
+    dead = re.match(r"(?i)^https?://[^/]*\.business\.site(/|$)", site)
+    if not dead and re.fullmatch(r'https?://[^\s<>"]+\.[^\s<>"]{2,140}', site):
+        found["website"] = site
+    whatsapp = first(tags, "contact:whatsapp", "whatsapp")
+    number = re.sub(r"(?i)^https?://(?:wa\.me/|api\.whatsapp\.com/send\?phone=)", "", whatsapp)
+    if re.fullmatch(r"\+?[0-9 ()-]{5,25}", number):
+        found["whatsapp"] = number
+    return found
+
+
+def _meters(point: tuple, a: tuple, b: tuple) -> float:
+    """Расстояние от точки до отрезка улицы (широта, долгота)."""
+    scale = 111_320.0
+    squeeze = math.cos(math.radians(point[0]))
+    ax, ay = (a[1] - point[1]) * scale * squeeze, (a[0] - point[0]) * scale
+    bx, by = (b[1] - point[1]) * scale * squeeze, (b[0] - point[0]) * scale
+    dx, dy = bx - ax, by - ay
+    length = dx * dx + dy * dy
+    t = max(0.0, min(1.0, -(ax * dx + ay * dy) / length)) if length else 0.0
+    return math.hypot(ax + t * dx, ay + t * dy)
+
+
+def streets(data: dict) -> list:
+    found = []
+    for way in data.get("elements", []):
+        tags = way.get("tags", {})
+        name = (tags.get("name:ru") or tags.get("name") or "").strip()
+        points = [(p["lat"], p["lon"]) for p in way.get("geometry", [])]
+        if name and len(points) > 1:
+            found.append((name, points))
+    return found
+
+
+def nearest_street(lat: float, lng: float, ways: list) -> str | None:
+    best, name = NEAR, None
+    for street, points in ways:
+        for a, b in zip(points, points[1:]):
+            distance = _meters((lat, lng), a, b)
+            if distance < best:
+                best, name = distance, street
+    return name
+
+
+def convert(element: dict, ways: list) -> dict | None:
     tags = element.get("tags", {})
     name = (tags.get("name:ru") or tags.get("name") or "").strip()
     lat = element.get("lat") or element.get("center", {}).get("lat")
@@ -133,6 +228,9 @@ def convert(element: dict) -> dict | None:
         features.append("wifi")
 
     street, house = tags.get("addr:street"), tags.get("addr:housenumber")
+    near = None if street or tags.get("addr:full") else nearest_street(lat, lng, ways)
+    if house and not street and near:
+        near = f"{near}, дом {house}"
     place = {
         "id": f"osm-{element['type'][0]}{element['id']}",
         "name": name,
@@ -140,10 +238,14 @@ def convert(element: dict) -> dict | None:
         "alsoIn": sorted(set(also) - {category}),
         "kind": kind,
         "typeLabel": label,
-        "address": ", ".join(p for p in (street, house) if p) or None,
+        "address": (street and ", ".join(p for p in (street, house) if p))
+        or tags.get("addr:full")
+        or (near and f"Рядом: {near}"),
         "lat": round(lat, 6),
         "lng": round(lng, 6),
-        "phone": tags.get("phone") or tags.get("contact:phone"),
+        "description": first(tags, "description:ru", "description", "description:tg")[:500],
+        "phone": first(tags, "phone", "contact:phone", "contact:mobile", "mobile"),
+        **contacts(tags),
         "openingHours": tags.get("opening_hours"),
         "tags": sorted(set(words)),
         "features": features,
@@ -152,8 +254,9 @@ def convert(element: dict) -> dict | None:
 
 
 def main() -> None:
-    data = download()
-    places = [p for p in map(convert, data.get("elements", [])) if p]
+    data = download(QUERY)
+    ways = streets(download(STREETS))
+    places = [p for e in data.get("elements", []) if (p := convert(e, ways))]
     places.sort(key=lambda p: (p["category"], p["name"]))
     if not places:
         raise SystemExit("Сервер не вернул ни одного места, файл не изменён.")

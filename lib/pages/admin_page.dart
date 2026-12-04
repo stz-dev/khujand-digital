@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
 import '../data/repository.dart';
+import '../l10n/lang.dart';
 import '../l10n/strings.dart';
 import '../search.dart';
 import '../services/submissions.dart';
@@ -208,7 +209,7 @@ class _AdminPageState extends State<AdminPage> {
       Text(S.found(visible.length), style: context.caption),
       const SizedBox(height: 8),
       for (final p in visible.take(40))
-        _row(p.name, [p.category.label, p.address].join(' · '), [
+        _row(p.name, [p.category.label, localAddress(p.address)].join(' · '), [
           _button(S.open, () => _open('/place/${p.id}')),
           _button(
             S.edit,

@@ -50,8 +50,8 @@
 | Модели и загрузка мест | `data/models.dart`, `data/repository.dart` |
 | Поиск и синонимы | `search.dart`, `data/synonyms.dart`, `hours.dart` |
 | Сервер: заявки, аккаунты, сообщество, история | `services/submissions.dart` (+ части `account.dart`, `community.dart`, `history.dart`) |
-| Фильтры меток | `filters.dart` |
-| История мест, лента «Сегодня» | `widgets/history.dart`, `widgets/today_feed.dart` |
+| Фильтры меток и типы мест для формы добавления | `filters.dart` |
+| История мест, лента «Сегодня», проверка меток | `widgets/history.dart`, `widgets/today_feed.dart`, `widgets/check_places.dart` |
 | Проверка обновлений | `services/update.dart`, `widgets/update_gate.dart` |
 | Нейросеть | `services/ai.dart` |
 | Уведомления | `services/notifications.dart`, `services/push.dart` |
@@ -71,8 +71,8 @@
 | Объединение каталога с заявками | `scripts/merge.ts` |
 | Карта | `scripts/map.ts` |
 | Отзывы и фото; ивенты | `scripts/community.ts`, `scripts/events.ts` |
-| История мест, лента «Сегодня» | `scripts/history.ts`, `scripts/feed.ts` |
-| Фильтры меток | `scripts/filters.ts`, `scripts/filter-panel.ts` |
+| История мест, лента «Сегодня», проверка меток | `scripts/history.ts`, `scripts/feed.ts`, `scripts/verify.ts` |
+| Фильтры меток и типы мест | `scripts/filters.ts`, `scripts/filter-panel.ts` |
 | Капча, жалобы, правовые тексты | `scripts/captcha.ts`, `scripts/report.ts`, `scripts/legal.ts` |
 | Переводы | `scripts/i18n.ts`, `scripts/words.ts` |
 | Стили | `styles/global.css` |
@@ -101,8 +101,8 @@
 Скрипты выполняются по порядку и **уже выполнены** на рабочем сервере:
 `schema.sql` → `update_now.sql` (это обновления 2–4 одним запуском) →
 `migration_5.sql` → `migration_6.sql` → `migration_7.sql` → `push_cron.sql` →
-`migration_8.sql`. Следом идёт `migration_9.sql` (TikTok): выполнена ли она,
-смотри в [STATUS.md](STATUS.md). Выполненные скрипты не переписывай: изменения
+`migration_8.sql` → `migration_9.sql` (TikTok) → `migration_10.sql` (тип места,
+колонка `places.place_type`). Выполненные скрипты не переписывай: изменения
 оформляй новым `migration_N.sql`.
 
 Основные таблицы: `places`, `events`, `votes`, `profiles`, `admins`,
@@ -134,6 +134,10 @@
 сразу видно с меткой «Не проверено», затем жители подтверждают его голосами
 (автор не голосует). Правки и удаление карточек тоже одобряют голосами. Спорное
 уходит модератору.
+
+**Адреса из OpenStreetMap.** `tools/fetch_osm.py` без адреса подставляет
+«Рядом: <улица>»; для показа пометку переводят `localAddress` (`l10n/lang.dart`)
+и шаблон в `site/src/scripts/i18n.ts`. В данных и поиске адрес остаётся русским.
 
 **Ивенты.** Открытые видны всем и публикуются сразу. Закрытые видят автор,
 приглашённые по логину или по ссылке и администратор. Есть кнопка «Участвовать».

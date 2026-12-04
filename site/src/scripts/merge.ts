@@ -1,5 +1,8 @@
 import type { Place } from "./search.ts";
 
+/** Подпись карточки жителя, у которой тип не выбран. */
+export const residentLabel = "Добавлено жителем";
+
 type Change = Place & { replaces?: string; clearPhoto?: boolean };
 
 /**
@@ -26,7 +29,8 @@ export function merge(base: Place[], users: Change[], hidden: string[] = []): Pl
       ...old, ...changed, id: old.id, isDemo: false,
       photo: clearPhoto ? undefined : (user.photo ?? old.photo),
       photoPath: clearPhoto ? undefined : (user.photoPath ?? old.photoPath),
-      typeLabel: old.category === user.category ? old.typeLabel : user.typeLabel,
+      // Выбранный жителем тип важнее прежнего.
+      typeLabel: old.category === user.category && user.typeLabel === residentLabel ? old.typeLabel : user.typeLabel,
       addressNote: user.address && user.address !== old.address ? undefined : old.addressNote,
       phoneNote: user.phone && user.phone !== old.phone ? undefined : old.phoneNote,
       checkedAt: undefined,

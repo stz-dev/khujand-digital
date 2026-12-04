@@ -17,7 +17,7 @@ export function createMap(element: HTMLElement, options: { interactive?: boolean
     center: options.center ? [options.center.lat, options.center.lng] : city,
     zoom: options.zoom ?? 13,
     minZoom: 10,
-    maxZoom: 18,
+    maxZoom: 21,
     zoomControl: interactive,
     dragging: interactive,
     scrollWheelZoom: interactive,
@@ -29,7 +29,9 @@ export function createMap(element: HTMLElement, options: { interactive?: boolean
   // Без приставки Leaflet с флагом: остаётся только обязательная подпись OSM.
   map.attributionControl.setPrefix(false);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19,
+    // Плитки есть до 19-го уровня, дальше они растягиваются.
+    maxZoom: 21,
+    maxNativeZoom: 19,
     attribution: '© участники <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
   }).addTo(map);
   return map;

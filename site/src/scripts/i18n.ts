@@ -15,6 +15,7 @@ export function setLang(value: Lang) {
 
 type Pattern = [RegExp, (m: string[]) => string, (m: string[]) => string];
 const patterns: Pattern[] = [
+  [/^Рядом: (.+?)(?:, дом (.+))?$/, (m) => `Наздик: ${m[1]}${m[2] ? `, хонаи ${m[2]}` : ""}`, (m) => `Near: ${m[1]}${m[2] ? `, house ${m[2]}` : ""}`],
   [/^Последний выпуск: (.+)$/, (m) => `Нашри охирин: ${m[1]}`, (m) => `Latest release: ${m[1]}`],
   [/^Последний выпуск — (.+)\. Сначала соберите новую версию\.$/, (m) => `Нашри охирин — ${m[1]}. Аввал нусхаи нав созед.`, (m) => `The latest release is ${m[1]}. Build a new version first.`],
   [/^Ждут проверки: (\d+)$/, (m) => `Интизори санҷиш: ${m[1]}`, (m) => `Waiting for review: ${m[1]}`],

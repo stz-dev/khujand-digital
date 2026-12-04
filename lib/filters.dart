@@ -11,6 +11,9 @@ class KindFilter {
   final List<String> types;
   String get label => tr(name);
   String get token => 'k:$id';
+
+  /// Название типа в карточке места («Аптека»).
+  String get typeName => types.first;
 }
 
 const kindGroups = <(String, List<KindFilter>)>[
@@ -73,6 +76,7 @@ const kindGroups = <(String, List<KindFilter>)>[
       ], 'автосервис|автомой|шиномонт'),
       KindFilter('workshop', 'Мастерские', ['Мастерская'], 'мастерск|ремонт'),
       KindFilter('study', 'Коворкинги и учёба', [
+        'Учёба и коворкинг',
         'Образование и молодёжное пространство',
         'Коворкинг и молодёжное пространство',
         'Коворкинг и пространство для работы',
@@ -81,6 +85,52 @@ const kindGroups = <(String, List<KindFilter>)>[
     ],
   ),
 ];
+
+/// Какие типы предлагать в форме добавления для каждой категории.
+const categoryKinds = <Category, List<String>>{
+  Category.food: ['cafe', 'restaurant', 'fastfood', 'sweets'],
+  Category.coffee: ['coffee', 'cafe', 'sweets'],
+  Category.friends: ['cafe', 'restaurant', 'coffee'],
+  Category.shop: [
+    'market',
+    'grocery',
+    'clothes',
+    'tech',
+    'furniture',
+    'mall',
+    'books',
+    'pharmacy',
+    'shop',
+  ],
+  Category.service: [
+    'pharmacy',
+    'clinic',
+    'dentist',
+    'beauty',
+    'bank',
+    'fuel',
+    'auto',
+    'workshop',
+  ],
+  Category.space: ['study'],
+};
+
+KindFilter? kindById(Object? id) {
+  for (final (_, kinds) in kindGroups) {
+    for (final k in kinds) {
+      if (k.id == id) return k;
+    }
+  }
+  return null;
+}
+
+/// Тип уже известной карточки: по нему заполняется форма правки.
+String? kindOf(Category category, String typeLabel) {
+  for (final id in categoryKinds[category]!) {
+    if (kindById(id)!.types.contains(typeLabel)) return id;
+  }
+  return null;
+}
 
 /// Условия сверх типа места: имя фильтра и подпись.
 const flagFilters = <(String, String)>[

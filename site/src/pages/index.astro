@@ -58,6 +58,13 @@ const rounds = [
   <div id="today" class="feed"><p class="muted">Загрузка…</p></div>
   <p><a class="button button--ghost" href={`${base}events/`}>Все ивенты</a></p>
 
+  <section id="verify" hidden>
+    <h2>Проверьте информацию о местах</h2>
+    <p class="muted">Откройте место и посмотрите, всё ли верно. Если нет — нажмите «Предложить изменение».</p>
+    <div id="verify-list" class="grid"></div>
+    <p><button id="verify-more" class="button button--ghost" type="button">Показать другие места</button></p>
+  </section>
+
   <h2>Худжанд на карте</h2>
   <div id="map" class="map" aria-label="Карта Худжанда"></div>
   <p><a class="button" href={`${base}map/`}>Открыть карту</a></p>
@@ -78,11 +85,13 @@ const rounds = [
 <script>
   import { connected, publishedEvents, publishedPlaces, waitingCount } from "../scripts/api.ts";
   import { todayFeed } from "../scripts/feed.ts";
+  import { checkPlaces } from "../scripts/verify.ts";
   import { $, loadPlaces } from "../scripts/ui.ts";
 
   const all = loadPlaces();
   const upcoming = publishedEvents();
   todayFeed($("#today"), all, upcoming, publishedPlaces());
+  all.then(checkPlaces).catch(() => {});
 
   if (connected) waitingCount().then((n) => {
     if (!n) return;

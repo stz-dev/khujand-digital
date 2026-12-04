@@ -241,11 +241,25 @@ class _NotifyButtonState extends State<_NotifyButton> {
   }
 
   @override
-  Widget build(BuildContext context) => OutlinedButton.icon(
-    onPressed: _busy ? null : _toggle,
-    icon: Icon(_on ? Icons.notifications_active : Icons.notifications_none),
-    label: Text(_on ? S.notifyOnButton : S.notifyButton),
-  );
+  Widget build(BuildContext context) {
+    final main = OutlinedButton.icon(
+      // Уже включённые уведомления второй раз включить нельзя.
+      onPressed: _on || _busy ? null : _toggle,
+      icon: Icon(_on ? Icons.notifications_active : Icons.notifications_none),
+      label: Text(_on ? S.notifyOnButton : S.notifyButton),
+    );
+    if (!_on) return main;
+    return Wrap(
+      spacing: 4,
+      children: [
+        main,
+        TextButton(
+          onPressed: _busy ? null : _toggle,
+          child: Text(S.notifyDisable),
+        ),
+      ],
+    );
+  }
 }
 
 class _EventCard extends StatelessWidget {

@@ -199,10 +199,16 @@ class Place {
     kind: PlaceKind.values.byName(json['kind'] as String),
     typeLabel: json['typeLabel'] as String,
     address: json['address'] as String? ?? '',
+    description: json['description'] as String? ?? '',
     status: SourceStatus.osm,
     lat: (json['lat'] as num).toDouble(),
     lng: (json['lng'] as num).toDouble(),
     phone: json['phone'] as String?,
+    instagram: json['instagram'] as String?,
+    telegram: json['telegram'] as String?,
+    tiktok: json['tiktok'] as String?,
+    whatsapp: json['whatsapp'] as String?,
+    website: json['website'] as String?,
     openingHours: json['openingHours'] as String?,
     tags: [for (final t in (json['tags'] as List? ?? const [])) t as String],
     features: {
@@ -258,7 +264,10 @@ class Place {
     category: u.category,
     alsoIn: alsoIn,
     kind: category == u.category ? kind : u.kind,
-    typeLabel: category == u.category ? typeLabel : u.typeLabel,
+    // Выбранный жителем тип важнее прежнего.
+    typeLabel: category == u.category && u.typeLabel == u.category.ru
+        ? typeLabel
+        : u.typeLabel,
     district: district,
     address: u.address.isEmpty ? address : u.address,
     description: u.description.isEmpty ? description : u.description,

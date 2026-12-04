@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -117,7 +119,8 @@ class _ParticipationState extends State<Participation> {
     try {
       final next = await service.joinEvent(widget.eventId, !_stat.going);
       if (mounted) setState(() => _stat = next);
-      if (next.going) await Push.remind();
+      // Напоминания настраиваются отдельно: отменить участие можно сразу.
+      if (next.going) unawaited(Push.remind().catchError((Object _) {}));
     } catch (e) {
       if (mounted) showMessage(context, errorMessage(e));
     } finally {
@@ -132,17 +135,26 @@ class _ParticipationState extends State<Participation> {
     crossAxisAlignment: WrapCrossAlignment.center,
     children: [
       if (!widget.past)
-        _stat.going
-            ? OutlinedButton.icon(
-                onPressed: _busy ? null : _toggle,
-                icon: const Icon(Icons.check),
-                label: Text(S.youGoing),
-              )
-            : FilledButton.icon(
-                onPressed: _busy ? null : _toggle,
-                icon: const Icon(Icons.group_add_outlined),
-                label: Text(S.joinEvent),
-              ),
+        if (_stat.going) ...[
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.check_circle, color: context.colors.accent),
+              const SizedBox(width: 6),
+              Text(S.youGoing, style: context.texts.titleMedium),
+            ],
+          ),
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _toggle,
+            icon: const Icon(Icons.event_busy_outlined),
+            label: Text(S.cancelGoing),
+          ),
+        ] else
+          FilledButton.icon(
+            onPressed: _busy ? null : _toggle,
+            icon: const Icon(Icons.group_add_outlined),
+            label: Text(S.joinEvent),
+          ),
       Text(
         widget.past ? S.attended(_stat.count) : S.going(_stat.count),
         style: context.texts.titleMedium,

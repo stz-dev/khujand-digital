@@ -20,6 +20,10 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
       <option value="service">Услуги</option>
       <option value="space">Учёба и коворкинги</option>
     </select>
+    <label for="type">Тип места (по желанию)</label>
+    <select class="field" id="type" disabled>
+      <option value="">Не выбран</option>
+    </select>
     <label>Точка на карте</label>
     <p class="muted hint">Найдите адрес, нажмите «Я здесь» или на карту. Метку можно перетащить.</p>
     <div id="map" class="map map--pick"></div>
@@ -55,6 +59,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 
 <script>
   import { admin, aiCheck, connected, currentUser, errorText, photoUrl, row, submitPlace, update, uploadPhoto, type Checked } from "../scripts/api.ts";
+  import { categoryKinds, kindOf, typeName } from "../scripts/filters.ts";
   import { pickPoint, showMe } from "../scripts/map.ts";
   import { distanceTo, similarName, type Category, type Point } from "../scripts/search.ts";
   import { socialName } from "../scripts/social.ts";
@@ -64,7 +69,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
   const error = $("#error");
   const send = $<HTMLButtonElement>("#send");
   const draftKey = "kd-draft";
-  const fields = ["name", "category", "address", "phone", "instagram", "telegram", "tiktok", "whatsapp", "website", "about"];
+  const fields = ["name", "category", "type", "address", "phone", "instagram", "telegram", "tiktok", "whatsapp", "website", "about"];
   let point: Point | undefined;
   let notDuplicate = ""; // название, про которое сказали «это другое»
 
@@ -84,8 +89,17 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
     $("#mode").hidden = false;
     send.textContent = action;
   };
+  /** Список типов зависит от выбранной категории. */
+  const showTypes = (chosen?: string | null) => {
+    const select = $<HTMLSelectElement>("#type");
+    const ids = categoryKinds[value("category")] ?? [];
+    select.replaceChildren(h("option", { value: "" }, "Не выбран"), ...ids.map((id) => h("option", { value: id }, typeName(id)!)));
+    select.value = chosen && ids.includes(chosen) ? chosen : "";
+    select.disabled = !ids.length;
+  };
+  $("#category").addEventListener("change", () => showTypes(value("type")));
   const fill = (d: any) => {
-    set("name", d.name); set("category", d.category); set("address", d.address);
+    set("name", d.name); set("category", d.category); showTypes(d.place_type ?? kindOf(d.category, d.typeLabel)); set("address", d.address);
     set("phone", d.phone); set("instagram", d.instagram); set("about", d.description);
     set("telegram", d.telegram); set("tiktok", d.tiktok); set("whatsapp", d.whatsapp); set("website", d.website);
     if (d.lat != null) showPoint(d.lat, d.lng);
@@ -117,7 +131,8 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
     // Черновик новой заявки сохраняется на устройстве.
     try {
       const draft = JSON.parse(localStorage.getItem(draftKey) ?? "{}");
-      for (const id of fields) if (draft[id]) set(id, draft[id]);
+      for (const id of fields) if (id !== "type" && draft[id]) set(id, draft[id]);
+      showTypes(draft.type);
       if (draft.point) { point = draft.point; showPoint(draft.point.lat, draft.point.lng); }
     } catch {}
     // Сразу показываем, где человек: чаще всего место добавляют, стоя рядом.
@@ -166,13 +181,13 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
       }
       const path = photo.file ? await uploadPhoto(photo.file) : photo.path;
       const values = {
-        name, category: value("category") as Category, address: address || undefined, ...point,
+        name, category: value("category") as Category, place_type: value("type") || undefined, address: address || undefined, ...point,
         phone: value("phone") || undefined, instagram: instagram || undefined, description: value("about") || undefined,
         photo: path, clear_photo: !path && photo.removed,
         telegram: telegram || undefined, tiktok: tiktok || undefined, whatsapp: value("whatsapp") || undefined, website: value("website") || undefined,
       };
       // При правке пустые поля стираются, поэтому передаются явно.
-      const changed = { ...values, telegram: telegram || null, tiktok: tiktok || null, whatsapp: value("whatsapp") || null, website: value("website") || null };
+      const changed = { ...values, place_type: value("type") || null, telegram: telegram || null, tiktok: tiktok || null, whatsapp: value("whatsapp") || null, website: value("website") || null };
       let checked: Checked = "pending";
       if (!adminId) send.textContent = "Нейросеть проверяет…";
       if (editId) { await update("places", editId, changed); checked = await aiCheck(editId); }

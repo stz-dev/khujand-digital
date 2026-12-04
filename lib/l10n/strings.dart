@@ -818,4 +818,13 @@ abstract final class S {
     'Нашри охирин — $v. Аввал нусхаи нав созед.',
     'The latest release is $v. Build a new version first.',
   );
+
+  static String get cancelGoing => tr('Отменить участие');
+  static String get notifyDisable => tr('Выключить');
+  static String get verifyTitle => tr('Проверьте информацию о местах');
+  static String get verifyHint => tr(
+    'Откройте место и посмотрите, всё ли верно. Если нет — нажмите «Предложить изменение».',
+  );
+  static String get verifyMore => tr('Показать другие места');
+  static String get placeType => tr('Тип места (по желанию)');
 }

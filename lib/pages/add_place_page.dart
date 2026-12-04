@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
 import '../data/repository.dart';
+import '../filters.dart';
 import '../l10n/strings.dart';
 import '../search.dart';
 import '../services/submissions.dart';
@@ -82,6 +83,7 @@ class _AddPlacePageState extends State<AddPlacePage> {
           draft = Draft(
             name: p.name,
             category: p.category,
+            placeType: kindOf(p.category, p.typeLabel),
             address: p.address,
             lat: p.lat,
             lng: p.lng,
@@ -182,7 +184,7 @@ class _AddPlacePageState extends State<AddPlacePage> {
               [
                 same.name,
                 tr(same.typeLabel),
-                same.address,
+                localAddress(same.address),
               ].where((s) => s.isNotEmpty).join(' · '),
             ),
             actions: [
@@ -296,12 +298,38 @@ class _AddPlacePageState extends State<AddPlacePage> {
                 AppChip(
                   label: c.label,
                   active: d.category == c,
-                  onTap: () => _change(() => d.category = c),
+                  onTap: () => _change(() {
+                    d.category = c;
+                    if (!categoryKinds[c]!.contains(d.placeType)) {
+                      d.placeType = null;
+                    }
+                  }),
                 ),
             ],
           ),
           if (_tried && d.category == null)
             Text(S.needCategory, style: errorStyle),
+          if (d.category case final category?) ...[
+            const SizedBox(height: 16),
+            Text(S.placeType, style: context.texts.titleMedium),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final id in categoryKinds[category]!)
+                  AppChip(
+                    label: tr(kindById(id)!.typeName),
+                    active: d.placeType == id,
+                    // Повторное нажатие снимает выбор.
+                    onTap: () => _change(
+                      () => d.placeType = d.placeType == id ? null : id,
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+          ],
         ],
       ),
       1 => Column(

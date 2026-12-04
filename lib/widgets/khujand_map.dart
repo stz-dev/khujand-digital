@@ -21,6 +21,9 @@ import '../l10n/lang.dart';
 
 const _city = LatLng(AppConfig.cityLat, AppConfig.cityLng);
 
+/// Плитки OpenStreetMap есть до 19-го уровня, дальше они растягиваются.
+const _maxZoom = 21.0;
+
 /// Фильтры перекрашивают плитки OpenStreetMap в цвета сайта.
 const _lightTiles = ColorFilter.matrix(<double>[
   0.46, 0.46, 0.06, 0, 8, //
@@ -269,7 +272,7 @@ class _KhujandMapState extends State<KhujandMap> {
 
   void _zoom(double delta) {
     final camera = _controller.camera;
-    _controller.move(camera.center, (camera.zoom + delta).clamp(10, 18));
+    _controller.move(camera.center, (camera.zoom + delta).clamp(10, _maxZoom));
   }
 
   @override
@@ -289,7 +292,7 @@ class _KhujandMapState extends State<KhujandMap> {
             : _city,
         initialZoom: focus != null || widget.picked != null ? 16 : 13,
         minZoom: 10,
-        maxZoom: 18,
+        maxZoom: _maxZoom,
         backgroundColor: context.colors.surface,
         interactionOptions: InteractionOptions(
           flags: widget.interactive
@@ -523,7 +526,7 @@ class _KhujandMapState extends State<KhujandMap> {
           onTap: widget.interactive && widget.onPick == null
               ? () => _controller.move(
                   point,
-                  (_controller.camera.zoom + 2).clamp(10, 18),
+                  (_controller.camera.zoom + 2).clamp(10, _maxZoom),
                 )
               : null,
           child: Container(

@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config.dart';
 import '../data/models.dart';
+import '../filters.dart';
 import '../l10n/strings.dart';
 
 part 'account.dart';
@@ -29,6 +30,7 @@ class Draft {
   Draft({
     this.name = '',
     this.category,
+    this.placeType,
     this.address = '',
     this.lat,
     this.lng,
@@ -60,11 +62,15 @@ class Draft {
   /// Путь загруженного фото и карточка, которую исправляет заявка.
   String? photo, replaces;
   Category? category;
+
+  /// Тип места (id из lib/filters.dart), если человек его выбрал.
+  String? placeType;
   double? lat, lng;
 
   Map<String, dynamic> toJson() => {
     'name': name.trim(),
     'category': category?.name,
+    'place_type': placeType,
     'address': address.trim(),
     'lat': lat,
     'lng': lng,
@@ -83,6 +89,7 @@ class Draft {
   factory Draft.fromJson(Map<String, dynamic> json) => Draft(
     name: json['name'] as String? ?? '',
     category: Category.values.asNameMap()[json['category']],
+    placeType: json['place_type'] as String?,
     address: json['address'] as String? ?? '',
     lat: (json['lat'] as num?)?.toDouble(),
     lng: (json['lng'] as num?)?.toDouble(),
@@ -522,6 +529,7 @@ class SubmissionService {
 
   /// Поля, которые при правке можно стереть.
   static const _clearable = {
+    'place_type',
     'telegram',
     'tiktok',
     'whatsapp',
@@ -577,7 +585,7 @@ class SubmissionService {
               Category.service => PlaceKind.service,
               _ => PlaceKind.food,
             },
-            typeLabel: category.ru,
+            typeLabel: kindById(row['place_type'])?.typeName ?? category.ru,
             address: row['address'] as String? ?? '',
             description: row['description'] as String? ?? '',
             lat: (row['lat'] as num?)?.toDouble(),
@@ -645,13 +653,23 @@ class SubmissionService {
   /// Новое место сразу проверяет нейросеть на сервере.
   Future<Checked> submit(Draft draft) async {
     if (!connected) throw const BackendError('offline');
-    final saved = await _call(
+    final body = draft.toJson()..removeWhere((_, v) => v == null || v == '');
+    final token = await _token();
+    Future<dynamic> send() => _call(
       'POST',
       '/rest/v1/places?select=id',
-      body: draft.toJson()..removeWhere((_, v) => v == null || v == ''),
-      token: await _token(),
+      body: body,
+      token: token,
       returning: true,
     );
+    dynamic saved;
+    try {
+      saved = await send();
+    } on BackendError catch (e) {
+      // База ещё без migration_10: заявка уходит без типа места.
+      if (e.code != 'not_ready' || body.remove('place_type') == null) rethrow;
+      saved = await send();
+    }
     await saveDraft(null);
     if (draft.replaces != null || saved is! List || saved.isEmpty) {
       return Checked.pending;

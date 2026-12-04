@@ -7,6 +7,7 @@ import '../data/repository.dart';
 import '../l10n/strings.dart';
 import '../theme.dart';
 import '../widgets/category_blocks.dart';
+import '../widgets/check_places.dart';
 import '../widgets/common.dart';
 import '../widgets/khujand_map.dart';
 import '../widgets/map_events.dart';
@@ -109,6 +110,7 @@ class _HomeContent extends StatelessWidget {
           icon: const Icon(Icons.event_outlined),
           label: Text(S.allEvents),
         ),
+        CheckPlaces(places),
         SectionTitle(S.mapTitle),
         Raised(
           radius: Radii.l,

@@ -476,4 +476,13 @@ export const words: Record<string, [string, string]> = {
   "Khujand Digital помогает быстро найти нужное место и узнать, что сегодня происходит в Худжанде.": ["Khujand Digital кӯмак мекунад, ки ҷои лозимиро зуд ёбед ва бидонед, ки имрӯз дар Хуҷанд чӣ мегузарад.", "Khujand Digital helps you quickly find the place you need and see what is happening in Khujand today."],
   "Сведения подтверждают жители, редакция и владельцы. У каждого места видно, насколько им можно доверять.": ["Маълумотро сокинон, таҳририя ва соҳибон тасдиқ мекунанд. Дар ҳар ҷой маълум аст, ки то чӣ андоза ба он бовар кардан мумкин.", "Residents, editors and owners confirm the details. Every place shows how far they can be trusted."],
   "Как проверяется информация": ["Маълумот чӣ тавр санҷида мешавад", "How information is checked"],
+  "Рядом": ["Наздик", "Near"],
+  "Отменить участие": ["Бекор кардани иштирок", "Cancel participation"],
+  "Выключить": ["Хомӯш кардан", "Turn off"],
+  "Проверьте информацию о местах": ["Маълумоти ҷойҳоро санҷед", "Check place information"],
+  "Откройте место и посмотрите, всё ли верно. Если нет — нажмите «Предложить изменение».": ["Ҷойро кушоед ва бинед, ки ҳама чиз дуруст аст ё не. Агар не, «Пешниҳоди тағйир»-ро пахш кунед.", "Open a place and see whether everything is correct. If not, tap “Suggest an edit”."],
+  "Показать другие места": ["Нишон додани ҷойҳои дигар", "Show other places"],
+  "Тип места (по желанию)": ["Навъи ҷой (ихтиёрӣ)", "Place type (optional)"],
+  "Не выбран": ["Интихоб нашудааст", "Not selected"],
+  "Учёба и коворкинг": ["Таҳсил ва коворкинг", "Study and coworking"],
 };

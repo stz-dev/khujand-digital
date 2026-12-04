@@ -6,7 +6,8 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
   <h1 class="page">Ивенты Худжанда</h1>
   <div class="row">
     <a class="button" href={`${base}events/add/`}>+ Добавить ивент</a>
-    <button id="notify" class="button button--ghost" type="button" aria-pressed="false">🔔 Включить уведомления</button>
+    <button id="notify" class="button button--ghost" type="button">🔔 Включить уведомления</button>
+    <button id="notify-off" class="button button--ghost" type="button" hidden>Выключить</button>
   </div>
   <p id="invite" class="panel" role="status" hidden></p>
   <p id="notify-status" class="muted" role="status">Уведомления о новых ивентах приходят, пока сайт открыт. При закрытом — в Android-приложении.</p>
@@ -26,18 +27,23 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 
   const notify = $<HTMLButtonElement>("#notify");
   const isOn = () => notificationsOn() && "Notification" in window && Notification.permission === "granted";
+  const off = $<HTMLButtonElement>("#notify-off");
+  // Уже включённые уведомления второй раз включить нельзя: остаётся «Выключить».
   const paint = () => {
-    notify.setAttribute("aria-pressed", String(isOn()));
+    notify.disabled = isOn();
     notify.textContent = isOn() ? "🔔 Уведомления включены" : "🔔 Включить уведомления";
+    off.hidden = !isOn();
   };
   paint();
-  notify.addEventListener("click", async () => {
-    notify.disabled = true;
-    try { $("#notify-status").textContent = await setNotifications(!isOn()); }
+  const change = async (on: boolean) => {
+    notify.disabled = off.disabled = true;
+    try { $("#notify-status").textContent = await setNotifications(on); }
     catch { $("#notify-status").textContent = "Не получилось включить уведомления в этом браузере."; }
-    notify.disabled = false;
+    off.disabled = false;
     paint();
-  });
+  };
+  notify.addEventListener("click", () => change(true));
+  off.addEventListener("click", () => change(false));
 
   // Вкладки: выбранная запоминается в адресе (#past), чтобы работала кнопка «назад».
   const show = (which: "soon" | "past") => {

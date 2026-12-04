@@ -153,7 +153,8 @@ void main() {
 
   testWidgets('ивент: закрытый, контакт, участие и счётчик', (t) async {
     _size(t, 360, 1600);
-    SubmissionService.instance = _server([]);
+    final calls = <(String, String)>[];
+    SubmissionService.instance = _server(calls);
     await _open(t, '/events');
     expect(find.text('🔒 ${S.friendsOnly}'), findsOneWidget);
     expect(find.text(S.contactIs('+992 900')), findsOneWidget);
@@ -162,6 +163,16 @@ void main() {
     await _settle(t);
     expect(find.text(S.going(5)), findsOneWidget);
     expect(find.text(S.youGoing), findsOneWidget);
+    expect(find.text(S.cancelGoing), findsOneWidget);
+    calls.clear();
+    await t.tap(find.text(S.cancelGoing));
+    await _settle(t);
+    expect(
+      calls.any(
+        (c) => c.$1.endsWith('join_event') && c.$2.contains('"p_going":false'),
+      ),
+      isTrue,
+    );
     expect(t.takeException(), isNull);
   });
 

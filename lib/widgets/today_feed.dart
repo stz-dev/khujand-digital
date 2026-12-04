@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../config.dart';
 import '../data/models.dart';
+import '../l10n/lang.dart';
 import '../l10n/strings.dart';
 import '../services/submissions.dart';
 import '../theme.dart';
@@ -94,7 +95,7 @@ class _TodayFeedState extends State<TodayFeed> {
         _Entry(
           kind: S.freshPhoto,
           title: p.name,
-          text: p.address,
+          text: localAddress(p.address),
           when: _day(f.date),
           date: f.date,
           route: '/place/${p.id}',
@@ -113,7 +114,7 @@ class _TodayFeedState extends State<TodayFeed> {
         _Entry(
           kind: S.freshPlace,
           title: p.name,
-          text: p.description.isEmpty ? p.address : p.description,
+          text: p.description.isEmpty ? localAddress(p.address) : p.description,
           when: _day(p.addedAt!),
           date: p.addedAt!,
           route: '/place/${p.id}',

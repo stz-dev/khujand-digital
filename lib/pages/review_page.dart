@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/models.dart';
+import '../l10n/lang.dart';
+import '../filters.dart';
 import '../data/repository.dart';
 import '../l10n/strings.dart';
 import '../services/submissions.dart';
@@ -53,8 +55,10 @@ class _ReviewPageState extends State<ReviewPage> {
     final d = item.data;
     final category =
         Category.values.asNameMap()[d['category']] ?? Category.food;
+    final type = kindById(d['place_type'])?.typeName;
     final details = [
       category.label,
+      if (type != null) tr(type),
       d['address'] as String? ?? '',
     ].where((s) => s.isNotEmpty).join(' · ');
     final lat = (d['lat'] as num?)?.toDouble();

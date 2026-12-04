@@ -15,6 +15,7 @@ import Base from "../layouts/Base.astro";
 
 <script>
   import { connected, currentUser, errorText, historyQueue, photoQueue, photoUrl, reviewQueue, vote, votePhoto, type PhotoItem, type ReviewItem } from "../scripts/api.ts";
+  import { typeName } from "../scripts/filters.ts";
   import { historyCard } from "../scripts/history.ts";
   import { categories, type Category, type Place } from "../scripts/search.ts";
   import { $, cover, h, link, loadPlaces, loginNotice, routeUrl, toast } from "../scripts/ui.ts";
@@ -46,7 +47,7 @@ import Base from "../layouts/Base.astro";
       h("span", { class: d.action === "delete" ? "demo demo--danger" : "demo" }, d.action === "delete" ? "Удаление карточки" : d.replaces ? "Правка карточки" : "Новое место"),
       d.status === "published" && h("span", { class: "badge badge--new" }, "Уже на карте · не проверено"),
       h("h3", { "data-no-i18n": true }, item.title),
-      h("span", { class: "muted" }, [categories[d.category as Category], d.address].filter(Boolean).join(" · ")),
+      h("span", { class: "muted" }, [categories[d.category as Category], typeName(d.place_type), d.address].filter(Boolean).join(" · ")),
       d.replaces && h("a", { href: link(`place/?id=${encodeURIComponent(d.replaces)}`) }, "Посмотреть прежнюю карточку"),
       d.description && h("span", { "data-no-i18n": true }, d.description),
       d.phone && h("span", { class: "muted" }, `Телефон: ${d.phone}`),

@@ -13,12 +13,13 @@ function whenLabel(iso: string): string | undefined {
 /** Сколько участвует и кнопка «Участвовать». */
 function participation(event: EventItem, stat: EventStat, past: boolean): HTMLElement {
   const count = h("strong", { class: "going" });
+  const joined = h("strong", {}, "✓ Вы участвуете");
   const button = h("button", { class: "button button--small", type: "button" });
   const paint = () => {
     count.textContent = past ? `Участвовало: ${stat.count}` : `Участвуют: ${stat.count}`;
-    button.textContent = stat.going ? "✓ Вы участвуете" : "Участвовать";
+    joined.hidden = past || !stat.going;
+    button.textContent = stat.going ? "Отменить участие" : "Участвовать";
     button.classList.toggle("button--ghost", stat.going);
-    button.setAttribute("aria-pressed", String(stat.going));
   };
   button.addEventListener("click", async () => {
     if (!currentUser()) { location.href = link(`account/?next=${encodeURIComponent(link(`events/?id=${event.id}`))}`); return; }
@@ -28,7 +29,7 @@ function participation(event: EventItem, stat: EventStat, past: boolean): HTMLEl
     button.disabled = false;
   });
   paint();
-  return h("div", { class: "row" }, !past && button, count);
+  return h("div", { class: "row" }, joined, !past && button, count);
 }
 
 /** Карточки вместе с числом участников. Без счётчиков, если сервер их не отдаёт. */

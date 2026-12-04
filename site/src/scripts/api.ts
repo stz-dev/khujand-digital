@@ -1,5 +1,7 @@
 // Supabase по REST без тяжёлой библиотеки. Права проверяет сервер (supabase/schema.sql).
 import type { Category, Place } from "./search.ts";
+import { typeName } from "./filters.ts";
+import { residentLabel } from "./merge.ts";
 
 const url: string = import.meta.env.PUBLIC_SUPABASE_URL ?? "";
 const key: string = import.meta.env.PUBLIC_SUPABASE_ANON_KEY ?? "";
@@ -247,7 +249,7 @@ export const toPlace = (r: any): UserPlace => ({
   clearPhoto: !!r.clear_photo,
   // До обновления базы поля нет: прежние одобренные места проверены людьми.
   verified: r.verified !== false,
-  name: r.name, category: r.category, typeLabel: "Добавлено жителем",
+  name: r.name, category: r.category, typeLabel: typeName(r.place_type) ?? residentLabel,
   address: r.address ?? undefined, description: r.description ?? undefined,
   lat: r.lat ?? undefined, lng: r.lng ?? undefined, phone: r.phone ?? undefined,
   instagram: r.instagram ?? undefined, telegram: r.telegram ?? undefined, tiktok: r.tiktok ?? undefined, whatsapp: r.whatsapp ?? undefined,
@@ -355,7 +357,7 @@ export async function newEventsSince(iso: string): Promise<EventItem[]> {
 }
 
 export interface NewPlace {
-  name: string; category: Category; address?: string; lat?: number; lng?: number;
+  name: string; category: Category; place_type?: string; address?: string; lat?: number; lng?: number;
   phone?: string; instagram?: string; telegram?: string; tiktok?: string; whatsapp?: string; website?: string;
   description?: string; photo?: string; replaces?: string;
   action?: "delete"; clear_photo?: boolean;
@@ -385,9 +387,15 @@ export async function aiCheck(id: string): Promise<Checked> {
 
 /** Новое место: сохраняет и сразу отдаёт на проверку нейросети. */
 export async function submitPlace(row: NewPlace): Promise<Checked> {
-  const saved = await call("/rest/v1/places?select=id", {
-    method: "POST", body: JSON.stringify(row), headers: { Prefer: "return=representation" },
-  }, await token());
+  const access = await token();
+  const send = (body: NewPlace) => call("/rest/v1/places?select=id", {
+    method: "POST", body: JSON.stringify(body), headers: { Prefer: "return=representation" },
+  }, access);
+  // База ещё без migration_10: заявка уходит без типа места.
+  const saved = await send(row).catch((e) => {
+    if (!(e instanceof ApiError && e.code === "not_ready" && row.place_type)) throw e;
+    return send({ ...row, place_type: undefined });
+  });
   return row.replaces || row.action ? "pending" : aiCheck(saved[0].id);
 }
 

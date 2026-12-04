@@ -33,10 +33,25 @@ export const kindGroups: [string, Kind[]][] = [
     kind("fuel", "Заправки", ["Заправка"], /заправк|азс/),
     kind("auto", "Автосервис и мойка", ["Автосервис", "Автомойка"], /автосервис|автомой|шиномонт/),
     kind("workshop", "Мастерские", ["Мастерская"], /мастерск|ремонт/),
-    kind("study", "Коворкинги и учёба", ["Образование и молодёжное пространство", "Коворкинг и молодёжное пространство", "Коворкинг и пространство для работы", "Технологии, образование и инновации"], /коворк|курсы|образован/),
+    kind("study", "Коворкинги и учёба", ["Учёба и коворкинг", "Образование и молодёжное пространство", "Коворкинг и молодёжное пространство", "Коворкинг и пространство для работы", "Технологии, образование и инновации"], /коворк|курсы|образован/),
   ]],
 ];
 const kinds = new Map(kindGroups.flatMap(([, list]) => list).map((k) => [k.id, k]));
+
+/** Какие типы предлагать в форме добавления для каждой категории. */
+export const categoryKinds: Record<string, string[]> = {
+  food: ["cafe", "restaurant", "fastfood", "sweets"],
+  coffee: ["coffee", "cafe", "sweets"],
+  friends: ["cafe", "restaurant", "coffee"],
+  shop: ["market", "grocery", "clothes", "tech", "furniture", "mall", "books", "pharmacy", "shop"],
+  service: ["pharmacy", "clinic", "dentist", "beauty", "bank", "fuel", "auto", "workshop"],
+  space: ["study"],
+};
+/** Название типа в карточке места («Аптека»). */
+export const typeName = (id?: string | null): string | undefined => (id ? kinds.get(id)?.types[0] : undefined);
+/** Тип уже известной карточки: по нему заполняется форма правки. */
+export const kindOf = (category: string, typeLabel: string) =>
+  categoryKinds[category]?.find((id) => kinds.get(id)!.types.includes(typeLabel));
 
 export const distances = [1, 3, 5];
 export const flags: [string, string][] = [

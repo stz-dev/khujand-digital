@@ -24,6 +24,16 @@ Future<void> saveLang(Lang lang) async {
 String tr(String ru) =>
     appLang == Lang.ru ? ru : words[ru]?[appLang == Lang.tg ? 0 : 1] ?? ru;
 
+/// Адрес для показа: переводится только пометка загрузчика «Рядом».
+String localAddress(String address) {
+  const near = 'Рядом: ';
+  if (appLang == Lang.ru || !address.startsWith(near)) return address;
+  final street = address
+      .substring(near.length)
+      .replaceFirst(', дом ', ', ${tr('дом')} ');
+  return '${tr('Рядом')}: $street';
+}
+
 /// Строка с подстановками: свой вариант для каждого языка.
 String pick(String ru, String tg, String en) => switch (appLang) {
   Lang.ru => ru,

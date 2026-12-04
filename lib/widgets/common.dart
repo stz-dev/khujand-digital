@@ -331,7 +331,7 @@ class PlaceCard extends StatelessWidget {
                     Text(
                       place.address.isEmpty
                           ? S.addressUnknown
-                          : '${place.address}${place.addressNote == null ? '' : ' (${S.beingChecked})'}',
+                          : '${localAddress(place.address)}${place.addressNote == null ? '' : ' (${S.beingChecked})'}',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: context.caption,

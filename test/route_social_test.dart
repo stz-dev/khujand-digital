@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:khujand_digital/data/models.dart';
 import 'package:khujand_digital/data/repository.dart';
 import 'package:khujand_digital/l10n/strings.dart';
 import 'package:khujand_digital/main.dart';
@@ -21,6 +22,22 @@ Future<void> _open(WidgetTester t, String route) async {
 }
 
 void main() {
+  test('соцсети и сайт из OpenStreetMap попадают в карточку', () {
+    final place = Place.fromOsm({
+      'id': 'osm-n1',
+      'name': 'Проверка',
+      'category': 'food',
+      'kind': 'food',
+      'typeLabel': 'Кафе',
+      'lat': 40.28,
+      'lng': 69.62,
+      'instagram': 'furqonmobile.tj',
+      'website': 'https://tajburger.tj/',
+    });
+    expect(place.instagram, 'furqonmobile.tj');
+    expect(place.website, 'https://tajburger.tj/');
+  });
+
   setUp(() => SharedPreferences.setMockInitialValues({}));
   tearDown(() {
     RoutePage.locator = locate;
