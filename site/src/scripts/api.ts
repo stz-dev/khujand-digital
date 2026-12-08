@@ -51,7 +51,7 @@ const messages: Record<string, string> = {
   bad_model: "Проверьте название модели.",
   not_ready: "База данных ещё не обновлена: выполните новые скрипты из папки supabase.",
   bad_invite: "Ссылка-приглашение больше не действует. Попросите у автора новую.",
-  event_over: "Этот ивент уже прошёл.",
+  event_over: "Это событие уже прошло.",
   not_found: "Не найдено или у вас нет доступа.",
 };
 export const errorText = (e: unknown) =>
@@ -305,7 +305,7 @@ export async function aiRecommend(query: string, cards: AiCard[], lang: string):
   return answer?.picks ?? [];
 }
 
-/** Пропуск, если человек вошёл: так он видит и закрытые ивенты. */
+/** Пропуск, если человек вошёл: так он видит и закрытые события. */
 const maybeToken = () => (readSession() ? token().catch(() => undefined) : Promise.resolve(undefined));
 const read = async (path: string) => call(path, {}, await maybeToken());
 
@@ -344,7 +344,7 @@ export async function publishedEvents(): Promise<EventItem[]> {
   return read(`/rest/v1/events?select=*&status=eq.published&starts_at=gte.${since}&order=starts_at&limit=200`);
 }
 
-/** Прошедшие ивенты, самые свежие первыми. */
+/** Прошедшие события, самые свежие первыми. */
 export async function pastEvents(): Promise<EventItem[]> {
   if (!connected) return [];
   const now = new Date(Date.now() - 6 * 3600_000).toISOString();
@@ -416,7 +416,7 @@ export async function vote(item: ReviewItem, approve: boolean): Promise<{ status
   }, await token());
 }
 
-/** Новый ивент; возвращает его номер, чтобы сразу пригласить людей. */
+/** Новое событие; возвращает его номер, чтобы сразу пригласить людей. */
 export async function submitEvent(row: NewEvent): Promise<string> {
   const saved = await call("/rest/v1/events?select=id", {
     method: "POST", body: JSON.stringify(row), headers: { Prefer: "return=representation" },
@@ -502,7 +502,7 @@ export async function latestBuild(): Promise<number | null> {
   } catch { return null; }
 }
 
-/** Свои заявки на места и свои ивенты, свежие первыми. */
+/** Свои заявки на места и свои события, свежие первыми. */
 export async function myItems(table: "places" | "events"): Promise<any[]> {
   const access = await token();
   return call(`/rest/v1/${table}?select=*&author=eq.${myId()}&order=created_at.desc&limit=50`, {}, access);

@@ -1,4 +1,4 @@
-// Лента «Сегодня в Худжанде»: ближайшие ивенты, свежие истории и фото мест, новые места.
+// Лента «Сегодня в Худжанде»: ближайшие события, свежие истории и фото мест, новые места.
 import { historyFeed, photoFeed, photoUrl, type EventItem, type UserPlace } from "./api.ts";
 import type { Place } from "./search.ts";
 import { formatDate, formatDateTime, h, link } from "./ui.ts";
@@ -26,7 +26,7 @@ export async function todayFeed(box: HTMLElement, places: Promise<Place[]>, even
   ]);
   const byId = new Map(catalog.map((p) => [p.id, p]));
   const first: Entry[] = soon.slice(0, 3).map((e) => ({
-    kind: "Ивент", title: e.title, text: e.place_name, when: formatDateTime(e.starts_at), date: Date.parse(e.starts_at),
+    kind: "Событие", title: e.title, text: e.place_name, when: formatDateTime(e.starts_at), date: Date.parse(e.starts_at),
     image: photoUrl(e.photo) ?? link("art/learn.svg"), href: link(`events/?id=${e.id}`),
   }));
   const rest: Entry[] = [];

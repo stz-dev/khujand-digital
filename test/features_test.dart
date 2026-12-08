@@ -85,7 +85,7 @@ void main() {
     }
   });
 
-  test('метки ближайшего ивента по времени Худжанда', () {
+  test('метки ближайшего события по времени Худжанда', () {
     final now = DateTime.utc(2026, 12, 1, 6);
     String? label(Duration d) => CityEvent(
       id: 'e',

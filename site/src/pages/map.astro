@@ -133,7 +133,7 @@ import Base from "../layouts/Base.astro";
     eventLayer.clearLayers();
     if (filter.events) events.forEach((e) => eventLayer.addLayer(e));
     if (loaded) $("#count").textContent = filter.events && events.length
-      ? `Мест: ${visible.length} · ивентов: ${events.length}` : `Мест: ${visible.length}`;
+      ? `Мест: ${visible.length} · событий: ${events.length}` : `Мест: ${visible.length}`;
     badgeCount(filter.categories.length + filter.tokens.size + Number(!filter.places) + Number(!filter.events));
     // Перерисовка не должна возвращать прокрученные строки в начало.
     const rows = [...document.querySelectorAll("#filters .chips")].map((row) => row.scrollLeft);
@@ -141,7 +141,7 @@ import Base from "../layouts/Base.astro";
     $("#filters").replaceChildren(
       group("Метки на карте", [
         chip("Места", filter.places, () => change(() => (filter.places = !filter.places))),
-        chip("Ивенты", filter.events, () => change(() => (filter.events = !filter.events))),
+        chip("События", filter.events, () => change(() => (filter.events = !filter.events))),
       ]),
       group("Категории мест", Object.entries(categories).map(([id, label]) => {
         const value = id as Category;

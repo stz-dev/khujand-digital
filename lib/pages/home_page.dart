@@ -148,8 +148,6 @@ class _HomeContent extends StatelessWidget {
         ],
         const SizedBox(height: 64),
         const _AddCta(),
-        const SizedBox(height: 16),
-        const _OwnersCta(),
         const SizedBox(height: 48),
       ],
     );
@@ -262,37 +260,6 @@ class _AddCta extends StatelessWidget {
             onPressed: () => openAddPlace(context),
             icon: const Icon(Icons.add),
             label: Text(S.addPlace),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _OwnersCta extends StatelessWidget {
-  const _OwnersCta();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(context.fluid(24, 32)),
-      decoration: BoxDecoration(
-        color: context.colors.surface,
-        border: Border.all(color: context.colors.line),
-        borderRadius: BorderRadius.circular(Radii.l),
-        boxShadow: context.volume,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(S.ownersTitle, style: context.h3),
-          const SizedBox(height: 8),
-          Text(S.ownersText, style: context.body),
-          const SizedBox(height: 16),
-          OutlinedButton(
-            onPressed: () => showSoon(context, S.soonOwner),
-            child: Text(S.ownersAction),
           ),
         ],
       ),

@@ -1,4 +1,4 @@
-// Уведомления о новых ивентах, пока сайт открыт. При закрытом — только в приложении.
+// Уведомления о новых событиях, пока сайт открыт. При закрытом — только в приложении.
 import { connected, newEventsSince } from "./api.ts";
 import { formatDateTime, link, toast } from "./ui.ts";
 
@@ -29,7 +29,7 @@ async function check() {
   for (const event of events) {
     localStorage.setItem(seenKey, event.published_at!);
     const body = `${formatDateTime(event.starts_at)}, ${event.place_name}`;
-    toast(`Новый ивент: ${event.title}`);
+    toast(`Новое событие: ${event.title}`);
     if (Notification.permission !== "granted") continue;
     const worker = await navigator.serviceWorker?.getRegistration();
     await worker?.showNotification(event.title, { body, tag: event.id, data: link("events/"), icon: link("logo.png?v=3") });

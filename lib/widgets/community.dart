@@ -163,7 +163,7 @@ class _ParticipationState extends State<Participation> {
   );
 }
 
-/// Копирует ссылку-приглашение закрытого ивента.
+/// Копирует ссылку-приглашение закрытого события.
 Future<void> copyInvite(BuildContext context, String id) async {
   try {
     final access = await SubmissionService.instance.eventAccess(id);

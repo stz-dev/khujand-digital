@@ -30,7 +30,7 @@ class _EventsPageState extends State<EventsPage> {
 
   Future<(List<CityEvent>, Map<String, EventStat>)> _fetch() async {
     final list = await (_past ? _service.pastEvents() : _service.events());
-    // Без счётчиков (старая база) ивенты всё равно показываются.
+    // Без счётчиков (старая база) события всё равно показываются.
     final stats = await _service
         .eventStats([for (final e in list) e.id])
         .catchError((Object _) => <String, EventStat>{});
@@ -193,7 +193,7 @@ class _EventsPageState extends State<EventsPage> {
   }
 }
 
-/// Одно нажатие включает или выключает уведомления о новых ивентах.
+/// Одно нажатие включает или выключает уведомления о новых событиях.
 class _NotifyButton extends StatefulWidget {
   const _NotifyButton();
 

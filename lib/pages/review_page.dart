@@ -14,7 +14,7 @@ import '../widgets/login_notice.dart';
 import '../widgets/shell.dart';
 import '../services/route.dart';
 
-/// Жители проверяют новые места и ивенты. Своё одобрить нельзя.
+/// Жители проверяют новые места и события. Своё одобрить нельзя.
 class ReviewPage extends StatefulWidget {
   const ReviewPage({super.key, this.repository = const PlaceRepository()});
   final PlaceRepository repository;

@@ -78,7 +78,7 @@ export function placeMarker(p: Place) {
   return marker;
 }
 
-/** Метка ивента: отдельная форма, чтобы не путать с местами. */
+/** Метка события: отдельная форма, чтобы не путать с местами. */
 export function eventMarker(e: EventItem, count?: number) {
   const marker = L.marker([e.lat!, e.lng!], {
     icon: L.divIcon({ className: "", iconSize: [34, 34], html: `<span class="pin-event${e.visibility === "private" ? " pin-event--private" : ""}">★</span>` }),

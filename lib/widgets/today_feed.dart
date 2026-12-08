@@ -27,7 +27,7 @@ class _Entry {
   final bool unchecked;
 }
 
-/// Лента «Сегодня»: ближайшие ивенты, свежие истории и фото, новые места.
+/// Лента «Сегодня»: ближайшие события, свежие истории и фото, новые места.
 class TodayFeed extends StatefulWidget {
   const TodayFeed(this.places, {super.key});
   final List<Place> places;

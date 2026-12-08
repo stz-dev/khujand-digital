@@ -120,7 +120,7 @@ void main() {
     ]);
   });
 
-  test('закрытый ивент уходит с пометкой, открытый без неё', () async {
+  test('закрытое событие уходит с пометкой, открытое без неё', () async {
     final calls = <(String, String)>[];
     final service = _server(calls);
     Future<Map<String, dynamic>> send(bool closed) async {
@@ -151,7 +151,7 @@ void main() {
     expect(p.containsKey('phone'), isFalse);
   });
 
-  testWidgets('ивент: закрытый, контакт, участие и счётчик', (t) async {
+  testWidgets('событие: закрытое, контакт, участие и счётчик', (t) async {
     _size(t, 360, 1600);
     final calls = <(String, String)>[];
     SubmissionService.instance = _server(calls);

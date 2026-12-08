@@ -12,7 +12,7 @@ import pin from "lucide-static/icons/map-pin-plus.svg?raw";
 import eventPlus from "lucide-static/icons/calendar-plus.svg?raw";
 
 interface Props { title: string; tab?: string; wide?: boolean; description?: string }
-const { title, tab, wide = false, description = `${title}: места и ивенты Худжанда в одном месте. Напишите, чего хотите.` } = Astro.props;
+const { title, tab, wide = false, description = `${title}: места и события Худжанда в одном месте. Напишите, чего хотите.` } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const fullTitle = title === "Khujand Digital" ? title : `${title} · Khujand Digital`;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
@@ -20,7 +20,7 @@ const tabs = [
   { id: "home", href: "", label: "Главная", icon: house },
   { id: "search", href: "search/", label: "Поиск", icon: search },
   { id: "map", href: "map/", label: "Карта", icon: map },
-  { id: "events", href: "events/", label: "Ивенты", icon: calendar },
+  { id: "events", href: "events/", label: "События", icon: calendar },
   { id: "review", href: "review/", label: "Проверка" },
 ];
 // На телефоне: две вкладки, «+» посередине и ещё две. Поиск живёт строкой на
@@ -87,7 +87,7 @@ const current = (id: string) => (tab === id || parent[tab ?? ""] === id ? "page"
     <dialog id="plus-menu" class="sheet" aria-labelledby="plus-title">
       <h2 id="plus-title">Что добавить?</h2>
       <a class="sheet__item" href={`${base}add/`}><span set:html={pin} /><span><strong>Место</strong><span class="muted">Кафе, магазин, услуга — то, чего нет на карте</span></span></a>
-      <a class="sheet__item" href={`${base}events/add/`}><span set:html={eventPlus} /><span><strong>Ивент</strong><span class="muted">Встреча, концерт, мастер-класс</span></span></a>
+      <a class="sheet__item" href={`${base}events/add/`}><span set:html={eventPlus} /><span><strong>Событие</strong><span class="muted">Встреча, концерт, мастер-класс</span></span></a>
       <p class="muted">Историю о месте (новое меню, ремонт) добавляют на его странице.</p>
       <form method="dialog"><button class="button button--ghost">Закрыть</button></form>
     </dialog>

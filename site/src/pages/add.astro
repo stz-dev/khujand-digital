@@ -7,7 +7,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
     <h1 class="page" id="heading">Добавить место</h1>
     <div id="need-login"></div>
     <p id="mode" class="panel" hidden></p>
-    <p class="muted">Новое место проверит нейросеть: оно сразу появится на карте с меткой «Не проверено», а жители подтвердят его. Для ивентов есть <a href={`${base}events/add/`}>отдельная форма</a>.</p>
+    <p class="muted">Новое место проверит нейросеть: оно сразу появится на карте с меткой «Не проверено», а жители подтвердят его. Для событий есть <a href={`${base}events/add/`}>отдельная форма</a>.</p>
     <label for="name">Название</label>
     <input class="field" id="name" maxlength="80" required />
     <label for="category">Категория</label>

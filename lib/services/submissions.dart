@@ -472,7 +472,7 @@ class SubmissionService {
   Future<String> _token() =>
       _signingIn ??= _refresh().whenComplete(() => _signingIn = null);
 
-  /// Пропуск, если человек вошёл: так он видит и закрытые ивенты.
+  /// Пропуск, если человек вошёл: так он видит и закрытые события.
   Future<String?> _maybeToken() async {
     if (await currentUser() == null) return null;
     try {
@@ -629,7 +629,7 @@ class SubmissionService {
   String _endedBefore() =>
       DateTime.now().toUtc().subtract(CityEvent.lasts).toIso8601String();
 
-  /// Прошедшие ивенты, самые свежие первыми.
+  /// Прошедшие события, самые свежие первыми.
   Future<List<CityEvent>> pastEvents() async {
     if (!connected) return const [];
     final rows = await _rows(
@@ -699,7 +699,7 @@ class SubmissionService {
   }
 
   /// Без [id] создаёт ивент, с [id] меняет свой; [asAdmin] — любой.
-  /// Возвращает номер ивента.
+  /// Возвращает номер события.
   Future<String> saveEvent({
     String? id,
     bool asAdmin = false,

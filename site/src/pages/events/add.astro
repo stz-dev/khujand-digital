@@ -2,15 +2,15 @@
 import Base from "../../layouts/Base.astro";
 const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 ---
-<Base title="Добавить ивент" tab="events">
+<Base title="Добавить событие" tab="events">
   <form id="form" class="form" novalidate>
-    <h1 class="page" id="heading">Добавить ивент</h1>
+    <h1 class="page" id="heading">Добавить событие</h1>
     <div id="need-login"></div>
-    <p class="muted">Ивент появится сразу. Изменить его сможете только вы.</p>
+    <p class="muted">Событие появится сразу. Изменить его сможете только вы.</p>
     <fieldset class="panel stack visibility">
-      <legend>Кто увидит ивент</legend>
-      <label class="switch"><input type="radio" name="visibility" value="public" checked /> <span>🌍 Открытый: видят все</span></label>
-      <label class="switch"><input type="radio" name="visibility" value="private" /> <span>🔒 Закрытый: только для друзей</span></label>
+      <legend>Кто увидит событие</legend>
+      <label class="switch"><input type="radio" name="visibility" value="public" checked /> <span>🌍 Открытое: видят все</span></label>
+      <label class="switch"><input type="radio" name="visibility" value="private" /> <span>🔒 Закрытое: только для друзей</span></label>
       <div id="friends" class="stack" hidden>
         <label for="logins">Логины друзей, через запятую или с новой строки</label>
         <textarea class="field" id="logins" rows="3" maxlength="2500" placeholder="ali, madina_99" autocapitalize="none" spellcheck="false"></textarea>
@@ -38,14 +38,14 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
   </form>
   <div id="done" class="stack form" hidden>
     <h2>Готово</h2>
-    <p id="done-text">Ивент виден всем.</p>
+    <p id="done-text">Событие видно всем.</p>
     <div id="share" class="panel stack" hidden>
       <label for="invite-link">Ссылка-приглашение для друзей</label>
       <input class="field" id="invite-link" readonly />
       <button id="copy" class="button button--small" type="button">Скопировать ссылку</button>
       <p id="unknown" class="error" hidden></p>
     </div>
-    <a class="button" href={`${base}events/`}>Открыть ивенты</a>
+    <a class="button" href={`${base}events/`}>Открыть события</a>
   </div>
 </Base>
 
@@ -64,9 +64,9 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
   const adminId = params.get("admin");
   const editId = params.get("edit") ?? adminId;
   const photo = photoField($<HTMLInputElement>("#photo"));
-  if (!connected) { error.textContent = "Сервер ещё не подключён: отправить ивент пока нельзя."; send.disabled = true; }
+  if (!connected) { error.textContent = "Сервер ещё не подключён: отправить событие пока нельзя."; send.disabled = true; }
 
-  // Черновик нового ивента вместе с точкой на карте.
+  // Черновик нового события вместе с точкой на карте.
   const draftKey = "kd-event-draft";
   const fields = ["title", "when", "place", "about", "contact", "logins"];
   const radios = [...document.querySelectorAll<HTMLInputElement>("input[name=visibility]")];
@@ -98,7 +98,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
   if (!currentUser()) { $("#need-login").replaceChildren(loginNotice()); send.disabled = true; }
 
   if (editId) {
-    $("#heading").textContent = "Изменить ивент";
+    $("#heading").textContent = "Изменить событие";
     send.textContent = "Сохранить";
     send.disabled = true;
     const set = (id: string, v?: string | null) => ($<HTMLInputElement>(`#${id}`).value = v ?? "");
@@ -138,7 +138,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
       value("title").length < 3 ? "Напишите название (от 3 букв)." :
       Number.isNaN(starts.getTime()) || (!editId && starts.getTime() < Date.now()) ? "Укажите дату и время в будущем." :
       starts.getTime() > Date.now() + 365 * 86400_000 ? "Дата не может быть дальше года вперёд." :
-      value("place").length < 2 ? "Напишите, где проходит ивент." : "";
+      value("place").length < 2 ? "Напишите, где проходит событие." : "";
     if (error.textContent) return;
     send.disabled = true;
     try {
@@ -158,7 +158,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
       if (closed) {
         // Ивент уже сохранён: при ошибке приглашения его можно поправить позже.
         $("#done").append($("#share"));
-        $("#done-text").textContent = "Ивент видят только вы и приглашённые.";
+        $("#done-text").textContent = "Событие видят только вы и приглашённые.";
         try { showShare(await setInvites(id!, logins())); }
         catch (err) { $("#done-text").textContent = errorText(err); }
       }

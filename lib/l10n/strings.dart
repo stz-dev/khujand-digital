@@ -25,25 +25,25 @@ abstract final class S {
   static String get refresh => tr('Обновить');
   static String get addAnother => tr('Добавить ещё');
   static String get serverOff => tr('Сервер ещё не подключён.');
-  static String get events => tr('Ивенты');
-  static String get eventsTitle => tr('Ивенты Худжанда');
-  static String get addEvent => tr('Добавить ивент');
-  static String get noEvents => tr('Пока нет опубликованных ивентов.');
-  static String get newEvent => tr('Новый ивент');
+  static String get events => tr('События');
+  static String get eventsTitle => tr('События Худжанда');
+  static String get addEvent => tr('Добавить событие');
+  static String get noEvents => tr('Пока нет опубликованных событий.');
+  static String get newEvent => tr('Новое событие');
   static String get eventPlace => tr('Где проходит');
   static String get pickDate => tr('Выбрать дату');
   static String get pickTime => tr('Выбрать время');
   static String get pickOnMapOptional => tr('Точка на карте (по желанию)');
   static String get needEventTitle => tr('Напишите название (от 3 букв).');
   static String get needEventTime => tr('Укажите дату и время в будущем.');
-  static String get needEventPlace => tr('Напишите, где проходит ивент.');
+  static String get needEventPlace => tr('Напишите, где проходит событие.');
   static String get review => tr('Проверка');
   static String get profile => tr('Профиль');
   static String get addWhat => tr('Что добавить?');
   static String get addPlaceShort => tr('Место');
   static String get addPlaceHint =>
       tr('Кафе, магазин, услуга — то, чего нет на карте');
-  static String get addEventShort => tr('Ивент');
+  static String get addEventShort => tr('Событие');
   static String get addEventHint => tr('Встреча, концерт, мастер-класс');
   static String get addStoryHint =>
       tr('Историю о месте (новое меню, ремонт) добавляют на его странице.');
@@ -61,7 +61,7 @@ abstract final class S {
   static String get story => tr('История');
   static String get freshPhoto => tr('Новое фото');
   static String get freshPlace => tr('Новое место');
-  static String get allEvents => tr('Все ивенты');
+  static String get allEvents => tr('Все события');
   static String waiting(int n) => pick(
     'Ждут проверки: $n',
     'Интизори санҷиш: $n',
@@ -79,7 +79,7 @@ abstract final class S {
   );
   static String get signInOrUp => tr('Войти или создать аккаунт');
   static String get myPlaces => tr('Мои места');
-  static String get myEvents => tr('Мои ивенты');
+  static String get myEvents => tr('Мои события');
   static String get nothingYet => tr('Пока ничего нет.');
   static String get stateRejected => tr('Отклонено');
   static String get stateModerator => tr('Ждёт модератора');
@@ -107,8 +107,8 @@ abstract final class S {
   static String get alreadyVoted => tr('Вы уже голосовали.');
   static String get voteClosed => tr('Проверка этой заявки уже закончена.');
   static String get tooMany => tr('Слишком много заявок. Попробуйте позже.');
-  static String get badTime => tr('Проверьте дату ивента.');
-  static String get notifyEvents => tr('Уведомления о новых ивентах');
+  static String get badTime => tr('Проверьте дату события.');
+  static String get notifyEvents => tr('Уведомления о новых событиях');
   static String get notifyHint => tr(
     'Пока приложение открыто — почти сразу, в фоне — примерно раз в 15 минут или реже.',
   );
@@ -131,11 +131,11 @@ abstract final class S {
   static String get editNote => tr(
     'Правка появится у всех после одобрения жителями. Свои прежние голоса сбрасываются.',
   );
-  static String get editEvent => tr('Изменить ивент');
+  static String get editEvent => tr('Изменить событие');
   static String get publish => tr('Опубликовать');
   static String get save => tr('Сохранить');
   static String get eventSaved => tr('Готово');
-  static String get eventSavedText => tr('Ивент виден всем.');
+  static String get eventSavedText => tr('Событие видно всем.');
   static String get addPhoto => tr('Добавить фото');
   static String get changePhoto => tr('Заменить фото');
   static String get photoNote =>
@@ -262,8 +262,6 @@ abstract final class S {
     'Расскажите о нём. Оно появится на карте, а жители проверят сведения.',
   );
   static String get ownersTitle => tr('Это ваше заведение?');
-  static String get ownersText => tr('Подтвердите и обновляйте информацию.');
-  static String get ownersAction => tr('Подтвердить заведение');
 
   static String get aboutTitle => tr('О проекте');
   static String get aboutText => tr(
@@ -393,12 +391,12 @@ abstract final class S {
   static String get upcoming => tr('Ближайшие');
   static String get past => tr('Прошедшие');
   static String get noUpcoming =>
-      tr('Ближайших ивентов пока нет. Добавьте первый.');
-  static String get noPast => tr('Прошедших ивентов пока нет.');
+      tr('Ближайших событий пока нет. Добавьте первое.');
+  static String get noPast => tr('Прошедших событий пока нет.');
   static String get today => tr('Сегодня');
   static String get tomorrow => tr('Завтра');
   static String get happeningNow => tr('Идёт сейчас');
-  static String get ended => tr('Прошёл');
+  static String get ended => tr('Прошло');
   static String get adminPanel => tr('Админ-панель');
   static String get notAdmin => tr('У этого аккаунта нет прав администратора.');
   static String get cards => tr('Карточки');
@@ -583,26 +581,27 @@ abstract final class S {
   static String get joinEvent => tr('Участвовать');
   static String get youGoing => tr('Вы участвуете');
   static String get editInvite => tr('Изменить и пригласить');
-  static String get whoSees => tr('Кто увидит ивент');
-  static String get publicEvent => tr('Открытый: видят все');
-  static String get privateEvent => tr('Закрытый: только для друзей');
+  static String get whoSees => tr('Кто увидит событие');
+  static String get publicEvent => tr('Открытое: видят все');
+  static String get privateEvent => tr('Закрытое: только для друзей');
   static String get friendLogins => tr('Логины друзей через запятую');
   static String get loginsNote => tr(
     'После сохранения появится ссылка-приглашение. Если убрать человека из списка, старая ссылка перестанет работать.',
   );
   static String get organizerContact => tr('Контакт организатора (по желанию)');
   static String get copyLink => tr('Скопировать ссылку');
-  static String get privateSaved => tr('Ивент видят только вы и приглашённые.');
+  static String get privateSaved =>
+      tr('Событие видят только вы и приглашённые.');
   static String get enterInvite => tr('Ввести приглашение');
   static String get inviteHint => tr('Ссылка или код приглашения');
   static String get joinInvite => tr('Присоединиться');
   static String get inviteAccepted =>
-      tr('Приглашение принято: ивент появился в списке.');
+      tr('Приглашение принято: событие появилось в списке.');
   static String get inviteLogin =>
       tr('Чтобы принять приглашение, войдите в аккаунт.');
   static String get badInvite =>
       tr('Ссылка-приглашение больше не действует. Попросите у автора новую.');
-  static String get eventOver => tr('Этот ивент уже прошёл.');
+  static String get eventOver => tr('Это событие уже прошло.');
   static String get noAccess => tr('Не найдено или у вас нет доступа.');
   static String get notReady =>
       tr('База данных ещё не обновлена: выполните supabase/migration_6.sql.');
@@ -690,7 +689,7 @@ abstract final class S {
   static String get passwordChanged => tr('Пароль изменён.');
   static String get accountDeletion => tr('Удаление аккаунта');
   static String get deleteAccountNote => tr(
-    'Удалятся ваш аккаунт, отзывы, фото, ивенты и голоса. Уже опубликованные места останутся в каталоге без вашего имени. Отменить удаление нельзя.',
+    'Удалятся ваш аккаунт, отзывы, фото, события и голоса. Уже опубликованные места останутся в каталоге без вашего имени. Отменить удаление нельзя.',
   );
   static String get deleteAccount => tr('Удалить аккаунт');
   static String get deleteAccountQuestion =>
@@ -737,7 +736,7 @@ abstract final class S {
   };
   static String reportKind(String kind) => switch (kind) {
     'review' => tr('Отзыв'),
-    'event' => tr('Ивент'),
+    'event' => tr('Событие'),
     'photo' => tr('Фото'),
     'history' => tr('История'),
     _ => tr('Место'),

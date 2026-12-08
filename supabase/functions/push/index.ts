@@ -45,7 +45,7 @@ async function accessToken(account: { client_email: string; private_key: string 
 type Message = { kind: "new" | "invite" | "day" | "hour"; event: string; title: string; place: string; starts: string; token: string; lang: "ru" | "tg" | "en" };
 
 const headings = {
-  ru: { new: "Новый ивент", invite: "Вас пригласили", day: "Скоро ивент", hour: "Ивент вот-вот начнётся" },
+  ru: { new: "Новое событие", invite: "Вас пригласили", day: "Скоро событие", hour: "Событие вот-вот начнётся" },
   tg: { new: "Чорабинии нав", invite: "Шуморо даъват карданд", day: "Ба зудӣ чорабинӣ", hour: "Чорабинӣ қариб оғоз мешавад" },
   en: { new: "New event", invite: "You are invited", day: "Event coming up", hour: "Event starts soon" },
 };

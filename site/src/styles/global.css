@@ -229,7 +229,7 @@ progress { width: 100%; height: 10px; accent-color: var(--accent); }
 @media (max-width: 599px) { .lang { padding: 0 2px; font-size: 13px; } }
 @media (prefers-reduced-motion: reduce) { .hero__art, .hero > div > * { animation: none !important; } .button::after { display: none; } }
 
-/* ---------- маршрут, выбор точки, ивенты ---------- */
+/* ---------- маршрут, выбор точки, события ---------- */
 .hint { margin: -2px 0 8px; }
 .small { font-size: 13px; }
 .where--inline { position: relative; margin-bottom: 8px; max-width: none; }

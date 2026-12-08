@@ -49,7 +49,7 @@ export function eventCard(event: EventItem, asAdmin = false, past = false, stat?
       h("span", { class: past ? "demo demo--past" : "demo" }, formatDateTime(event.starts_at)),
       soon && h("span", { class: "demo demo--soon" }, soon),
       event.visibility === "private" && h("span", { class: "demo demo--private" }, "🔒 Для друзей"),
-      past && h("span", { class: "muted" }, "Прошёл")),
+      past && h("span", { class: "muted" }, "Прошло")),
     h("h3", { "data-no-i18n": true }, event.title),
     h("span", { class: "muted", "data-no-i18n": true }, event.place_name),
     event.description && h("span", { "data-no-i18n": true }, event.description),
@@ -65,8 +65,8 @@ export function eventCard(event: EventItem, asAdmin = false, past = false, stat?
       asAdmin && h("a", { class: "button button--small", href: link(`events/add/?admin=${event.id}`) }, "Изменить (админ)"),
       asAdmin && h("button", { class: "button button--small button--danger", type: "button", onclick: async (e: Event) => {
         const card = (e.currentTarget as HTMLElement).closest("article");
-        if (!confirm(`Удалить ивент «${event.title}» навсегда?`)) return;
-        try { await admin.deleteEvent(event.id); card?.remove(); toast("Ивент удалён."); }
+        if (!confirm(`Удалить событие «${event.title}» навсегда?`)) return;
+        try { await admin.deleteEvent(event.id); card?.remove(); toast("Событие удалено."); }
         catch (err) { toast(errorText(err)); }
       } }, "Удалить"),
     ),

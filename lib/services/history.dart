@@ -132,7 +132,7 @@ extension Stories on SubmissionService {
   Future<int> minBuild() async =>
       (await _open('app_config', {}) as Map)['min_build'] as int? ?? 1;
 
-  /// Свои заявки на места или свои ивенты, свежие первыми.
+  /// Свои заявки на места или свои события, свежие первыми.
   Future<List<Map<String, dynamic>>> myItems(String table) async {
     if (!connected || await currentUser() == null) return const [];
     final token = await _token();

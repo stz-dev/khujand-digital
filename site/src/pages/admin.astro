@@ -1,14 +1,14 @@
 ---
 import Base from "../layouts/Base.astro";
 ---
-<Base title="Админ-панель" description="Управление карточками, заявками, ивентами и настройками Khujand Digital.">
+<Base title="Админ-панель" description="Управление карточками, заявками, событиями и настройками Khujand Digital.">
   <h1 class="page">Админ-панель</h1>
   <p id="gate" role="status">Проверяем права…</p>
   <div id="panel" hidden>
     <div class="chips" role="tablist">
       <button class="chip" type="button" data-tab="cards" aria-pressed="true">Карточки</button>
       <button class="chip" type="button" data-tab="requests" aria-pressed="false">Заявки</button>
-      <button class="chip" type="button" data-tab="events" aria-pressed="false">Ивенты</button>
+      <button class="chip" type="button" data-tab="events" aria-pressed="false">События</button>
       <button class="chip" type="button" data-tab="pictures" aria-pressed="false">Фото</button>
       <button class="chip" type="button" data-tab="stories" aria-pressed="false">Истории</button>
       <button class="chip" type="button" data-tab="complaints" aria-pressed="false">Жалобы</button>
@@ -162,7 +162,7 @@ import Base from "../layouts/Base.astro";
 
   let latest: number | null = null;
 
-  const kinds: Record<Report["kind"], string> = { card: "Место", event: "Ивент", review: "Отзыв", photo: "Фото", history: "История" };
+  const kinds: Record<Report["kind"], string> = { card: "Место", event: "Событие", review: "Отзыв", photo: "Фото", history: "История" };
   function renderReports(list: Report[]) {
     $("#report-list").replaceChildren(...(list.length ? list.map((r) => {
       const place = all.find((p) => p.id === r.card);
@@ -200,7 +200,7 @@ import Base from "../layouts/Base.astro";
     hidden = gone;
     renderCards();
     renderRequests(requests);
-    $("#events").replaceChildren(...(events.length ? await eventCards(events, true) : [h("p", {}, "Опубликованных ивентов нет.")]));
+    $("#events").replaceChildren(...(events.length ? await eventCards(events, true) : [h("p", {}, "Опубликованных событий нет.")]));
     // Раздел фото появляется после обновления базы: остальное работает и без него.
     adminPhotos().then(renderPhotos).catch((e) => $("#pictures").replaceChildren(h("p", {}, errorText(e))));
     adminHistory().then(renderStories).catch((e) => $("#stories").replaceChildren(h("p", {}, errorText(e))));

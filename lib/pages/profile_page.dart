@@ -9,7 +9,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/shell.dart';
 
-/// Аккаунт, проверка заявок, свои места и ивенты, настройки.
+/// Аккаунт, проверка заявок, свои места и события, настройки.
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key, this.repository = const PlaceRepository()});
   final PlaceRepository repository;

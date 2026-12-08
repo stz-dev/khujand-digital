@@ -9,7 +9,7 @@ import '../theme.dart';
 import 'notifications.dart';
 import 'submissions.dart';
 
-/// Настоящие push через Firebase: новые ивенты, приглашения и напоминания.
+/// Настоящие push через Firebase: новые события, приглашения и напоминания.
 /// Без файла android/app/google-services.json остаётся прежняя проверка
 /// по расписанию (notifications.dart).
 abstract final class Push {
@@ -107,7 +107,7 @@ abstract final class Push {
     }
   }
 
-  /// Участнику ивента нужны напоминания: спрашиваем разрешение.
+  /// Участнику события нужны напоминания: спрашиваем разрешение.
   static Future<void> remind() async {
     if (!await start()) return;
     await _android?.requestNotificationsPermission();

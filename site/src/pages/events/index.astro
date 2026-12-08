@@ -2,16 +2,16 @@
 import Base from "../../layouts/Base.astro";
 const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 ---
-<Base title="Ивенты" tab="events">
-  <h1 class="page">Ивенты Худжанда</h1>
+<Base title="События" tab="events">
+  <h1 class="page">События Худжанда</h1>
   <div class="row">
-    <a class="button" href={`${base}events/add/`}>+ Добавить ивент</a>
+    <a class="button" href={`${base}events/add/`}>+ Добавить событие</a>
     <button id="notify" class="button button--ghost" type="button">🔔 Включить уведомления</button>
     <button id="notify-off" class="button button--ghost" type="button" hidden>Выключить</button>
   </div>
   <p id="invite" class="panel" role="status" hidden></p>
-  <p id="notify-status" class="muted" role="status">Уведомления о новых ивентах приходят, пока сайт открыт. При закрытом — в Android-приложении.</p>
-  <div class="chips segmented" role="tablist" aria-label="Какие ивенты показать">
+  <p id="notify-status" class="muted" role="status">Уведомления о новых событиях приходят, пока сайт открыт. При закрытом — в Android-приложении.</p>
+  <div class="chips segmented" role="tablist" aria-label="Какие события показать">
     <button class="chip" type="button" role="tab" id="tab-soon" aria-selected="true" aria-pressed="true" aria-controls="soon">Ближайшие</button>
     <button class="chip" type="button" role="tab" id="tab-past" aria-selected="false" aria-pressed="false" aria-controls="past">Прошедшие</button>
   </div>
@@ -65,20 +65,20 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
   };
 
   const params = new URLSearchParams(location.search);
-  /** Ссылка-приглашение: events/?invite=код. Возвращает номер открывшегося ивента. */
+  /** Ссылка-приглашение: events/?invite=код. Возвращает номер открывшегося события. */
   async function acceptInvite(): Promise<string | null> {
     const code = params.get("invite");
     if (!code) return params.get("id");
     const note = $("#invite");
     note.hidden = false;
     if (!currentUser()) {
-      note.replaceChildren("Вас пригласили на закрытый ивент. ",
+      note.replaceChildren("Вас пригласили на закрытое событие. ",
         h("a", { href: link(`account/?next=${encodeURIComponent(location.pathname + location.search)}`) }, "Войдите или создайте аккаунт"), ", чтобы увидеть его.");
       return null;
     }
     try {
       const id = await joinByCode(code);
-      note.textContent = "Приглашение принято: ивент появился в списке.";
+      note.textContent = "Приглашение принято: событие появилось в списке.";
       history.replaceState(null, "", `?id=${id}`);
       return id;
     } catch (e) {
@@ -91,9 +91,9 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
     const target = await acceptInvite();
     const admin = await isAdmin().catch(() => false);
     await Promise.all([
-      publishedEvents().then((list) => fill("soon", list, admin, "Ближайших ивентов пока нет. Добавьте первый."))
+      publishedEvents().then((list) => fill("soon", list, admin, "Ближайших событий пока нет. Добавьте первое."))
         .catch((e) => $("#soon .grid").replaceChildren(h("p", {}, errorText(e)))),
-      pastEvents().then((list) => fill("past", list, admin, "Прошедших ивентов пока нет."))
+      pastEvents().then((list) => fill("past", list, admin, "Прошедших событий пока нет."))
         .catch((e) => $("#past .grid").replaceChildren(h("p", {}, errorText(e)))),
     ]);
     // Переход с карты или по приглашению: показываем нужную карточку.
@@ -105,6 +105,6 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
   }
 
   if (!connected) {
-    for (const id of ["soon", "past"]) $(`#${id} .grid`).replaceChildren(h("p", {}, "Сервер ивентов ещё не подключён."));
+    for (const id of ["soon", "past"]) $(`#${id} .grid`).replaceChildren(h("p", {}, "Сервер событий ещё не подключён."));
   } else load();
 </script>

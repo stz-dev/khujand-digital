@@ -31,7 +31,7 @@ class _AddEventPageState extends State<AddEventPage> {
   final _logins = TextEditingController();
   bool _closed = false;
 
-  /// Приглашение после сохранения закрытого ивента.
+  /// Приглашение после сохранения закрытого события.
   EventAccess? _access;
   String? _inviteError;
   DateTime? _date;

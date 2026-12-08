@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../services/submissions.dart';
 
-/// Ближайшие ивенты с точкой и число участников. Без сервера список пуст.
+/// Ближайшие события с точкой и число участников. Без сервера список пуст.
 class MapEvents extends StatefulWidget {
   const MapEvents({super.key, required this.builder});
   final Widget Function(List<CityEvent> events, Map<String, int> counts)
@@ -37,7 +37,7 @@ class _MapEventsState extends State<MapEvents> {
         () => _counts = {for (final e in stats.entries) e.key: e.value.count},
       );
     } catch (_) {
-      // Карта работает и без ивентов.
+      // Карта работает и без событий.
     }
   }
 

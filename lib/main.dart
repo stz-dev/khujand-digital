@@ -121,7 +121,7 @@ class KhujandAppState extends State<KhujandApp> {
     // Нажатие на уведомление открывает ивент.
     Push.start((id) => _navigator.currentState?.pushNamed('/events?id=$id'))
         .catchError((Object _) => false);
-    // Пока приложение открыто, новые ивенты проверяются раз в минуту.
+    // Пока приложение открыто, новые события проверяются раз в минуту.
     if (EventNotifications.supported) {
       void check() => EventNotifications.check().catchError((Object _) {});
       check();

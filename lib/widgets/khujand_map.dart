@@ -63,7 +63,7 @@ class KhujandMap extends StatefulWidget {
     this.eventCounts = const {},
   });
 
-  /// Ивенты с точкой на карте и число участников по номеру.
+  /// События с точкой на карте и число участников по номеру.
   final List<CityEvent> events;
   final Map<String, int> eventCounts;
 
@@ -552,7 +552,7 @@ class _KhujandMapState extends State<KhujandMap> {
     );
   }
 
-  /// Метка ивента: квадратная со звездой, чтобы не путать с местами.
+  /// Метка события: квадратная со звездой, чтобы не путать с местами.
   Marker _eventMarker(CityEvent e) {
     final pin = Container(
       decoration: BoxDecoration(
