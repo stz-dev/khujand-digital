@@ -44,3 +44,6 @@ site/dist/
 site/.astro/
 site/public/data/
 site/public/art/
+
+# отчёт парсера открытых карт
+tools/out/

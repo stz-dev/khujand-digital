@@ -182,11 +182,10 @@ class Cover extends StatelessWidget {
     this.photo,
     this.label = true,
   });
-  Cover.of(Place p, {super.key})
+  Cover.of(Place p, {super.key, this.label = true})
     : category = p.category,
       art = p.art,
-      photo = p.photo,
-      label = true;
+      photo = p.photo;
 
   final Category category;
   final String? art, photo;
@@ -295,12 +294,12 @@ class PlaceCard extends StatelessWidget {
         radius: Radii.m,
         child: InkWell(
           onTap: () => Navigator.of(context).pushNamed('/place/${place.id}'),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AspectRatio(aspectRatio: 16 / 9, child: Cover.of(place)),
-              Padding(
-                padding: const EdgeInsets.all(16),
+          // На узком телефоне карточка в строку: так на экран входит больше мест.
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final compact = box.maxWidth < 480;
+              final body = Padding(
+                padding: EdgeInsets.all(compact ? 12 : 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -308,12 +307,20 @@ class PlaceCard extends StatelessWidget {
                       const DemoTag(),
                       const SizedBox(height: 8),
                     ],
-                    Text(place.name, style: context.h3),
+                    Text(
+                      place.name,
+                      maxLines: compact ? 2 : null,
+                      overflow: compact ? TextOverflow.ellipsis : null,
+                      style: compact
+                          ? context.h3.copyWith(fontSize: 18)
+                          : context.h3,
+                    ),
                     const SizedBox(height: 4),
                     Text(
                       [
                         tr(place.typeLabel),
-                        priceText(place),
+                        // «Цена неизвестна» у каждой карточки только мешает.
+                        if (place.avgPrice != null) priceText(place),
                         if (distance != null) S.km(distance!),
                       ].join(' · '),
                       style: context.caption,
@@ -359,8 +366,26 @@ class PlaceCard extends StatelessWidget {
                     ],
                   ],
                 ),
-              ),
-            ],
+              );
+              if (!compact) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AspectRatio(aspectRatio: 16 / 9, child: Cover.of(place)),
+                    body,
+                  ],
+                );
+              }
+              return IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(width: 104, child: Cover.of(place, label: false)),
+                    Expanded(child: body),
+                  ],
+                ),
+              );
+            },
           ),
         ),
       ),

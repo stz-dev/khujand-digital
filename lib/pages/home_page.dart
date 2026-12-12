@@ -308,6 +308,14 @@ class _Footer extends StatelessWidget {
           Uri.https('www.openstreetmap.org', '/copyright'),
         ),
       ),
+      (
+        'Overture Maps',
+        contact(
+          Icons.call_outlined,
+          S.overtureCredit,
+          Uri.https('docs.overturemaps.org', '/attribution/'),
+        ),
+      ),
     ];
     return DecoratedBox(
       decoration: BoxDecoration(

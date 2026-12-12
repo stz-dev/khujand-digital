@@ -7,6 +7,8 @@ abstract final class S {
   static String get demoExample => tr('Демо-пример');
   static String get statusOsm => tr('Из OpenStreetMap, редакцией не проверено');
   static String get osmCredit => tr('© участники OpenStreetMap');
+  static String get overtureCredit =>
+      tr('Телефоны и адреса части мест: Overture Maps');
   static String get osmHours => tr('По данным OpenStreetMap, не подтверждены');
   static String get mapTitle => tr('Худжанд на карте');
   static String get openMap => tr('Открыть карту');

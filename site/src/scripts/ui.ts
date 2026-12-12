@@ -39,14 +39,34 @@ export function loadPlaces(): Promise<Place[]> {
   return placesOnce;
 }
 
+const serverCache = "server-cache-v1";
+
+/**
+ * Ответ сервера, но не дольше 4 секунд: при медленном интернете места
+ * показываются сразу с прошлым ответом, а свежий запоминается на следующий раз.
+ */
+function soft<T>(name: string, request: Promise<T>, empty: T): Promise<T> {
+  let saved: Record<string, unknown> = {};
+  try { saved = JSON.parse(localStorage.getItem(serverCache) ?? "{}"); } catch { /* пусто */ }
+  const last = (saved[name] as T | undefined) ?? empty;
+  const fresh = request.then((value) => {
+    try {
+      const now = JSON.parse(localStorage.getItem(serverCache) ?? "{}");
+      localStorage.setItem(serverCache, JSON.stringify({ ...now, [name]: value }));
+    } catch { /* память браузера заполнена */ }
+    return value;
+  }, () => last);
+  return Promise.race([fresh, new Promise<T>((done) => setTimeout(() => done(last), 4000))]);
+}
+
 async function fetchPlaces(): Promise<Place[]> {
   const [curated, osm, users, hidden, scores] = await Promise.all([
     json("data/curated.json"),
     json("data/places.json"),
-    // Недоступный сервер заявок не должен прятать остальные места.
-    publishedPlaces().catch(() => []),
-    hiddenCards().catch(() => []),
-    ratings().catch((): Record<string, [number, number]> => ({})),
+    // Недоступный или медленный сервер заявок не должен прятать остальные места.
+    soft("places", publishedPlaces(), [] as Awaited<ReturnType<typeof publishedPlaces>>),
+    soft("hidden", hiddenCards(), [] as string[]),
+    soft("ratings", ratings(), {} as Record<string, [number, number]>),
   ]);
   return merge([...curated.places, ...osm.places.map((p: Place) => ({ ...p, source: "osm" }))], users, hidden)
     .map((p) => (scores[p.id] ? { ...p, score: scores[p.id] } : p));
@@ -113,7 +133,7 @@ export function card(p: Place, extra: { distance?: number; reason?: string; ai?:
     h("span", { class: "card__body" },
       extra.ai && h("span", { class: "ai-badge" }, "✨ Рекомендует ИИ"),
       h("strong", { class: "card__title", "data-no-i18n": true }, p.name),
-      h("span", { class: "muted" }, [p.typeLabel, priceText(p), extra.distance !== undefined ? `${extra.distance.toFixed(1)} км` : ""].filter(Boolean).join(" · ")),
+      h("span", { class: "muted" }, [p.typeLabel, p.avgPrice ? priceText(p) : "", extra.distance !== undefined ? `${extra.distance.toFixed(1)} км` : ""].filter(Boolean).join(" · ")),
       p.description && h("span", { class: "two-lines" }, p.description),
       h("span", { class: "muted" }, p.address ? `${p.address}${p.addressNote ? " (уточняется)" : ""}` : "Адрес неизвестен"),
       extra.reason && h("span", { class: "reason" }, `Почему подходит: ${extra.reason}`),

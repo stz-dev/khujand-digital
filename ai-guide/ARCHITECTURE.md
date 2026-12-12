@@ -23,7 +23,7 @@
 | `config/public.json` | открытые настройки для обеих частей |
 | `supabase/` | SQL-скрипты базы и функция `functions/push/index.ts` |
 | `test/`, `site/tests/` | тесты приложения и сайта |
-| `tools/` | `fetch_osm.py`, `make_icons.py`, `setup_signing.ps1` |
+| `tools/` | `fetch_osm.py`, `fetch_open_data.py` (дополнение из Overture Maps и Wikidata), `make_icons.py`, `setup_signing.ps1` |
 | `docs/` | настройка внешних сервисов |
 | `presentation/` | презентация |
 | `graphify-out/` | граф знаний по коду (локальный, не в git) |

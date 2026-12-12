@@ -44,7 +44,8 @@ type Cluster = L.FeatureGroup & { addLayers(layers: L.Marker[]): void };
 
 export function createCluster(): Cluster {
   const group: unknown = new MarkerClusterGroup({
-    maxClusterRadius: 56,
+    // Ближе к улицам группы мельче, чтобы метки скорее расходились.
+    maxClusterRadius: (zoom: number) => (zoom >= 15 ? 36 : 48),
     showCoverageOnHover: false,
     spiderfyOnMaxZoom: true,
     iconCreateFunction: (cluster: MarkerCluster) => {

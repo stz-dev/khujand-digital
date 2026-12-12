@@ -64,15 +64,36 @@ class PlaceRepository {
   Future<(List<Place>, Set<String>)> loadAll() async {
     final bundled = await (_bundled ??= _loadBundled());
     // Если сервер заявок недоступен, остальные места всё равно показываются.
+    // Медленный интернет не держит экран: через [serverWait] показываем
+    // прошлый ответ, а свежий запомнится для следующего раза.
     final service = SubmissionService.instance;
     final (approved, hidden, rated) = await (
-      service.published().catchError((Object _) => <Place>[]),
-      service.hidden().catchError((Object _) => <String>{}),
+      _soft(service.published(), () => _approved, (v) => _approved = v),
+      _soft(service.hidden(), () => _hidden, (v) => _hidden = v),
       // До обновления базы оценок нет: прежние остаются.
-      service.ratings().catchError((Object _) => scores),
+      _soft(service.ratings(), () => scores, (v) => scores = v),
     ).wait;
     scores = rated;
     return (mergePlaces(bundled, approved), hidden);
+  }
+
+  /// Сколько ждать сервер, прежде чем показать места без него.
+  static Duration serverWait = const Duration(seconds: 4);
+  static List<Place> _approved = const [];
+  static Set<String> _hidden = const {};
+
+  static Future<T> _soft<T>(
+    Future<T> request,
+    T Function() last,
+    void Function(T) keep,
+  ) {
+    final fresh = request
+        .then((value) {
+          keep(value);
+          return value;
+        })
+        .catchError((Object _) => last());
+    return fresh.timeout(serverWait, onTimeout: last);
   }
 }
 

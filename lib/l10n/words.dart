@@ -5,6 +5,10 @@ const words = <String, List<String>>{
     '© иштирокчиёни OpenStreetMap',
     '© OpenStreetMap contributors',
   ],
+  'Телефоны и адреса части мест: Overture Maps': [
+    'Телефонҳо ва суроғаҳои як қисми ҷойҳо: Overture Maps',
+    'Phones and addresses of some places: Overture Maps',
+  ],
   'Автомойка': ['Мошиншӯӣ', 'Car wash'],
   'Автосервис': ['Таъмири мошин', 'Car service'],
   'Админ-панель': ['Панели маъмур', 'Admin panel'],

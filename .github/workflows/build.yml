@@ -69,7 +69,7 @@ jobs:
       - name: Build APK
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-        run: flutter build apk --release --build-name=1.0.${{ github.run_number }} --build-number=${{ github.run_number }} --dart-define-from-file=config/public.json --dart-define=APP_BUILD=${{ github.run_number }}
+        run: flutter build apk --release --build-name=1.0.${{ github.run_number }} --build-number=${{ github.run_number }} --target-platform android-arm,android-arm64 --dart-define-from-file=config/public.json --dart-define=APP_BUILD=${{ github.run_number }}
       - uses: actions/upload-artifact@v7
         with:
           name: khujand-digital-apk
