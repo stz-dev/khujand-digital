@@ -121,3 +121,22 @@ test("расстояние выбирается одно, незнакомые �
   assert.deepEqual(["k:bank", "d:2", "d:3", "k:zzz", "open", "x"].filter(knownToken), ["k:bank", "d:3", "open"]);
 });
 
+
+test("непонятные слова не обнуляют поиск", async () => {
+  const { soften, needsAi, wantsEvents } = await import("../src/scripts/search.ts");
+  const parsed = parseQuery("Кафе с хорошим Wi-Fi").conditions;
+  const { applied, ignored } = soften(real, usable(real, parsed));
+  assert.ok(!applied.some((c) => c.type === "word" && c.value === "хорошим"));
+  assert.ok(search(real, applied).length > 0);
+  assert.deepEqual(ignored, []);
+  const study = soften(real, parseQuery("Тихое место для учёбы").conditions);
+  assert.deepEqual(study.ignored, ["тихое"]);
+  assert.ok(search(real, study.applied).length > 0);
+  // Нейросеть не нужна для названия и короткого понятного запроса.
+  assert.equal(needsAi("Coffee Moose", real, parseQuery("Coffee Moose").conditions, []), false);
+  assert.equal(needsAi("аптека", real, parseQuery("аптека").conditions, []), false);
+  assert.equal(needsAi("кофе с друзьями", real, parseQuery("кофе с друзьями").conditions, []), false);
+  assert.equal(needsAi("Тихое место для учёбы", real, parseQuery("Тихое место для учёбы").conditions, study.ignored), true);
+  assert.equal(wantsEvents("Интересные мероприятия на этих выходных"), true);
+  assert.equal(wantsEvents("кафе"), false);
+});

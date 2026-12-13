@@ -10,6 +10,11 @@ import Base from "../layouts/Base.astro";
   <p id="note" class="muted" role="status" hidden></p>
   <div id="conditions" class="chips" aria-label="Как понят запрос"></div>
   <p id="price-note" class="muted" hidden>Цены мест пока неизвестны, поэтому условие цены не применяется.</p>
+  <p id="ignored-note" class="muted" hidden></p>
+  <a id="events-hint" class="panel events-hint" hidden>
+    <strong>Ищете события?</strong>
+    <span class="muted">Концерты, встречи и мероприятия в Худжанде — в разделе «События».</span>
+  </a>
   <button id="filter-button" class="button button--small button--ghost filter-button" type="button" aria-controls="panel">⚙ Фильтры</button>
   <div id="panel" class="panel filter-panel" hidden>
     <div id="filters"></div>
@@ -31,13 +36,14 @@ import Base from "../layouts/Base.astro";
 <style>
   .search { margin-top: 24px; }
   .count { font-size: clamp(20px, 2vw, 24px); margin: 16px 0; }
+  .events-hint { display: grid; gap: 2px; margin-top: 12px; text-decoration: none; color: inherit; }
 </style>
 
 <script>
   import { aiRecommend, cardMarks, geminiStatus } from "../scripts/api.ts";
   import { chip as filterChip, filterGroups, group } from "../scripts/filter-panel.ts";
   import { flip, knownToken, passes, type Marks } from "../scripts/filters.ts";
-  import { categories, conditionKey, conditionLabel, distanceTo, parseQuery, prices, reasonFor, search, usable, withoutCondition, matches, type Condition, type Place, type Point } from "../scripts/search.ts";
+  import { categories, conditionKey, conditionLabel, distanceTo, parseQuery, prices, reasonFor, search, usable, withoutCondition, matches, needsAi, soften, wantsEvents, type Condition, type Place, type Point } from "../scripts/search.ts";
   import { lang } from "../scripts/i18n.ts";
   import { $, card, filterToggle, h, link, loadPlaces, locate, toast } from "../scripts/ui.ts";
 
@@ -93,7 +99,11 @@ import Base from "../layouts/Base.astro";
     h("button", { class: "chip", type: "button", "aria-pressed": String(pressed), onclick }, label);
 
   function render() {
-    const applied = usable(places, conditions);
+    const priced = usable(places, conditions);
+    const { applied, ignored } = soften(places, priced);
+    const ignoredNote = $("#ignored-note");
+    ignoredNote.hidden = !ignored.length;
+    ignoredNote.textContent = ignored.length ? `Нет мест со словами: ${ignored.map((w) => `«${w}»`).join(", ")}. Ищем по остальному.` : "";
     const now = new Date();
     const fits = (p: Place) => passes(p, tokens, marks, here, now);
     let found = search(places, applied, here).filter(fits);
@@ -101,7 +111,7 @@ import Base from "../layouts/Base.astro";
       const chosen = [...picks.keys()].flatMap((id) => places.find((p) => p.id === id) ?? []).filter(fits);
       found = [...chosen, ...found.filter((p) => !picks.has(p.id))];
     }
-    $("#price-note").hidden = applied.length === conditions.length;
+    $("#price-note").hidden = priced.length === conditions.length;
     badgeCount(conditions.length + tokens.size + (here ? 1 : 0));
     $("#conditions").replaceChildren(...conditions.map((c) => chip(`${conditionLabel(c)} ✕`, true, () => toggle(c))));
     const options: Condition[] = [
@@ -141,6 +151,20 @@ import Base from "../layouts/Base.astro";
     save();
   }
 
+  /** Ответы нейросети хранятся сутки: повтор того же запроса бесплатен. */
+  const aiCacheKey = "kd-ai-cache-v1";
+  async function remembered(text: string, sent: Parameters<typeof aiRecommend>[1]) {
+    const key = `${lang}|${text.trim().toLowerCase()}|${sent.map((c) => c.id).join(",")}`;
+    let saved: Record<string, { at: number; picks: { id: string; reason: string }[] }> = {};
+    try { saved = JSON.parse(localStorage.getItem(aiCacheKey) ?? "{}"); } catch { /* пусто */ }
+    const hit = saved[key];
+    if (hit && Date.now() - hit.at < 86400_000) return hit.picks;
+    const picks = await aiRecommend(text, sent, lang);
+    const kept = Object.entries({ ...saved, [key]: { at: Date.now(), picks } }).sort((a, b) => b[1].at - a[1].at).slice(0, 40);
+    try { localStorage.setItem(aiCacheKey, JSON.stringify(Object.fromEntries(kept))); } catch { /* память заполнена */ }
+    return picks;
+  }
+
   /** Сначала сразу обычный поиск, затем нейросеть поднимает лучшее наверх. */
   async function run(text: string) {
     const mine = ++request;
@@ -152,18 +176,21 @@ import Base from "../layouts/Base.astro";
     render();
     save();
     if (local.nearby) await nearby();
-    if (!text.trim() || !(await ai) || mine !== request) return;
+    $("#events-hint").hidden = !wantsEvents(text);
+    const { applied, ignored } = soften(places, usable(places, conditions));
+    // Нейросеть зовётся, только когда обычный поиск не понял запрос целиком.
+    if (!text.trim() || !needsAi(text, places, conditions, ignored) || !(await ai) || mine !== request) return;
     // Нейросети отдаются подходящие карточки, а если их нет — похожие по любому условию.
-    const applied = usable(places, conditions);
     let candidates = search(places, applied, here);
     if (!candidates.length) candidates = search(places, [], here).filter((p) => applied.some((c) => matches(p, c)));
     if (!candidates.length) candidates = search(places, [], here);
     note.hidden = false;
     note.textContent = "✨ Нейросеть подбирает лучшее… Запрос отправляется в Google Gemini.";
     try {
-      const answer = await aiRecommend(text, candidates.slice(0, 40).map((p) => ({
-        id: p.id, name: p.name, type: p.typeLabel, about: p.description?.slice(0, 80), tags: p.tags?.slice(0, 5),
-      })), lang);
+      const sent = candidates.slice(0, 25).map((p) => ({
+        id: p.id, name: p.name, type: p.typeLabel, about: p.description?.slice(0, 60), tags: p.tags?.slice(0, 4),
+      }));
+      const answer = await remembered(text, sent);
       if (mine !== request) return;
       const known = new Set(candidates.map((p) => p.id));
       picks = new Map(answer.filter((a) => known.has(a.id)).slice(0, 5).map((a) => [a.id, a.reason.slice(0, 160)]));
@@ -179,6 +206,7 @@ import Base from "../layouts/Base.astro";
     run(input.value);
   });
   $<HTMLAnchorElement>("#add-missing").href = link("add/");
+  $<HTMLAnchorElement>("#events-hint").href = link("events/");
   $("#reset").addEventListener("click", () => { input.value = ""; tokens.clear(); run(""); });
   $("#clear").addEventListener("click", () => { tokens.clear(); here = undefined; input.value = ""; run(""); });
   $("#more").addEventListener("click", () => { shown += 24; render(); save(); });

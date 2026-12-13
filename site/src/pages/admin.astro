@@ -1,28 +1,47 @@
 ---
 import Base from "../layouts/Base.astro";
 ---
-<Base title="Админ-панель" description="Управление карточками, заявками, событиями и настройками Khujand Digital.">
-  <h1 class="page">Админ-панель</h1>
+<Base title="Админ-панель" description="Управление карточками, заявками, событиями, командой и настройками Khujand Digital.">
+  <div class="row admin-head">
+    <h1 class="page">Админ-панель</h1>
+    <span id="my-role" class="role" hidden></span>
+  </div>
   <p id="gate" role="status">Проверяем права…</p>
   <div id="panel" hidden>
     <div class="chips" role="tablist">
-      <button class="chip" type="button" data-tab="cards" aria-pressed="true">Карточки</button>
-      <button class="chip" type="button" data-tab="requests" aria-pressed="false">Заявки</button>
-      <button class="chip" type="button" data-tab="events" aria-pressed="false">События</button>
-      <button class="chip" type="button" data-tab="pictures" aria-pressed="false">Фото</button>
-      <button class="chip" type="button" data-tab="stories" aria-pressed="false">Истории</button>
-      <button class="chip" type="button" data-tab="complaints" aria-pressed="false">Жалобы</button>
-      <button class="chip" type="button" data-tab="settings" aria-pressed="false">Настройки</button>
+      <button class="chip" type="button" data-tab="overview" data-need="stats.read" aria-pressed="false">Обзор</button>
+      <button class="chip" type="button" data-tab="cards" data-need="content.edit content.delete content.review" aria-pressed="false">Карточки</button>
+      <button class="chip" type="button" data-tab="requests" data-need="content.review" aria-pressed="false">Заявки</button>
+      <button class="chip" type="button" data-tab="events" data-need="content.edit content.delete" aria-pressed="false">События</button>
+      <button class="chip" type="button" data-tab="pictures" data-need="content.review" aria-pressed="false">Фото</button>
+      <button class="chip" type="button" data-tab="stories" data-need="content.review" aria-pressed="false">Истории</button>
+      <button class="chip" type="button" data-tab="complaints" data-need="reports.handle users.block" aria-pressed="false">Жалобы</button>
+      <button class="chip" type="button" data-tab="team" data-need="team.admins team.moderators" aria-pressed="false">Команда</button>
+      <button class="chip" type="button" data-tab="rights" data-need="team.permissions" aria-pressed="false">Права ролей</button>
+      <button class="chip" type="button" data-tab="journal" data-need="audit.read" aria-pressed="false">Журнал</button>
+      <button class="chip" type="button" data-tab="settings" data-need="settings.app settings.ai" aria-pressed="false">Настройки</button>
     </div>
 
-    <section id="cards" class="stack">
+    <section id="overview" class="stack" hidden>
+      <div id="stats" class="stats"></div>
+      <p class="muted">Цифры считает сервер в момент открытия вкладки.</p>
+    </section>
+
+    <section id="cards" class="stack" hidden>
       <div class="row">
         <input id="find" class="field admin-find" type="search" placeholder="Название или адрес" aria-label="Найти карточку" />
-        <a class="button button--small" id="new-card">+ Новая карточка</a>
+        <select id="card-filter" class="field admin-filter" aria-label="Какие карточки показать">
+          <option value="all">Все</option>
+          <option value="unchecked">Не проверены командой</option>
+          <option value="checked">Проверены командой</option>
+          <option value="unverified">Новые, не подтверждены</option>
+        </select>
+        <a class="button button--small" id="new-card" data-need="content.edit">+ Новая карточка</a>
       </div>
+      <p class="muted">«Проверено» ставьте, только если сами убедились, что адрес, телефон и часы верны. Жители увидят отметку и дату.</p>
       <div id="card-list" class="stack"></div>
-      <h3>Удалённые карточки</h3>
-      <div id="hidden-list" class="stack"></div>
+      <h3 data-need="content.delete">Удалённые карточки</h3>
+      <div id="hidden-list" class="stack" data-need="content.delete"></div>
     </section>
 
     <section id="requests" class="stack" hidden></section>
@@ -30,17 +49,39 @@ import Base from "../layouts/Base.astro";
     <section id="pictures" class="grid" hidden></section>
     <section id="stories" class="grid" hidden></section>
     <section id="complaints" class="stack" hidden>
-      <div id="report-list" class="stack"></div>
-      <h3>Заблокированные</h3>
-      <form id="block" class="row">
-        <input id="block-login" class="field admin-find" placeholder="Логин нарушителя" aria-label="Логин нарушителя" maxlength="30" />
-        <button class="button button--small button--danger">Заблокировать</button>
+      <div id="report-list" class="stack" data-need="reports.handle"></div>
+      <div class="stack" data-need="users.block">
+        <h3>Заблокированные</h3>
+        <form id="block" class="row">
+          <input id="block-login" class="field admin-find" placeholder="Логин нарушителя" aria-label="Логин нарушителя" maxlength="30" />
+          <button class="button button--small button--danger">Заблокировать</button>
+        </form>
+        <div id="blocked-list" class="stack"></div>
+      </div>
+    </section>
+
+    <section id="team" class="stack" hidden>
+      <p class="muted">У каждого сотрудника свой аккаунт. Человек сначала регистрируется на сайте, потом вы находите его по логину и выдаёте роль.</p>
+      <form id="team-find" class="row">
+        <input id="team-search" class="field admin-find" type="search" placeholder="Логин (от 2 букв)" aria-label="Найти пользователя" maxlength="30" />
+        <button class="button button--small">Найти</button>
       </form>
-      <div id="blocked-list" class="stack"></div>
+      <div id="team-list" class="stack"></div>
+    </section>
+
+    <section id="rights" class="stack" hidden>
+      <p class="muted">Владелец всегда имеет все права. Права с замком есть только у владельца и другим ролям не выдаются.</p>
+      <div class="panel"><table class="matrix" id="matrix"></table></div>
+    </section>
+
+    <section id="journal" class="stack" hidden>
+      <p class="muted">Журнал важных действий команды. Записи нельзя изменить или удалить из панели.</p>
+      <div id="audit" class="panel"></div>
+      <p><button class="button button--small button--ghost" type="button" id="audit-more" hidden>Показать ещё</button></p>
     </section>
 
     <section id="settings" class="form stack" hidden>
-      <form id="votes" class="panel">
+      <form id="votes" class="panel" data-need="settings.app">
         <h3>Голосование</h3>
         <label for="approve">Сколько одобрений нужно</label>
         <input class="field" id="approve" type="number" min="1" max="50" value="3" />
@@ -57,7 +98,7 @@ import Base from "../layouts/Base.astro";
         <p class="muted">1 — обновление необязательно. Например, 30 — все версии старше 1.0.30 обязаны обновиться.</p>
         <p><button class="button button--small">Сохранить</button></p>
       </form>
-      <form id="gemini" class="panel">
+      <form id="gemini" class="panel" data-need="settings.ai">
         <h3>Нейросеть Gemini</h3>
         <p id="ai-state" class="muted"></p>
         <label for="ai-key">Новый API-ключ</label>
@@ -76,44 +117,129 @@ import Base from "../layouts/Base.astro";
 </Base>
 
 <style>
+  .admin-head { align-items: center; gap: 12px; }
   .admin-find { flex: 1; min-width: 200px; }
+  .admin-filter { width: auto; min-width: 180px; }
   :global(.admin-row) { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
 </style>
 
 <script>
-  import { admin, appConfig, latestBuild, adminBlock, adminBlocked, adminHistory, adminPhotos, adminReports, adminResolve, adminSetHistory, adminSetPhoto, aiRecommend, connected, currentUser, errorText, geminiStatus, hiddenCards, isAdmin, photoUrl, publishedEvents, publishedPlaces, type HistoryItem, type PhotoItem, type Report } from "../scripts/api.ts";
+  import { admin, appConfig, latestBuild, adminBlock, adminBlocked, adminHistory, adminPhotos, adminReports, adminResolve, adminSetHistory, adminSetPhoto, aiRecommend, cardChecks, connected, currentUser, errorText, geminiStatus, hiddenCards, myAccess, photoUrl, publishedEvents, publishedPlaces, team, type StaffAccess, type AuditEntry, type HistoryItem, type Permission, type PhotoItem, type Report, type Role, type TeamMember } from "../scripts/api.ts";
   import { eventCards } from "../scripts/events.ts";
   import { merge } from "../scripts/merge.ts";
   import { reportReasons } from "../scripts/report.ts";
   import { categories, normalize, type Place } from "../scripts/search.ts";
-  import { $, formatDate, h, link, toast } from "../scripts/ui.ts";
+  import { $, formatDate, formatDateTime, h, link, toast } from "../scripts/ui.ts";
 
   const statuses: Record<string, string> = { pending: "На проверке", published: "Опубликовано", rejected: "Отклонено" };
+  const roleNames: Record<Role | "user", string> = { owner: "Владелец", admin: "Администратор", moderator: "Модератор", user: "Пользователь" };
+  const permissionNames: Record<Permission, string> = {
+    "content.review": "Проверять заявки, фото, истории и карточки",
+    "content.edit": "Исправлять карточки и события",
+    "content.delete": "Удалять карточки, события и заявки",
+    "reports.handle": "Разбирать жалобы",
+    "users.block": "Блокировать пользователей",
+    "team.moderators": "Назначать и снимать модераторов",
+    "stats.read": "Видеть статистику",
+    "settings.app": "Настройки голосования и версии приложения",
+    "team.admins": "Назначать администраторов и владельцев",
+    "team.permissions": "Менять права ролей",
+    "audit.read": "Читать журнал действий",
+    "settings.ai": "Ключ и модель нейросети",
+  };
+  const actionNames: Record<string, string> = {
+    "place.status": "изменил статус места", "place.verify": "подтвердил место", "place.update": "исправил место",
+    "place.insert": "добавил место", "place.delete": "удалил заявку",
+    "event.status": "изменил статус события", "event.update": "исправил событие", "event.insert": "добавил событие", "event.delete": "удалил событие",
+    "photo.update": "проверил фото", "photo.delete": "удалил фото", "story.update": "проверил историю", "story.delete": "удалил историю",
+    "review.update": "скрыл или вернул отзыв", "review.delete": "удалил отзыв",
+    "card.remove": "убрал карточку", "card.restore": "вернул карточку", "card.check": "отметил карточку проверенной", "card.uncheck": "снял отметку проверки",
+    "user.block": "заблокировал пользователя", "user.unblock": "разблокировал пользователя",
+    "team.grant": "выдал роль", "team.role": "изменил роль", "team.revoke": "снял роль",
+    "permission.grant": "добавил право роли", "permission.revoke": "убрал право роли",
+    "settings.change": "изменил настройку", "settings.ai": "изменил настройки нейросети",
+    "report.dismiss": "закрыл жалобу", "report.delete": "удалил по жалобе", "report.block": "удалил по жалобе и заблокировал автора",
+    "note.add": "оставил комментарий", "migration.11": "обновил базу данных",
+  };
+
+  let access: StaffAccess = { role: null, permissions: [] };
+  const can = (...perms: Permission[]) => perms.some((p) => access.permissions.includes(p));
   let all: Place[] = [];
   let hidden: string[] = [];
+  let checks: Record<string, string> = {};
+  let unverified = new Set<string>();
 
-  /** Действие администратора: сообщение об ошибке и обновление списка. */
-  async function act(work: () => Promise<unknown>, done: string) {
-    try { await work(); toast(done); await load(); }
+  /** Действие команды: сообщение об ошибке и обновление списка. */
+  async function act(work: () => Promise<unknown>, done: string, reload: () => Promise<unknown> = load) {
+    try { await work(); toast(done); await reload(); }
     catch (e) { toast(errorText(e)); }
   }
   const button = (label: string, onclick: () => void, cls = "button--ghost") =>
     h("button", { class: `button button--small ${cls}`, type: "button", onclick }, label);
+  const roleBadge = (role: Role | "user") => h("span", { class: `role role--${role}` }, roleNames[role]);
+
+  /** Внутренние комментарии команды к заявке или жалобе. Жители их не видят. */
+  function notesButton(kind: string, item: string) {
+    if (!can("content.review", "reports.handle")) return null;
+    return button("Комментарии", async () => {
+      const list = h("div", { class: "notes" }, h("p", { class: "muted" }, "Загрузка…"));
+      const text = h("textarea", { class: "field", rows: 3, maxlength: 500, placeholder: "Заметка для команды", "aria-label": "Комментарий" });
+      const form = h("form", { class: "stack" }, h("strong", {}, "Комментарии команды"), list, text,
+        h("div", { class: "row" }, h("button", { class: "button button--small", type: "submit" }, "Добавить"),
+          h("button", { class: "button button--small button--ghost", type: "button", onclick: () => dialog.close() }, "Закрыть")));
+      const dialog = h("dialog", { class: "ask", "aria-label": "Комментарии команды" }, form);
+      const show = async () => {
+        try {
+          const notes = await team.notes(kind, item);
+          list.replaceChildren(...(notes.length ? notes.map((n) => h("div", { class: "note" },
+            h("div", { class: "muted small" }, [n.login ?? "удалённый аккаунт", n.role ? roleNames[n.role as Role] : "", formatDateTime(n.at)].filter(Boolean).join(" · ")),
+            h("div", { "data-no-i18n": true }, n.body))) : [h("p", { class: "muted" }, "Комментариев пока нет.")]));
+        } catch (e) { list.replaceChildren(h("p", {}, errorText(e))); }
+      };
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!text.value.trim()) return;
+        try { await team.addNote(kind, item, text.value.trim()); text.value = ""; await show(); }
+        catch (err) { toast(errorText(err)); }
+      });
+      dialog.addEventListener("close", () => dialog.remove());
+      document.body.append(dialog);
+      dialog.showModal();
+      show();
+    });
+  }
 
   function renderCards() {
     const needle = normalize($<HTMLInputElement>("#find").value.trim());
-    const found = all.filter((p) => !needle || normalize(`${p.name} ${p.address ?? ""}`).includes(needle));
+    const filter = $<HTMLSelectElement>("#card-filter").value;
+    const found = all.filter((p) => !needle || normalize(`${p.name} ${p.address ?? ""}`).includes(needle))
+      .filter((p) => filter === "all" ? true
+        : filter === "checked" ? !!checks[p.id]
+        : filter === "unchecked" ? !checks[p.id]
+        : unverified.has(p.id));
     const row = (p: Place, removed: boolean) => h("div", { class: "panel admin-row" },
-      h("div", {}, h("strong", {}, p.name), h("div", { class: "muted" }, [categories[p.category], p.address].filter(Boolean).join(" · "))),
+      h("div", {},
+        h("strong", { "data-no-i18n": true }, p.name),
+        h("div", { class: "muted" }, [categories[p.category], p.address].filter(Boolean).join(" · ")),
+        checks[p.id] ? h("span", { class: "badge badge--editor" }, `⛨ Проверено командой ${formatDate(checks[p.id])}`) : null),
       h("div", { class: "row" }, ...(removed
-        ? [button("Вернуть", () => act(() => admin.restoreCard(p.id), "Карточка возвращена."), "")]
+        ? [can("content.delete") && button("Вернуть", () => act(() => admin.restoreCard(p.id), "Карточка возвращена."), "")]
         : [h("a", { class: "button button--small button--ghost", href: link(`place/?id=${encodeURIComponent(p.id)}`) }, "Открыть"),
-           h("a", { class: "button button--small", href: link(`add/?admin=${encodeURIComponent(p.id)}`) }, "Изменить"),
-           button("Удалить", () => { if (confirm(`Удалить «${p.name}»? Вернуть можно ниже.`)) act(() => admin.removeCard(p.id), "Карточка удалена."); }, "button--danger")])));
+           can("content.review") && (checks[p.id]
+             ? button("Снять отметку", () => act(() => team.checkCard(p.id, false), "Отметка снята.", refreshChecks))
+             : button("Проверено", () => { if (confirm(`Вы сами убедились, что сведения о «${p.name}» верны?`)) act(() => team.checkCard(p.id, true), "Отмечено как проверенное.", refreshChecks); }, "")),
+           can("content.edit") && h("a", { class: "button button--small", href: link(`add/?admin=${encodeURIComponent(p.id)}`) }, "Изменить"),
+           can("content.delete") && button("Удалить", () => { if (confirm(`Удалить «${p.name}»? Вернуть можно ниже.`)) act(() => admin.removeCard(p.id), "Карточка удалена."); }, "button--danger")]
+      ).filter(Boolean) as HTMLElement[]));
     const visible = found.filter((p) => !hidden.includes(p.id));
     $("#card-list").replaceChildren(h("p", { class: "muted" }, `Найдено: ${visible.length}`), ...visible.slice(0, 40).map((p) => row(p, false)));
     const gone = all.filter((p) => hidden.includes(p.id));
     $("#hidden-list").replaceChildren(...(gone.length ? gone.map((p) => row(p, true)) : [h("p", { class: "muted" }, "Пусто")]));
+  }
+
+  async function refreshChecks() {
+    checks = await cardChecks();
+    renderCards();
   }
 
   function renderRequests(rows: any[]) {
@@ -121,14 +247,16 @@ import Base from "../layouts/Base.astro";
     rows.sort((a, b) => Number(!!b.flagged) - Number(!!a.flagged));
     $("#requests").replaceChildren(...(rows.length ? rows.map((r) => h("div", { class: "panel admin-row" },
       h("div", {},
-        h("strong", {}, r.name),
+        h("strong", { "data-no-i18n": true }, r.name),
         h("div", { class: "muted" }, [r.action === "delete" ? "Удаление карточки" : r.replaces ? "Правка карточки" : "Новое место", r.flagged ? "Ждёт модератора" : r.status === "published" && r.verified === false ? "Не проверено" : statuses[r.status], r.address].filter(Boolean).join(" · ")),
         r.flagged ? h("div", { class: "badge badge--new" }, r.ai_status === "rejected" ? `Нейросеть: ${r.ai_note ?? "сомневается"}` : "Жители считают, что это неверно") : null,
-        r.description ? h("div", {}, r.description) : null),
+        r.description ? h("div", { "data-no-i18n": true }, r.description) : null),
       h("div", { class: "row" },
         r.status !== "published" || r.verified === false ? button(r.status === "published" ? "Подтвердить" : "Опубликовать", () => act(() => admin.setStatus(r.id, "published"), "Опубликовано."), "") : null,
         r.status !== "rejected" ? button("Отклонить", () => act(() => admin.setStatus(r.id, "rejected"), "Отклонено.")) : null,
-        button("Удалить заявку", () => { if (confirm(`Удалить заявку «${r.name}» навсегда?`)) act(() => admin.deletePlace(r.id), "Заявка удалена."); }, "button--danger"))))
+        can("content.edit") && r.status === "published" && r.action !== "delete" ? h("a", { class: "button button--small button--ghost", href: link(`add/?admin=${encodeURIComponent(`user-${r.id}`)}`) }, "Исправить") : null,
+        notesButton("request", r.id),
+        can("content.delete") ? button("Удалить заявку", () => { if (confirm(`Удалить заявку «${r.name}» навсегда?`)) act(() => admin.deletePlace(r.id), "Заявка удалена."); }, "button--danger") : null)))
       : [h("p", {}, "Заявок нет.")]));
   }
 
@@ -137,7 +265,7 @@ import Base from "../layouts/Base.astro";
       const place = all.find((p) => p.id === f.card);
       return h("article", { class: "panel stack photo-check" },
         h("img", { src: photoUrl(f.path), alt: "Фото на проверке", loading: "lazy" }),
-        h("strong", {}, place?.name ?? f.card),
+        h("strong", { "data-no-i18n": true }, place?.name ?? f.card),
         h("span", { class: "muted" }, `${f.flagged ? "Ждёт модератора · " : ""}Одобрили ${f.approvals} · против: ${f.rejections}`),
         h("div", { class: "row" },
           button("Опубликовать", () => act(() => adminSetPhoto(f.id, "published"), "Опубликовано."), ""),
@@ -176,9 +304,11 @@ import Base from "../layouts/Base.astro";
         ...r.notes.map((n) => h("div", { class: "muted", "data-no-i18n": true }, `«${n}»`)),
         h("div", { class: "row" },
           !!r.card && h("a", { class: "button button--small button--ghost", href: link(`place/?id=${encodeURIComponent(r.card)}`) }, "Открыть"),
+          !!r.card && r.reasons.includes("wrong") && can("content.edit") && h("a", { class: "button button--small button--ghost", href: link(`add/?admin=${encodeURIComponent(r.card)}`) }, "Исправить сведения"),
           button("Всё в порядке", () => resolve("dismiss", "Жалоба закрыта.")),
+          notesButton("report", `${r.kind}:${r.item}`),
           button("Удалить", () => { if (confirm("Убрать эту запись?")) resolve("delete", "Запись убрана."); }, "button--danger"),
-          !!r.author && button("Удалить и заблокировать", () => { if (confirm(`Заблокировать «${r.author}» и скрыть всё написанное?`)) resolve("block", "Нарушитель заблокирован."); }, "button--danger")));
+          !!r.author && can("users.block") && button("Удалить и заблокировать", () => { if (confirm(`Заблокировать «${r.author}» и скрыть всё написанное?`)) resolve("block", "Нарушитель заблокирован."); }, "button--danger")));
     }) : [h("p", {}, "Жалоб нет.")]));
   }
 
@@ -189,41 +319,160 @@ import Base from "../layouts/Base.astro";
       : [h("p", { class: "muted" }, "Пусто")]));
   }
 
+  // ---------- Команда ----------
+  async function loadTeam() {
+    const search = $<HTMLInputElement>("#team-search").value.trim();
+    try { renderTeam(await team.list(search), search); }
+    catch (e) { $("#team-list").replaceChildren(h("p", {}, errorText(e))); }
+  }
+
+  function renderTeam(list: TeamMember[], search: string) {
+    const ownerTools = can("team.admins");
+    const choices = (m: TeamMember): (Role | "user")[] => ownerTools
+      ? ["owner", "admin", "moderator", "user"]
+      : m.role === "user" || m.role === "moderator" ? ["moderator", "user"] : [];
+    const row = (m: TeamMember) => {
+      const options = choices(m);
+      const select = h("select", { class: "field admin-filter", "aria-label": `Роль ${m.login}` },
+        ...options.map((r) => h("option", { value: r, selected: r === m.role }, roleNames[r])));
+      const apply = () => {
+        const role = select.value as Role | "user";
+        if (role === m.role) return;
+        const warning = role === "owner" ? `Сделать «${m.login}» владельцем? У него будет полный доступ, как у вас.`
+          : role === "user" ? `Снять с «${m.login}» роль и закрыть доступ к панели?`
+          : `Назначить «${m.login}»: ${roleNames[role]}?`;
+        if (confirm(warning)) act(() => team.setRole(m.login, role), "Роль изменена.", loadTeam);
+        else select.value = m.role;
+      };
+      select.addEventListener("change", apply);
+      return h("div", { class: "panel admin-row" },
+        h("div", { class: "stack", style: "gap:4px" },
+          h("div", { class: "row" }, h("strong", { "data-no-i18n": true }, m.login), roleBadge(m.role),
+            m.blocked ? h("span", { class: "badge badge--new" }, "Заблокирован") : null, m.me ? h("span", { class: "muted" }, "это вы") : null),
+          h("span", { class: "muted small" }, [`С нами с ${formatDate(m.joined)}`, m.last_seen ? `входил ${formatDate(m.last_seen)}` : "", m.added_by ? `роль выдал ${m.added_by}` : ""].filter(Boolean).join(" · "))),
+        h("div", { class: "row" },
+          !m.me && options.length && !m.blocked ? select : null,
+          !m.me && can("users.block") && m.role !== "owner" && (m.role === "user" || ownerTools)
+            ? (m.blocked
+              ? button("Разблокировать", () => act(() => adminBlock(m.login, false), "Разблокирован.", loadTeam))
+              : button("Заблокировать", () => { if (confirm(`Заблокировать «${m.login}»?${m.role !== "user" ? " Роль будет снята." : ""} Всё написанное им скроется.`)) act(() => adminBlock(m.login, true), "Заблокирован.", loadTeam); }, "button--danger"))
+            : null));
+    };
+    const staff = list.filter((m) => m.role !== "user");
+    const others = list.filter((m) => m.role === "user");
+    $("#team-list").replaceChildren(
+      h("h3", {}, `Команда: ${staff.length}`), ...staff.map(row),
+      ...(search ? [h("h3", {}, "Найденные пользователи"), ...(others.length ? others.map(row) : [h("p", { class: "muted" }, "Никого не нашли. Логин должен начинаться с этих букв.")])]
+        : others.length ? [h("h3", {}, "Заблокированные"), ...others.map(row)] : []));
+  }
+
+  async function loadMatrix() {
+    try {
+      const m = await team.matrix();
+      const box = (role: "admin" | "moderator", code: Permission, locked: boolean) => {
+        const input = h("input", { type: "checkbox", checked: !locked && m[role].includes(code), disabled: locked, "aria-label": `${roleNames[role]}: ${permissionNames[code]}` }) as HTMLInputElement;
+        input.addEventListener("change", () => act(() => team.setPermission(role, code, input.checked), "Права сохранены.", loadMatrix));
+        return input;
+      };
+      $("#matrix").replaceChildren(
+        h("thead", {}, h("tr", {}, h("th", {}, "Право"), h("th", {}, "Администратор"), h("th", {}, "Модератор"))),
+        h("tbody", {}, ...m.permissions.map((p) => h("tr", {},
+          h("td", {}, `${p.owner_only ? "🔒 " : ""}${permissionNames[p.code] ?? p.code}`),
+          h("td", {}, box("admin", p.code, p.owner_only)), h("td", {}, box("moderator", p.code, p.owner_only))))));
+    } catch (e) { $("#matrix").replaceChildren(h("tr", {}, h("td", {}, errorText(e)))); }
+  }
+
+  let auditLast: number | undefined;
+  async function loadAudit(more = false) {
+    try {
+      const list = await team.audit(more ? auditLast : undefined);
+      auditLast = list.at(-1)?.id;
+      const row = (a: AuditEntry) => h("div", { class: "audit-row" },
+        h("span", {}, h("strong", { "data-no-i18n": true }, a.actor_login ?? (a.actor_role === "sql" ? "SQL-редактор" : "удалённый аккаунт")),
+          a.actor_role && a.actor_role !== "sql" ? ` (${roleNames[a.actor_role as Role] ?? a.actor_role})` : "",
+          ` ${actionNames[a.action] ?? a.action}`,
+          a.target_name ? h("span", { "data-no-i18n": true }, ` «${a.target_name}»`) : ""),
+        h("span", { class: "muted small" }, [formatDateTime(a.at), a.target_kind && a.target_id ? `${a.target_kind}: ${a.target_id}` : "", a.result === "ok" ? "успешно" : a.result].filter(Boolean).join(" · ")),
+        a.details && (a.action === "team.grant" || a.action === "team.role" || a.action === "team.revoke")
+          ? h("span", { class: "muted small" }, `${roleNames[(a.details.from as Role) ?? "user"] ?? "—"} → ${roleNames[(a.details.to as Role) ?? "user"] ?? "—"}`) : null);
+      const box = $("#audit");
+      if (more) box.append(...list.map(row));
+      else box.replaceChildren(...(list.length ? list.map(row) : [h("p", { class: "muted" }, "Записей пока нет.")]));
+      $("#audit-more").hidden = list.length < 50;
+    } catch (e) { $("#audit").replaceChildren(h("p", {}, errorText(e))); }
+  }
+
+  async function loadStats() {
+    try {
+      const s = await team.stats();
+      const tile = (value: number | undefined, label: string) => h("div", { class: "panel stat" }, h("b", {}, String(value ?? 0)), h("span", { class: "muted" }, label));
+      $("#stats").replaceChildren(
+        tile(s.places, "мест от жителей"), tile(s.unverified, "ещё не подтверждены"), tile(s.requests, "заявок ждут"),
+        tile(s.flagged, "ждут модератора"), tile(s.photos, "фото на проверке"), tile(s.reports, "открытых жалоб"),
+        tile(s.events, "будущих событий"), tile(s.checked, "карточек проверено командой"), tile(s.users, "пользователей"),
+        tile(s.blocked, "заблокировано"), tile(s.team, "в команде"), tile(s.ai_hour, "запросов к ИИ за час"), tile(s.ai_cached, "ответов ИИ в кэше"));
+    } catch (e) { $("#stats").replaceChildren(h("p", {}, errorText(e))); }
+  }
+
   async function load() {
-    const [curated, osm, users, gone, requests, events, ai] = await Promise.all([
+    const [curated, osm, users, gone, events, ai] = await Promise.all([
       fetch(link("data/curated.json")).then((r) => r.json()),
       fetch(link("data/places.json")).then((r) => r.json()),
-      publishedPlaces(), hiddenCards(), admin.places(), publishedEvents(), geminiStatus(),
+      publishedPlaces(), hiddenCards(), publishedEvents(),
+      can("settings.ai") ? geminiStatus() : Promise.resolve(null),
     ]);
+    checks = await cardChecks();
     // Список включает и удалённые карточки, чтобы их можно было вернуть.
     all = merge([...curated.places, ...osm.places.map((p: Place) => ({ ...p, source: "osm" }))], users);
+    unverified = new Set(all.filter((p) => p.source === "user" && p.verified === false).map((p) => p.id));
     hidden = gone;
     renderCards();
-    renderRequests(requests);
-    $("#events").replaceChildren(...(events.length ? await eventCards(events, true) : [h("p", {}, "Опубликованных событий нет.")]));
-    // Раздел фото появляется после обновления базы: остальное работает и без него.
-    adminPhotos().then(renderPhotos).catch((e) => $("#pictures").replaceChildren(h("p", {}, errorText(e))));
-    adminHistory().then(renderStories).catch((e) => $("#stories").replaceChildren(h("p", {}, errorText(e))));
-    Promise.all([adminReports(), adminBlocked()]).then(([reports, blocked]) => { renderReports(reports); renderBlocked(blocked); })
-      .catch((e) => $("#report-list").replaceChildren(h("p", {}, errorText(e))));
-    // Поле появляется после обновления базы.
-    Promise.all([appConfig(), latestBuild()]).then(([config, newest]) => {
+    if (can("content.review")) admin.places().then(renderRequests).catch((e) => $("#requests").replaceChildren(h("p", {}, errorText(e))));
+    if (can("content.edit", "content.delete")) $("#events").replaceChildren(...(events.length ? await eventCards(events, true) : [h("p", {}, "Опубликованных событий нет.")]));
+    // Разделы появляются после обновления базы: остальное работает и без них.
+    if (can("content.review")) {
+      adminPhotos().then(renderPhotos).catch((e) => $("#pictures").replaceChildren(h("p", {}, errorText(e))));
+      adminHistory().then(renderStories).catch((e) => $("#stories").replaceChildren(h("p", {}, errorText(e))));
+    }
+    if (can("reports.handle")) adminReports().then(renderReports).catch((e) => $("#report-list").replaceChildren(h("p", {}, errorText(e))));
+    if (can("users.block")) adminBlocked().then(renderBlocked).catch((e) => $("#blocked-list").replaceChildren(h("p", {}, errorText(e))));
+    if (can("settings.app")) Promise.all([appConfig(), latestBuild()]).then(([config, newest]) => {
       latest = newest;
       $("#app-version").hidden = false;
       $("#latest").textContent = newest ? `Последний выпуск: 1.0.${newest}` : "";
       $<HTMLInputElement>("#min-build").value = String(config.min_build);
     }).catch(() => {});
-    $("#ai-state").textContent = ai.enabled ? "Ключ задан. Рекомендации включены." : "Ключ не задан. Работает обычный поиск.";
-    $<HTMLInputElement>("#ai-model").value = ai.model;
+    if (ai) {
+      $("#ai-state").textContent = ai.enabled ? "Ключ задан. Рекомендации включены." : "Ключ не задан. Работает обычный поиск.";
+      $<HTMLInputElement>("#ai-model").value = ai.model;
+    }
   }
 
-  document.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((tab) => tab.addEventListener("click", () => {
+  /** Показывает только разделы и кнопки, на которые у роли есть право. */
+  function applyAccess() {
+    document.querySelectorAll<HTMLElement>("[data-need]").forEach((el) => {
+      el.hidden = !can(...(el.dataset.need!.split(" ") as Permission[]));
+    });
+    const tabs = [...document.querySelectorAll<HTMLButtonElement>("[data-tab]")].filter((t) => !t.hidden);
+    const wanted = location.hash.slice(1);
+    open(tabs.find((t) => t.dataset.tab === wanted) ?? tabs[0]);
+  }
+
+  const loaders: Record<string, () => unknown> = { overview: loadStats, team: loadTeam, rights: loadMatrix, journal: () => loadAudit() };
+  function open(tab?: HTMLButtonElement) {
+    if (!tab) return;
     document.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((t) => {
       t.setAttribute("aria-pressed", String(t === tab));
       $(`#${t.dataset.tab}`).hidden = t !== tab;
     });
-  }));
+    history.replaceState(history.state, "", `#${tab.dataset.tab}`);
+    loaders[tab.dataset.tab!]?.();
+  }
+  document.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach((tab) => tab.addEventListener("click", () => open(tab)));
   $("#find").addEventListener("input", renderCards);
+  $("#card-filter").addEventListener("change", renderCards);
+  $("#team-find").addEventListener("submit", (e) => { e.preventDefault(); loadTeam(); });
+  $("#audit-more").addEventListener("click", () => loadAudit(true));
   $("#block").addEventListener("submit", (e) => {
     e.preventDefault();
     const field = $<HTMLInputElement>("#block-login");
@@ -267,9 +516,15 @@ import Base from "../layouts/Base.astro";
   const gate = $("#gate");
   if (!connected) gate.textContent = "Сервер не подключён.";
   else if (!currentUser()) gate.replaceChildren(h("a", { class: "button", href: link(`account/?next=${encodeURIComponent(location.pathname)}`) }, "Войти"));
-  else isAdmin().then(async (yes) => {
+  else myAccess().then(async (found) => {
     // Права всё равно проверяет сервер при каждом действии.
-    if (!yes) { gate.textContent = "У этого аккаунта нет прав администратора."; return; }
+    access = found;
+    if (!access.role) { gate.textContent = "У этого аккаунта нет доступа к панели."; return; }
+    const badge = $("#my-role");
+    badge.textContent = `Вы: ${roleNames[access.role]}`;
+    badge.className = `role role--${access.role}`;
+    badge.hidden = false;
+    applyAccess();
     await load();
     gate.hidden = true;
     $("#panel").hidden = false;

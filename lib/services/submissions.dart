@@ -12,6 +12,7 @@ import '../l10n/strings.dart';
 part 'account.dart';
 part 'community.dart';
 part 'history.dart';
+part 'team.dart';
 
 /// Имя страницы из того, что вставил человек: имя, @имя или ссылка на неё.
 String socialName(String value) {
@@ -253,6 +254,12 @@ class BackendError implements Exception {
     'already_reported' => S.alreadyReported,
     'is_admin' => S.cannotBlockAdmin,
     'last_admin' => S.lastAdmin,
+    'not_allowed' => S.notAllowed,
+    'own_role' => S.ownRole,
+    'last_owner' => S.lastOwner,
+    'blocked_user' => S.blockedUser,
+    'is_owner' => S.isOwner,
+    'owner_only' => S.ownerOnly,
     'short_text' => S.shortText,
     _ => S.sendFailed,
   };
@@ -599,6 +606,8 @@ class SubmissionService {
             status: SourceStatus.user,
             // До обновления базы поля нет: прежние одобренные проверены.
             verified: row['verified'] != false,
+            verifiedHow: row['verified_how'] as String?,
+            checkedAt: DateTime.tryParse(row['verified_at'] as String? ?? ''),
             photo: photoUrl(row['photo'] as String?),
             rowId: row['id'] as String,
             authorId: row['author'] as String?,

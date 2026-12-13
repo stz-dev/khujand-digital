@@ -233,6 +233,75 @@ Set<Condition> usable(List<Place> places, Set<Condition> conditions) =>
     ? conditions
     : conditions.where((c) => c is! PriceIs).toSet();
 
+/// Слова, которых нет ни в одной карточке («хорошим», «тихое»), не обнуляют
+/// поиск: они пропускаются, а остальные условия работают.
+({Set<Condition> applied, List<String> ignored}) soften(
+  List<Place> places,
+  Set<Condition> conditions,
+) {
+  final now = DateTime.now();
+  final ignored = <String>[];
+  final applied = <Condition>{};
+  for (final c in conditions) {
+    if (c is HasWord && !places.any((p) => matches(p, c, now: now))) {
+      ignored.add(c.value);
+    } else {
+      applied.add(c);
+    }
+  }
+  // Если понятных слов не осталось, честно показываем «ничего не нашлось».
+  if (applied.isEmpty && ignored.isNotEmpty) {
+    return (applied: conditions, ignored: const <String>[]);
+  }
+  return (applied: applied, ignored: ignored);
+}
+
+/// Условия, которые реально применяются к списку мест.
+Set<Condition> applicable(List<Place> places, Set<Condition> conditions) =>
+    soften(places, usable(places, conditions)).applied;
+
+List<String> _words(String text) =>
+    normalize(text)
+        .split(RegExp(r'[^a-zа-яғӣқӯҳҷ0-9-]+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
+
+const _eventStems = [
+  'событи',
+  'мероприят',
+  'ивент',
+  'афиш',
+  'концерт',
+  'чорабин',
+  'event',
+  'выходн',
+  'фестивал',
+  'мастер-класс',
+  'лекци',
+];
+
+/// Человек ищет события, а не места.
+bool wantsEvents(String text) =>
+    _words(text).any((w) => _eventStems.any(w.startsWith));
+
+/// Нужна ли нейросеть. Она дорогая, поэтому не зовётся, когда обычный поиск
+/// понял запрос сам: название места или запрос, где все слова знакомы.
+bool needsAi(
+  String text,
+  List<Place> places,
+  Set<Condition> conditions,
+  List<String> ignored,
+) {
+  final words = normalize(text)
+      .split(RegExp(r'[^a-zа-яғӣқӯҳҷ0-9]+'))
+      .where((w) => w.isNotEmpty && !stopWords.contains(w))
+      .toList();
+  if (words.isEmpty) return false;
+  if (places.any((p) => similarName(p.name, text))) return false;
+  final unknown = conditions.whereType<HasWord>().length;
+  return unknown > 0 || ignored.isNotEmpty || words.length > 3;
+}
+
 /// Похожие названия: совпадают целиком или все слова одного есть в другом.
 bool similarName(String a, String b) {
   List<String> words(String s) =>

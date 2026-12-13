@@ -62,7 +62,6 @@ class _PlaceContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final checked = place.checkedAt;
     final located = place.lat != null && place.lng != null;
 
     return Column(
@@ -91,18 +90,8 @@ class _PlaceContent extends StatelessWidget {
         RatingLine(place),
         const SizedBox(height: 12),
         StatusBadge(place.badge(DateTime.now())),
-        const SizedBox(height: 8),
-        Text(
-          checked == null
-              ? S.notConfirmed
-              : '${S.confirmedOn}: ${formatDate(checked)}',
-          style: context.caption,
-        ),
-        if (place.sources.isNotEmpty)
-          Text(
-            '${S.sources}: ${place.sources.join(', ')}',
-            style: context.caption,
-          ),
+        const SizedBox(height: 12),
+        TrustPanel(place),
         const SizedBox(height: 20),
         Wrap(
           spacing: 12,

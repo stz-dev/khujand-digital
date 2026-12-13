@@ -194,7 +194,8 @@ void main() {
           key: ValueKey(status),
           repository: const DemoRepository(),
           ai: ai,
-          initialRoute: '/search?q=zzz',
+          // Свой запрос на каждый случай: ответы нейросети кэшируются.
+          initialRoute: '/search?q=${status == 200 ? 'zzz' : 'qqq'}',
         ),
       );
       await t.pumpAndSettle();

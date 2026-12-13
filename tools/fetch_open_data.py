@@ -127,6 +127,10 @@ def fill(place: dict, field: str, value, source: str, changes: list) -> None:
     if value in (None, "", []) or place.get(field):
         return
     place[field] = value
+    # Источник каждого дописанного поля виден на странице места.
+    sources = place.setdefault("sources", ["OpenStreetMap"])
+    if source not in sources:
+        sources.append(source)
     changes.append({"id": place["id"], "name": place["name"], "field": field, "value": value, "source": source})
 
 

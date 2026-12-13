@@ -52,6 +52,8 @@ class _SearchPageState extends State<SearchPage> {
   LocationResult? _failure;
   _AiState _ai = _AiState.off;
   Map<String, String> _picks = const {};
+  List<String> _ignored = const [];
+  bool _eventsWanted = false;
   int _request = 0;
   int _shown = AppConfig.pageSize;
 
@@ -255,13 +257,21 @@ class _SearchPageState extends State<SearchPage> {
     final request = ++_request;
     _picks = const {};
     _ai = _AiState.off;
-    if (text.trim().isEmpty || !await widget.ai.enabled()) return;
+    final places = await widget.repository.load();
+    if (!mounted || request != _request) return;
+    final soft = soften(places, usable(places, _conditions));
+    setState(() {
+      _ignored = soft.ignored;
+      _eventsWanted = wantsEvents(text);
+    });
+    // Нейросеть зовётся, только когда обычный поиск не понял запрос целиком.
+    if (!needsAi(text, places, _conditions, soft.ignored)) return;
+    if (!await widget.ai.enabled()) return;
     if (!mounted || request != _request) return;
     setState(() => _ai = _AiState.working);
     try {
-      final places = await widget.repository.load();
       // Нейросети отдаются подходящие места, а если их нет — похожие.
-      final applied = usable(places, _conditions);
+      final applied = soft.applied;
       List<Place> matching(Set<Condition> c) =>
           search(places, c, from: _location, now: DateTime.now());
       var found = matching(applied);
@@ -508,6 +518,23 @@ class _SearchPageState extends State<SearchPage> {
         Text(S.locationOn, style: context.caption),
         const SizedBox(height: 8),
       ],
+      if (_ignored.isNotEmpty) ...[
+        Text(S.ignoredWords(_ignored), style: context.caption),
+        const SizedBox(height: 8),
+      ],
+      if (_eventsWanted) ...[
+        Card(
+          margin: EdgeInsets.zero,
+          child: ListTile(
+            leading: const Icon(Icons.event_outlined),
+            title: Text(S.eventsHint),
+            subtitle: Text(S.eventsHintNote),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => openTab(context, NavTab.events),
+          ),
+        ),
+        const SizedBox(height: 12),
+      ],
     ];
   }
 
@@ -565,7 +592,7 @@ class _SearchPageState extends State<SearchPage> {
   Widget _results(BuildContext context, List<Place> places) {
     final now = DateTime.now();
     final conditions = _conditions;
-    final applied = usable(places, conditions);
+    final applied = applicable(places, conditions);
     final matching = search(places, applied, from: _location, now: now);
     final byId = {for (final p in places) p.id: p};
     final found = _narrow([
@@ -654,7 +681,7 @@ class _SearchPageState extends State<SearchPage> {
     final found = _narrow(
       search(
         places,
-        usable(places, _conditions),
+        applicable(places, _conditions),
         from: _location,
         now: DateTime.now(),
       ),

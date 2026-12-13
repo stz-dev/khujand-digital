@@ -10,7 +10,7 @@ import Base from "../layouts/Base.astro";
   import { community } from "../scripts/community.ts";
   import { placeHistory } from "../scripts/history.ts";
   import { reportButton } from "../scripts/report.ts";
-  import { $, badge, cover, formatDate, h, link, loadPlaces, priceText, rating, routeUrl, routeSearchUrl, socialRow, toast } from "../scripts/ui.ts";
+  import { $, badge, cover, formatDate, h, link, loadPlaces, priceText, rating, routeUrl, routeSearchUrl, socialRow, toast, trustInfo } from "../scripts/ui.ts";
 
   const id = new URLSearchParams(location.search).get("id");
   const box = $("#place");
@@ -56,8 +56,6 @@ import Base from "../layouts/Base.astro";
       h("div", {}, badge(p)),
       p.verified === false && h("p", { class: "panel" }, "Место проверила только нейросеть. Знаете его? ",
         h("a", { href: link("review/") }, "Подтвердите на вкладке «На проверке»"), "."),
-      h("span", { class: "muted" }, p.checkedAt ? `Информация подтверждена: ${formatDate(p.checkedAt)}` : "Дата подтверждения неизвестна"),
-      p.sources && h("span", { class: "muted" }, `Источники: ${p.sources.join(", ")}`),
       h("div", { class: "row" },
         p.phone && h("a", { class: "button", href: `tel:${p.phone.replace(/[^+\d]/g, "")}` }, "Позвонить"),
         h("a", { class: "button", href: located ? routeUrl({ lat: p.lat!, lng: p.lng! }, p.name) : routeSearchUrl(p.name, p.address) }, "Маршрут"),
@@ -83,6 +81,7 @@ import Base from "../layouts/Base.astro";
         h("button", { class: "button button--small button--danger", type: "button", onclick: removeNow }, "Удалить сразу"),
       ),
       p.description && h("p", {}, p.description),
+      trustInfo(p),
       story,
       h("h3", {}, "Адрес"),
       p.address ? h("span", {}, p.address) : unknown("Неизвестен"),

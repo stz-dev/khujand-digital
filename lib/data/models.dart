@@ -63,7 +63,24 @@ enum Feature {
 enum SourceStatus { owner, editor, partial, unverified, user, osm }
 
 /// Что показывать на метке: устаревшая информация важнее источника.
-enum TrustBadge { owner, editor, partial, unverified, user, osm, stale, fresh }
+enum TrustBadge {
+  owner,
+  editor,
+  team,
+  partial,
+  unverified,
+  user,
+  osm,
+  stale,
+  fresh,
+}
+
+/// Отметки проверки командой (по номеру карточки) и дата выгрузки OSM.
+/// Заполняются при загрузке мест; ставятся только в админ-панели.
+abstract final class TeamChecks {
+  static Map<String, DateTime> dates = const {};
+  static DateTime? osmDate;
+}
 
 class MenuItem {
   const MenuItem(this.name, this.price);
@@ -158,6 +175,7 @@ class Place {
     this.authorId,
     this.replaces,
     this.verified = true,
+    this.verifiedHow,
   });
 
   /// Курируемая карточка: только переданные сведения, остальное неизвестно.
@@ -201,6 +219,9 @@ class Place {
     address: json['address'] as String? ?? '',
     description: json['description'] as String? ?? '',
     status: SourceStatus.osm,
+    sources: [
+      for (final s in (json['sources'] as List? ?? const [])) s as String,
+    ],
     lat: (json['lat'] as num).toDouble(),
     lng: (json['lng'] as num).toDouble(),
     phone: json['phone'] as String?,
@@ -252,6 +273,12 @@ class Place {
 
   /// false: добавлено жителем и ещё не подтверждено людьми.
   final bool verified;
+
+  /// Кто подтвердил новое место: 'team' (команда) или 'people' (голоса).
+  final String? verifiedHow;
+
+  /// Дата проверки командой из админ-панели, если была.
+  DateTime? get teamCheckedAt => TeamChecks.dates[id];
 
   /// Заявка жителя: номер, автор и карточка, которую она исправляет.
   final String? rowId, authorId, replaces;
@@ -306,7 +333,14 @@ class Place {
       : reviews.fold(0, (sum, r) => sum + r.rating) / reviews.length;
 
   TrustBadge badge(DateTime now) {
+    final team = teamCheckedAt;
+    if (team != null) {
+      return now.difference(team).inDays > AppConfig.staleAfterDays
+          ? TrustBadge.stale
+          : TrustBadge.team;
+    }
     if (!verified) return TrustBadge.fresh;
+    if (verifiedHow == 'team') return TrustBadge.team;
     final checked = checkedAt;
     if (checked != null &&
         now.difference(checked).inDays > AppConfig.staleAfterDays) {

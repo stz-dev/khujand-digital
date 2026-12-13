@@ -50,6 +50,10 @@ export interface Place {
   hours?: [number, number];
   avgPrice?: number;
   checkedAt?: string;
+  /** Кто подтвердил: команда платформы или голоса жителей. */
+  checkedBy?: "team" | "people";
+  /** Дата выгрузки данных из открытого источника. */
+  dataDate?: string;
   source: "owner" | "editor" | "partial" | "unverified" | "user" | "osm";
   /** false: добавлено жителем и ещё не подтверждено людьми. */
   verified?: boolean;
@@ -111,7 +115,9 @@ export const tagStems: Record<string, string> = {
 };
 const nearbyStems = ["рядом", "поблизости", "близко"];
 const stopWords = new Set(
-  "с со в во на и а где куда что мне хочу можно пойти сходить вкусно вкусную вкусная вкусный но бы по для мной нами место места найти к сейчас до сомони the a an me i want where now to find in of дар ба ман куҷо ҳозир".split(" "),
+  ("с со в во на и а где куда что мне хочу можно пойти сходить вкусно вкусную вкусная вкусный но бы по для мной нами место места найти к сейчас до сомони the a an me i want where now to find in of дар ба ман куҷо ҳозир "
+    + "хороший хорошим хорошая хорошее хорошую хорошо лучший лучшие лучшее какой какое какая какие есть провести посидеть время этих эти этой этом этот "
+    + "интересные интересное интересный тот там тут очень самый самые good best nice some place places").split(" "),
 );
 
 export const normalize = (text: string) => text.toLowerCase().replaceAll("ё", "е");
@@ -236,6 +242,40 @@ export function reasonFor(p: Place, conditions: Condition[]): string {
 /** Цены пока есть не у всех: без них условие цены не применяется, а не прячет всё. */
 export function usable(places: Place[], conditions: Condition[]): Condition[] {
   return places.some((p) => p.avgPrice !== undefined) ? conditions : conditions.filter((c) => c.type !== "price");
+}
+
+/**
+ * Слова, которых нет ни в одной карточке («хорошим», «провести»), не обнуляют
+ * поиск: они пропускаются, а остальные условия работают.
+ */
+export function soften(places: Place[], conditions: Condition[]): { applied: Condition[]; ignored: string[] } {
+  const ignored: string[] = [];
+  const applied = conditions.filter((c) => {
+    if (c.type !== "word" || places.some((p) => matches(p, c))) return true;
+    ignored.push(c.value);
+    return false;
+  });
+  // Если понятных слов не осталось, честно показываем «ничего не нашлось».
+  if (!applied.length && ignored.length) return { applied: conditions, ignored: [] };
+  return { applied, ignored };
+}
+
+const eventStems = ["событи", "мероприят", "ивент", "афиш", "концерт", "чорабин", "event", "выходн", "фестивал", "мастер-класс", "лекци"];
+/** Человек ищет события, а не места. */
+export const wantsEvents = (text: string) =>
+  normalize(text).split(/[^a-zа-яғӣқӯҳҷ0-9-]+/).some((w) => eventStems.some((s) => w.startsWith(s)));
+
+/**
+ * Нужна ли нейросеть. Она дорогая, поэтому не зовётся, когда обычный поиск
+ * понял запрос сам: название места или запрос, где все слова знакомы.
+ */
+export function needsAi(text: string, places: Place[], conditions: Condition[], ignored: string[]): boolean {
+  const words = normalize(text).split(/[^a-zа-яғӣқӯҳҷ0-9]+/).filter((w) => w && !stopWords.has(w));
+  if (!words.length) return false;
+  // Точное название: «Tcell Cafe», «Райхон».
+  if (places.some((p) => similarName(p.name, text))) return false;
+  const unknown = conditions.filter((c) => c.type === "word").length;
+  return unknown > 0 || ignored.length > 0 || words.length > 3;
 }
 
 /** Убирает из текста запроса слова, породившие снятое условие. */

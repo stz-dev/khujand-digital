@@ -122,6 +122,7 @@ class StatusBadge extends StatelessWidget {
         S.statusOwner,
       ),
       TrustBadge.editor => (Brand.sky, Icons.shield_outlined, S.statusEditor),
+      TrustBadge.team => (Brand.sky, Icons.verified_outlined, S.statusTeam),
       TrustBadge.partial => (Brand.sand, Icons.contrast, S.statusPartial),
       TrustBadge.unverified => (null, Icons.help_outline, S.statusUnverified),
       TrustBadge.user => (null, Icons.help_outline, S.statusUser),
@@ -589,6 +590,80 @@ class DemoTag extends StatelessWidget {
       child: Text(
         S.demoExample,
         style: context.caption.copyWith(color: Brand.ink),
+      ),
+    );
+  }
+}
+
+/// Откуда сведения о месте и кто их проверял. Только то, что известно.
+class TrustPanel extends StatelessWidget {
+  const TrustPanel(this.place, {super.key});
+  final Place place;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = place;
+    final osmDate = TeamChecks.osmDate;
+    final origin = p.isDemo
+        ? S.originDemo
+        : switch (p.status) {
+            SourceStatus.osm => S.originOsm(
+              osmDate == null ? null : formatDate(osmDate),
+            ),
+            SourceStatus.user => S.originUser,
+            SourceStatus.owner => S.originOwner,
+            _ => S.originTeam,
+          };
+    final team = p.teamCheckedAt;
+    final checked = p.checkedAt;
+    final check = team != null
+        ? S.checkTeamOn(formatDate(team))
+        : p.verifiedHow == 'team' && checked != null
+        ? S.checkTeamOn(formatDate(checked))
+        : p.verifiedHow == 'people' && checked != null
+        ? S.checkPeopleOn(formatDate(checked))
+        : p.status == SourceStatus.user && !p.verified
+        ? S.checkAiOnly
+        : p.status == SourceStatus.user
+        ? S.checkPeopleNoDate
+        : checked != null
+        ? '${S.confirmedOn}: ${formatDate(checked)}'
+        : S.notCheckedTeam;
+    final extra = p.sources.where((s) => s != 'OpenStreetMap').toList();
+    final c = context.colors;
+    return Container(
+      width: double.infinity,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: c.bg,
+        borderRadius: BorderRadius.circular(Radii.s),
+        border: Border.all(color: c.line),
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(width: 3, color: c.accent),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(S.trustTitle, style: context.texts.titleSmall),
+                    const SizedBox(height: 4),
+                    Text(origin, style: context.body),
+                    if (extra.isNotEmpty)
+                      Text(S.addedFrom(extra.join(', ')), style: context.body),
+                    Text(check, style: context.body),
+                    const SizedBox(height: 4),
+                    Text(S.foundError, style: context.caption),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

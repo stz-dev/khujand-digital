@@ -45,7 +45,11 @@
    ],
    "phone": "+992 92 070 07 00",
    "instagram": "tcell_cafe_khujand",
-   "address": "Камоли Худжанди 164"
+   "address": "Камоли Худжанди 164",
+   "sources": [
+    "OpenStreetMap",
+    "Overture Maps"
+   ]
   },
   {
    "id": "osm-n5828638291",
@@ -203,7 +207,11 @@
     "обед",
     "ужин"
    ],
-   "phone": "+992 11 130 77 77"
+   "phone": "+992 11 130 77 77",
+   "sources": [
+    "OpenStreetMap",
+    "Overture Maps"
+   ]
   },
   {
    "id": "osm-w1109902107",
@@ -1075,7 +1083,11 @@
     "обед",
     "ужин"
    ],
-   "phone": "+992 92 645 33 33"
+   "phone": "+992 92 645 33 33",
+   "sources": [
+    "OpenStreetMap",
+    "Overture Maps"
+   ]
   },
   {
    "id": "osm-n4516698289",
@@ -1237,7 +1249,11 @@
     "ужин"
    ],
    "phone": "+992 92 888 66 61",
-   "address": "ул. 50 лет СССР"
+   "address": "ул. 50 лет СССР",
+   "sources": [
+    "OpenStreetMap",
+    "Overture Maps"
+   ]
   },
   {
    "id": "osm-n621324495",
@@ -1467,7 +1483,11 @@
     "чай"
    ],
    "phone": "+992 92 700 36 00",
-   "address": "М.Танбури 18"
+   "address": "М.Танбури 18",
+   "sources": [
+    "OpenStreetMap",
+    "Overture Maps"
+   ]
   },
   {
    "id": "osm-n4231922700",
@@ -3043,7 +3063,11 @@
     "стрижка"
    ],
    "phone": "+992 92 444 03 03",
-   "address": "12, Ave R. Khadjiev 12"
+   "address": "12, Ave R. Khadjiev 12",
+   "sources": [
+    "OpenStreetMap",
+    "Overture Maps"
+   ]
   },
   {
    "id": "osm-n6712181409",
@@ -4336,7 +4360,11 @@
    "address": "Рядом: проспект Исмоила Сомони",
    "lat": 40.28637,
    "lng": 69.621617,
-   "phone": "+992 92 772 98 89"
+   "phone": "+992 92 772 98 89",
+   "sources": [
+    "OpenStreetMap",
+    "Overture Maps"
+   ]
   },
   {
    "id": "osm-n6734763578",
@@ -4887,7 +4915,11 @@
     "одежда"
    ],
    "phone": "+992 92 725 03 33",
-   "address": "Исмоила Сомони 20"
+   "address": "Исмоила Сомони 20",
+   "sources": [
+    "OpenStreetMap",
+    "Overture Maps"
+   ]
   },
   {
    "id": "osm-n3576634698",
@@ -5447,7 +5479,11 @@
    "tags": [
     "мебель"
    ],
-   "phone": "+992 92 914 02 02"
+   "phone": "+992 92 914 02 02",
+   "sources": [
+    "OpenStreetMap",
+    "Overture Maps"
+   ]
   },
   {
    "id": "osm-n9789549629",
@@ -5908,7 +5944,11 @@
     "продукты"
    ],
    "phone": "+992 92 860 00 11",
-   "address": "улица А. Расулова 1 А"
+   "address": "улица А. Расулова 1 А",
+   "sources": [
+    "OpenStreetMap",
+    "Overture Maps"
+   ]
   },
   {
    "id": "osm-w289148838",

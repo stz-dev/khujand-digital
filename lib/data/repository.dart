@@ -40,6 +40,9 @@ class PlaceRepository {
   ) async {
     final text = await rootBundle.loadString('assets/data/$file');
     final data = jsonDecode(text) as Map<String, dynamic>;
+    if (data['fetchedAt'] case final String date) {
+      TeamChecks.osmDate = DateTime.tryParse(date);
+    }
     return [
       for (final item in data['places'] as List)
         parse(item as Map<String, dynamic>),
@@ -67,13 +70,19 @@ class PlaceRepository {
     // Медленный интернет не держит экран: через [serverWait] показываем
     // прошлый ответ, а свежий запомнится для следующего раза.
     final service = SubmissionService.instance;
-    final (approved, hidden, rated) = await (
+    final (approved, hidden, rated, checks) = await (
       _soft(service.published(), () => _approved, (v) => _approved = v),
       _soft(service.hidden(), () => _hidden, (v) => _hidden = v),
       // До обновления базы оценок нет: прежние остаются.
       _soft(service.ratings(), () => scores, (v) => scores = v),
+      _soft(
+        service.cardChecks(),
+        () => TeamChecks.dates,
+        (v) => TeamChecks.dates = v,
+      ),
     ).wait;
     scores = rated;
+    TeamChecks.dates = checks;
     return (mergePlaces(bundled, approved), hidden);
   }
 

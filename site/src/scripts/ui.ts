@@ -1,5 +1,5 @@
 // Общие помощники страниц. Пользовательский текст вставляется только как текст.
-import { hiddenCards, publishedPlaces, ratings } from "./api.ts";
+import { cardChecks, hiddenCards, publishedPlaces, ratings } from "./api.ts";
 import { merge } from "./merge.ts";
 import { staleAfterDays, type Place, type Point } from "./search.ts";
 import { socialLinks } from "./social.ts";
@@ -60,16 +60,21 @@ function soft<T>(name: string, request: Promise<T>, empty: T): Promise<T> {
 }
 
 async function fetchPlaces(): Promise<Place[]> {
-  const [curated, osm, users, hidden, scores] = await Promise.all([
+  const [curated, osm, users, hidden, scores, checks] = await Promise.all([
     json("data/curated.json"),
     json("data/places.json"),
     // Недоступный или медленный сервер заявок не должен прятать остальные места.
     soft("places", publishedPlaces(), [] as Awaited<ReturnType<typeof publishedPlaces>>),
     soft("hidden", hiddenCards(), [] as string[]),
     soft("ratings", ratings(), {} as Record<string, [number, number]>),
+    soft("checks", cardChecks(), {} as Record<string, string>),
   ]);
-  return merge([...curated.places, ...osm.places.map((p: Place) => ({ ...p, source: "osm" }))], users, hidden)
-    .map((p) => (scores[p.id] ? { ...p, score: scores[p.id] } : p));
+  return merge([...curated.places, ...osm.places.map((p: Place) => ({ ...p, source: "osm", dataDate: osm.fetchedAt }))], users, hidden)
+    .map((p) => {
+      const scored = scores[p.id] ? { ...p, score: scores[p.id] } : p;
+      // Отметка команды ставится только после настоящей проверки в админ-панели.
+      return checks[p.id] ? { ...scored, checkedAt: checks[p.id], checkedBy: "team" as const } : scored;
+    });
 }
 
 const artFor = { food: "food", coffee: "coffee", friends: "cafe", shop: "shop", service: "service", space: "cowork" };
@@ -88,6 +93,7 @@ export const formatDateTime = (iso: string) =>
 export function badge(p: Place): HTMLElement {
   const stale = p.checkedAt && Date.now() - Date.parse(p.checkedAt) > staleAfterDays * 86400_000;
   if (p.source === "user" && p.verified === false) return h("span", { class: "badge badge--new" }, "? Не проверено");
+  if (p.checkedBy === "team" && !stale) return h("span", { class: "badge badge--editor" }, "⛨ Проверено командой");
   const [cls, text] = stale
     ? ["badge--stale", "◷ Информация могла устареть"]
     : {
@@ -99,6 +105,28 @@ export function badge(p: Place): HTMLElement {
         osm: ["badge--osm", "Из OpenStreetMap, редакцией не проверено"],
       }[p.source];
   return h("span", { class: `badge ${cls}` }, text);
+}
+
+/** Откуда сведения и кто их проверял. Только то, что действительно известно. */
+export function trustInfo(p: Place): HTMLElement {
+  const origin = p.isDemo ? "Демо-пример, не настоящее место"
+    : p.source === "osm" ? `Источник: OpenStreetMap${p.dataDate ? `, выгрузка ${formatDate(p.dataDate)}` : ""}`
+    : p.source === "user" ? "Добавлено жителем"
+    : p.source === "owner" ? "Сведения от владельца места"
+    : "Собрано командой Khujand Digital";
+  const check = p.checkedBy === "team" && p.checkedAt ? `Проверено командой ${formatDate(p.checkedAt)}`
+    : p.checkedBy === "people" && p.checkedAt ? `Подтверждено голосами жителей ${formatDate(p.checkedAt)}`
+    : p.source === "user" && p.verified === false ? "Пока проверила только нейросеть: жители ещё не подтвердили"
+    : p.source === "user" ? "Подтверждено жителями"
+    : p.checkedAt ? `Информация подтверждена ${formatDate(p.checkedAt)}`
+    : "Командой ещё не проверено";
+  const extra = (p.sources ?? []).filter((s) => s !== "OpenStreetMap");
+  return h("div", { class: "trust" },
+    h("strong", {}, "Откуда эти сведения"),
+    h("span", {}, origin),
+    !!extra.length && h("span", {}, `Дополнено из: ${extra.join(", ")}`),
+    h("span", {}, check),
+    h("span", { class: "muted small" }, "Нашли ошибку? Нажмите «Сообщить об ошибке» — модератор проверит."));
 }
 
 export const socialRow = (p: Place) => {

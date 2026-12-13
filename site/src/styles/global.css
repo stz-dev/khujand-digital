@@ -402,3 +402,22 @@ body { background:
   .grid .card:not(.card--ai) .card__title { font-size: 18px; }
   .grid .card:not(.card--ai) .two-lines { font-size: 14px; }
 }
+
+/* Блок «Откуда эти сведения» на странице места. */
+.trust { display: grid; gap: 4px; padding: 14px 16px; border-radius: var(--r-m); background: var(--bg); border: 1px solid var(--line); border-left: 3px solid var(--accent); }
+.trust strong { font-size: 15px; }
+.small { font-size: 13px; }
+
+/* Админ-панель: статистика, роли, журнал. */
+.stats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.stat { padding: 14px 16px; }
+.stat b { display: block; font-size: 28px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.role { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--sky); }
+.role--owner { background: var(--sand); } .role--admin { background: var(--mint); } .role--moderator { background: var(--lavender); } .role--user { background: transparent; border: 1px solid var(--line); }
+.matrix { width: 100%; border-collapse: collapse; }
+.matrix th, .matrix td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+.matrix td:not(:first-child), .matrix th:not(:first-child) { text-align: center; width: 120px; }
+.matrix input { width: 20px; height: 20px; accent-color: var(--accent); }
+.audit-row { display: grid; gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.notes { display: grid; gap: 8px; }
+.note { padding: 8px 12px; border-radius: var(--r-s, 8px); background: var(--bg); }

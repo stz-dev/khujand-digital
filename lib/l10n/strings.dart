@@ -284,6 +284,340 @@ abstract final class S {
 
   static String get results => tr('Результаты');
   static String get understood => tr('Как понят запрос');
+  static String get statusTeam => tr('Проверено командой');
+  static String get notAllowed => tr('Для этого у вашей роли нет права.');
+  static String get ownRole => tr('Свою роль и свою блокировку менять нельзя.');
+  static String get lastOwner =>
+      tr('Это последний владелец: сначала назначьте другого.');
+  static String get blockedUser =>
+      tr('Человек заблокирован: сначала разблокируйте.');
+  static String get isOwner => tr('Владельца заблокировать нельзя.');
+  static String get ownerOnly => tr('Это право есть только у владельца.');
+  static String get noPanelAccess =>
+      tr('У этого аккаунта нет доступа к панели.');
+  static String get allCards => tr('Все');
+  static String get notCheckedByTeam => tr('Не проверены командой');
+  static String get checkedByTeam => tr('Проверены командой');
+  static String get checkNote => tr(
+    '«Проверено» ставьте, только если сами убедились, что адрес, телефон и часы верны. Жители увидят отметку и дату.',
+  );
+  static String get uncheck => tr('Снять отметку');
+  static String get uncheckDone => tr('Отметка снята.');
+  static String get markChecked => tr('Проверено');
+  static String get checkDone => tr('Отмечено как проверенное.');
+  static String get staffNotes => tr('Комментарии');
+  static String get fixInfo => tr('Исправить сведения');
+  static String get overviewTab => tr('Обзор');
+  static String get teamTab => tr('Команда');
+  static String get rightsTab => tr('Права ролей');
+  static String get journalTab => tr('Журнал');
+  static String get statPlaces => tr('мест от жителей');
+  static String get statUnverified => tr('ещё не подтверждены');
+  static String get statRequests => tr('заявок ждут');
+  static String get statFlagged => tr('ждут модератора');
+  static String get statPhotos => tr('фото на проверке');
+  static String get statReports => tr('открытых жалоб');
+  static String get statEvents => tr('будущих событий');
+  static String get statChecked => tr('карточек проверено командой');
+  static String get statUsers => tr('пользователей');
+  static String get statBlocked => tr('заблокировано');
+  static String get statTeam => tr('в команде');
+  static String get statAiHour => tr('запросов к ИИ за час');
+  static String get statAiCached => tr('ответов ИИ в кэше');
+  static String get blockedLabel => tr('Заблокирован');
+  static String get thisIsYou => tr('это вы');
+  static String get roleChanged => tr('Роль изменена.');
+  static String get teamNote => tr(
+    'У каждого сотрудника свой аккаунт. Человек сначала регистрируется, потом вы находите его по логину и выдаёте роль.',
+  );
+  static String get findUser => tr('Логин (от 2 букв)');
+  static String get foundUsers => tr('Найденные пользователи');
+  static String get nobodyFound =>
+      tr('Никого не нашли. Логин должен начинаться с этих букв.');
+  static String get rightsSaved => tr('Права сохранены.');
+  static String get rightsNote => tr(
+    'Владелец всегда имеет все права. Права с замком есть только у владельца.',
+  );
+  static String get journalNote => tr(
+    'Журнал важных действий команды. Записи нельзя изменить или удалить из панели.',
+  );
+  static String get sqlEditor => tr('SQL-редактор');
+  static String get deletedAccount => tr('удалённый аккаунт');
+  static String get noNotes => tr('Комментариев пока нет.');
+  static String get noteForTeam => tr('Заметка для команды');
+  static String get trustTitle => tr('Откуда эти сведения');
+  static String get originUser => tr('Добавлено жителем');
+  static String get originOwner => tr('Сведения от владельца места');
+  static String get originTeam => tr('Собрано командой Khujand Digital');
+  static String get originDemo => tr('Демо-пример, не настоящее место');
+  static String get checkAiOnly =>
+      tr('Пока проверила только нейросеть: жители ещё не подтвердили');
+  static String get checkPeopleNoDate => tr('Подтверждено жителями');
+  static String get notCheckedTeam => tr('Командой ещё не проверено');
+  static String get foundError =>
+      tr('Нашли ошибку? Нажмите «Сообщить об ошибке» — модератор проверит.');
+
+  static String checkedByTeamOn(String date) => pick(
+    'Проверено командой $date',
+    'Дастаи мо санҷид: $date',
+    'Checked by the team on $date',
+  );
+  static String checkQuestion(String name) => pick(
+    'Вы сами убедились, что сведения о «$name» верны?',
+    'Шумо худатон боварӣ ҳосил кардед, ки маълумот дар бораи «$name» дуруст аст?',
+    'Did you make sure yourself that the information about “$name” is correct?',
+  );
+  static String joinedOn(String date) =>
+      pick('С нами с $date', 'Аз $date бо мо', 'Joined $date');
+  static String lastSeenOn(String date) =>
+      pick('входил $date', 'вуруд: $date', 'last seen $date');
+  static String roleGivenBy(String who) =>
+      pick('роль выдал $who', 'нақшро $who дод', 'role given by $who');
+  static String makeOwnerQuestion(String login) => pick(
+    'Сделать «$login» владельцем? У него будет полный доступ, как у вас.',
+    '«$login»-ро соҳиб кунем? Ӯ мисли шумо дастрасии пурра хоҳад дошт.',
+    'Make “$login” an owner? They will have full access, like you.',
+  );
+  static String revokeQuestion(String login) => pick(
+    'Снять с «$login» роль и закрыть доступ к панели?',
+    'Нақши «$login»-ро гирифта, дастрасиро ба панел пӯшем?',
+    'Remove the role from “$login” and close panel access?',
+  );
+  static String grantQuestion(String login, String role) => pick(
+    'Назначить «$login»: $role?',
+    '«$login»-ро таъин кунем: $role?',
+    'Assign “$login” as: $role?',
+  );
+  static String teamCount(int n) =>
+      pick('Команда: $n', 'Даста: $n', 'Team: $n');
+  static String originOsm(String? date) => date == null
+      ? tr('Источник: OpenStreetMap')
+      : pick(
+          'Источник: OpenStreetMap, выгрузка $date',
+          'Манбаъ: OpenStreetMap, боргирӣ $date',
+          'Source: OpenStreetMap, export of $date',
+        );
+  static String addedFrom(String list) =>
+      pick('Дополнено из: $list', 'Илова аз: $list', 'Added from: $list');
+  static String checkTeamOn(String date) => pick(
+    'Проверено командой $date',
+    'Дастаи мо санҷид: $date',
+    'Checked by the team on $date',
+  );
+  static String checkPeopleOn(String date) => pick(
+    'Подтверждено голосами жителей $date',
+    'Бо овоздиҳии сокинон тасдиқ шуд: $date',
+    'Confirmed by residents\' votes on $date',
+  );
+  static String roleName(String role) => switch (role) {
+    'owner' => pick('Владелец', 'Соҳиб', 'Owner'),
+    'admin' => pick('Администратор', 'Маъмур', 'Administrator'),
+    'moderator' => pick('Модератор', 'Модератор', 'Moderator'),
+    _ => pick('Пользователь', 'Корбар', 'User'),
+  };
+  static String permissionName(String code) => switch (code) {
+    'content.review' => pick(
+      'Проверять заявки, фото, истории и карточки',
+      'Санҷиши дархостҳо, аксҳо, қиссаҳо ва кортҳо',
+      'Review requests, photos, stories and cards',
+    ),
+    'content.edit' => pick(
+      'Исправлять карточки и события',
+      'Ислоҳи кортҳо ва чорабиниҳо',
+      'Edit cards and events',
+    ),
+    'content.delete' => pick(
+      'Удалять карточки, события и заявки',
+      'Нест кардани кортҳо, чорабиниҳо ва дархостҳо',
+      'Delete cards, events and requests',
+    ),
+    'reports.handle' => pick(
+      'Разбирать жалобы',
+      'Баррасии шикоятҳо',
+      'Handle reports',
+    ),
+    'users.block' => pick(
+      'Блокировать пользователей',
+      'Бастани корбарон',
+      'Block users',
+    ),
+    'team.moderators' => pick(
+      'Назначать и снимать модераторов',
+      'Таъин ва озод кардани модераторҳо',
+      'Assign and remove moderators',
+    ),
+    'stats.read' => pick('Видеть статистику', 'Дидани омор', 'View statistics'),
+    'settings.app' => pick(
+      'Настройки голосования и версии приложения',
+      'Танзимоти овоздиҳӣ ва версияи барнома',
+      'Voting and app version settings',
+    ),
+    'team.admins' => pick(
+      'Назначать администраторов и владельцев',
+      'Таъини маъмурон ва соҳибон',
+      'Assign administrators and owners',
+    ),
+    'team.permissions' => pick(
+      'Менять права ролей',
+      'Иваз кардани ҳуқуқи нақшҳо',
+      'Change role permissions',
+    ),
+    'audit.read' => pick(
+      'Читать журнал действий',
+      'Хондани сабти амалҳо',
+      'Read the activity log',
+    ),
+    'settings.ai' => pick(
+      'Ключ и модель нейросети',
+      'Калид ва модели зеҳни сунъӣ',
+      'AI key and model',
+    ),
+    _ => code,
+  };
+  static String auditAction(String action) => switch (action) {
+    'place.status' => pick(
+      'изменил статус места',
+      'вазъи ҷойро иваз кард',
+      'changed a place status',
+    ),
+    'place.verify' => pick(
+      'подтвердил место',
+      'ҷойро тасдиқ кард',
+      'confirmed a place',
+    ),
+    'place.update' => pick(
+      'исправил место',
+      'ҷойро ислоҳ кард',
+      'edited a place',
+    ),
+    'place.insert' => pick('добавил место', 'ҷой илова кард', 'added a place'),
+    'place.delete' => pick(
+      'удалил заявку',
+      'дархостро нест кард',
+      'deleted a request',
+    ),
+    'event.status' => pick(
+      'изменил статус события',
+      'вазъи чорабиниро иваз кард',
+      'changed an event status',
+    ),
+    'event.update' => pick(
+      'исправил событие',
+      'чорабиниро ислоҳ кард',
+      'edited an event',
+    ),
+    'event.insert' => pick(
+      'добавил событие',
+      'чорабинӣ илова кард',
+      'added an event',
+    ),
+    'event.delete' => pick(
+      'удалил событие',
+      'чорабиниро нест кард',
+      'deleted an event',
+    ),
+    'photo.update' => pick('проверил фото', 'аксро санҷид', 'reviewed a photo'),
+    'photo.delete' => pick('удалил фото', 'аксро нест кард', 'deleted a photo'),
+    'story.update' => pick(
+      'проверил историю',
+      'қиссаро санҷид',
+      'reviewed a story',
+    ),
+    'story.delete' => pick(
+      'удалил историю',
+      'қиссаро нест кард',
+      'deleted a story',
+    ),
+    'review.update' => pick(
+      'скрыл или вернул отзыв',
+      'фикрро пинҳон ё баргардонд',
+      'hid or restored a review',
+    ),
+    'review.delete' => pick(
+      'удалил отзыв',
+      'фикрро нест кард',
+      'deleted a review',
+    ),
+    'card.remove' => pick('убрал карточку', 'кортро гирифт', 'removed a card'),
+    'card.restore' => pick(
+      'вернул карточку',
+      'кортро баргардонд',
+      'restored a card',
+    ),
+    'card.check' => pick(
+      'отметил карточку проверенной',
+      'кортро санҷидашуда қайд кард',
+      'marked a card as checked',
+    ),
+    'card.uncheck' => pick(
+      'снял отметку проверки',
+      'нишонаи санҷишро гирифт',
+      'removed a check mark',
+    ),
+    'user.block' => pick(
+      'заблокировал пользователя',
+      'корбарро баст',
+      'blocked a user',
+    ),
+    'user.unblock' => pick(
+      'разблокировал пользователя',
+      'корбарро кушод',
+      'unblocked a user',
+    ),
+    'team.grant' => pick('выдал роль', 'нақш дод', 'gave a role'),
+    'team.role' => pick('изменил роль', 'нақшро иваз кард', 'changed a role'),
+    'team.revoke' => pick('снял роль', 'нақшро гирифт', 'removed a role'),
+    'permission.grant' => pick(
+      'добавил право роли',
+      'ба нақш ҳуқуқ илова кард',
+      'added a role permission',
+    ),
+    'permission.revoke' => pick(
+      'убрал право роли',
+      'ҳуқуқи нақшро гирифт',
+      'removed a role permission',
+    ),
+    'settings.change' => pick(
+      'изменил настройку',
+      'танзимотро иваз кард',
+      'changed a setting',
+    ),
+    'settings.ai' => pick(
+      'изменил настройки нейросети',
+      'танзимоти зеҳни сунъиро иваз кард',
+      'changed AI settings',
+    ),
+    'report.dismiss' => pick(
+      'закрыл жалобу',
+      'шикоятро баст',
+      'closed a report',
+    ),
+    'report.delete' => pick(
+      'удалил по жалобе',
+      'аз рӯи шикоят нест кард',
+      'removed after a report',
+    ),
+    'report.block' => pick(
+      'удалил по жалобе и заблокировал автора',
+      'аз рӯи шикоят нест карда, муаллифро баст',
+      'removed after a report and blocked the author',
+    ),
+    'note.add' => pick('оставил комментарий', 'шарҳ гузошт', 'left a comment'),
+    _ => action,
+  };
+
+  static String ignoredWords(List<String> words) {
+    final list = words.map((w) => '«$w»').join(', ');
+    return pick(
+      'Нет мест со словами: $list. Ищем по остальному.',
+      'Ҷойҳо бо калимаҳои $list нестанд. Аз рӯи боқимонда ҷустуҷӯ мекунем.',
+      'No places with the words $list. Searching by the rest.',
+    );
+  }
+
+  static String get eventsHint => tr('Ищете события?');
+  static String get eventsHintNote =>
+      tr('Концерты, встречи и мероприятия в Худжанде — в разделе «События».');
   static String get filters => tr('Фильтры');
   static String get reset => tr('Сбросить фильтры');
   static String get apply => tr('Показать');

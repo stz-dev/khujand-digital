@@ -53,6 +53,13 @@ const messages: Record<string, string> = {
   bad_invite: "Ссылка-приглашение больше не действует. Попросите у автора новую.",
   event_over: "Это событие уже прошло.",
   not_found: "Не найдено или у вас нет доступа.",
+  not_allowed: "Для этого у вашей роли нет права.",
+  own_role: "Свою роль и свою блокировку менять нельзя.",
+  last_owner: "Это последний владелец: сначала назначьте другого.",
+  bad_role: "Такой роли нет.",
+  blocked_user: "Человек заблокирован: сначала разблокируйте.",
+  is_owner: "Владельца заблокировать нельзя.",
+  owner_only: "Это право есть только у владельца.",
 };
 export const errorText = (e: unknown) =>
   (e instanceof ApiError && messages[e.code]) || "Не получилось. Проверьте интернет и попробуйте ещё раз.";
@@ -249,6 +256,7 @@ export const toPlace = (r: any): UserPlace => ({
   clearPhoto: !!r.clear_photo,
   // До обновления базы поля нет: прежние одобренные места проверены людьми.
   verified: r.verified !== false,
+  checkedAt: r.verified_at ?? undefined, checkedBy: r.verified_how ?? undefined,
   name: r.name, category: r.category, typeLabel: typeName(r.place_type) ?? residentLabel,
   address: r.address ?? undefined, description: r.description ?? undefined,
   lat: r.lat ?? undefined, lng: r.lng ?? undefined, phone: r.phone ?? undefined,
@@ -292,6 +300,44 @@ export const admin = {
   setSetting: (key: string, value: number) => rpc("admin_set_setting", { p_key: key, p_value: value }),
   setGemini: (key: string | null, model: string) => rpc("admin_set_gemini", { p_key: key, p_model: model }),
 };
+
+export type Role = "owner" | "admin" | "moderator";
+export type Permission = "content.review" | "content.edit" | "content.delete" | "reports.handle" | "users.block"
+  | "team.moderators" | "stats.read" | "settings.app" | "team.admins" | "team.permissions" | "audit.read" | "settings.ai";
+export interface StaffAccess { role: Role | null; permissions: Permission[] }
+const allPermissions: Permission[] = ["content.review", "content.edit", "content.delete", "reports.handle", "users.block",
+  "team.moderators", "stats.read", "settings.app", "team.admins", "team.permissions", "audit.read", "settings.ai"];
+
+/** Роль и права. До обновления 11 на сервере администратор равен владельцу. */
+export async function myAccess(): Promise<StaffAccess> {
+  if (!connected || !readSession()) return { role: null, permissions: [] };
+  try {
+    const access = await rpc("my_access");
+    return { role: access?.role ?? null, permissions: access?.permissions ?? [] };
+  } catch (e) {
+    if (!(e instanceof ApiError && e.code === "not_ready")) throw e;
+    return (await isAdmin()) ? { role: "owner", permissions: allPermissions.filter((p) => !p.startsWith("team.") && p !== "audit.read" && p !== "stats.read") } : { role: null, permissions: [] };
+  }
+}
+
+export interface TeamMember { login: string; role: Role | "user"; blocked: boolean; me: boolean; joined: string; last_seen?: string; added_by?: string }
+export interface AuditEntry { id: number; at: string; actor_login?: string; actor_role?: string; action: string; target_kind?: string; target_id?: string; target_name?: string; details?: Record<string, unknown>; result: string }
+export interface StaffNote { login?: string; role?: string; body: string; at: string }
+export const team = {
+  list: (search = ""): Promise<TeamMember[]> => rpc("team_list", { p_search: search }),
+  setRole: (login: string, role: Role | "user") => rpc("team_set_role", { p_login: login, p_role: role }),
+  matrix: (): Promise<{ permissions: { code: Permission; owner_only: boolean }[]; admin: Permission[]; moderator: Permission[] }> => rpc("role_matrix"),
+  setPermission: (role: "admin" | "moderator", perm: Permission, on: boolean) => rpc("set_role_permission", { p_role: role, p_perm: perm, p_on: on }),
+  audit: (before?: number): Promise<AuditEntry[]> => rpc("admin_audit", { p_before: before ?? null, p_limit: 50 }),
+  stats: (): Promise<Record<string, number>> => rpc("admin_stats"),
+  notes: (kind: string, item: string): Promise<StaffNote[]> => rpc("staff_notes", { p_kind: kind, p_item: item }),
+  addNote: (kind: string, item: string, body: string) => rpc("add_staff_note", { p_kind: kind, p_item: item, p_body: body }),
+  checkCard: (card: string, ok: boolean) => rpc("admin_check_card", { p_card: card, p_ok: ok }),
+};
+
+/** Когда команда проверила карточку: { id: дата }. До обновления базы пусто. */
+export const cardChecks = async (): Promise<Record<string, string>> =>
+  connected ? open("card_checks").catch(() => ({})) : {};
 
 export const geminiStatus = (): Promise<{ enabled: boolean; model: string }> => rpc("gemini_status", {}, false);
 
