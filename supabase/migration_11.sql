@@ -357,6 +357,7 @@ declare
   res text;
   pass text;
   n int;
+  many boolean;
 begin
   for r in select * from (values
     ('admin_places', '', 'content.review'),
@@ -380,8 +381,8 @@ begin
     core := r.name || '__core';
     execute format('alter function public.%I(%s) rename to %I', r.name, r.sig, core);
     execute format('revoke all on function public.%I(%s) from public, anon, authenticated', core, r.sig);
-    select pg_get_function_arguments(p.oid), pg_get_function_result(p.oid), p.pronargs
-      into args, res, n
+    select pg_get_function_arguments(p.oid), pg_get_function_result(p.oid), p.pronargs, p.proretset
+      into args, res, n, many
       from pg_proc p where p.oid = format('public.%I(%s)', core, r.sig)::regprocedure;
     select coalesce(string_agg('$' || i, ', '), '') into pass from generate_series(1, n) i;
     execute format(
@@ -389,6 +390,8 @@ begin
       'as $w$ begin perform public.require_perm(%L); %s end $w$',
       r.name, args, res, r.perm,
       case when res = 'void' then format('perform public.%I(%s);', core, pass)
+           -- Функции, отдающие список строк, возвращают его через return query.
+           when many then format('return query select * from public.%I(%s);', core, pass)
            else format('return public.%I(%s);', core, pass) end);
     execute format('revoke all on function public.%I(%s) from public, anon', r.name, r.sig);
     execute format('grant execute on function public.%I(%s) to authenticated', r.name, r.sig);
